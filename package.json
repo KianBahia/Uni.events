@@ -34,14 +34,46 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@testing-library/jest-native": "^5.4.3",
+    "@testing-library/react-native": "^13.3.3",
     "@types/react": "~19.2.2",
+    "jest": "^29.7.0",
+    "jest-expo": "^56.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test": "jest --watchAll=false",
+    "test:watch": "jest --watchAll"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "setupFilesAfterEnv": [
+      "@testing-library/jest-native/extend-expect"
+    ],
+    "setupFiles": [
+      "<rootDir>/jest.setup.ts"
+    ],
+    "transformIgnorePatterns": [
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|@supabase)"
+    ],
+    "moduleNameMapper": {
+      "^expo-router$": "<rootDir>/__mocks__/expo-router.ts",
+      "^react-native-maps$": "<rootDir>/__mocks__/react-native-maps.tsx",
+      "^expo-image$": "<rootDir>/__mocks__/expo-image.tsx",
+      "^expo-file-system/legacy$": "<rootDir>/__mocks__/expo-file-system.ts",
+      "^expo-image-picker$": "<rootDir>/__mocks__/expo-image-picker.ts",
+      "^../../model/db/supabaseClient$": "<rootDir>/__mocks__/supabaseClient.ts",
+      "^../db/supabaseClient$": "<rootDir>/__mocks__/supabaseClient.ts",
+      "^.*supabaseClient$": "<rootDir>/__mocks__/supabaseClient.ts",
+      "^@expo/vector-icons$": "<rootDir>/__mocks__/@expo/vector-icons.tsx",
+      "^@expo/vector-icons/(.*)$": "<rootDir>/__mocks__/@expo/vector-icons.tsx",
+      "^react-native-safe-area-context$": "<rootDir>/__mocks__/react-native-safe-area-context.tsx"
+    },
+    "testMatch": ["**/__tests__/**/*.[jt]s?(x)"]
   },
   "private": true
 }
