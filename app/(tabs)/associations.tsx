@@ -1,6 +1,5 @@
-// Associations tab — shows AssociationCards with pull-to-refresh.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { AssociationCard } from '../../src/ui/components/AssociationCard';
@@ -52,24 +51,11 @@ export default function AssociationsTab() {
   }, [associations, query, filter, subscribedAssociationIds]);
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + 80 },
-      ]}
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={brand.lifeRed} />
-      }
-    >
-      <Text style={styles.brandTitle}>OnCampus</Text>
-
-      <View style={styles.row}>
+    <View style={styles.root}>
+      {/* Fixed header — never scrolls */}
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        <Text style={styles.brandTitle}>OnCampus</Text>
         <SearchBar value={query} onChangeText={setQuery} onClear={() => setQuery('')} />
-      </View>
-
-      <View style={styles.row}>
         <SubscriptionFilter
           selected={filter}
           onSelect={setFilter}
@@ -78,34 +64,46 @@ export default function AssociationsTab() {
         />
       </View>
 
-      {displayed.length === 0 && filter === FilterValue.Subscribed && (
-        <Text style={styles.empty}>
-          No subscribed clubs yet. Switch to "All Clubs" to discover and subscribe.
-        </Text>
-      )}
-
-      {displayed.map((a) => (
-        <AssociationCard
-          key={a.id}
-          association={a}
-          onPress={() => router.push(`/association/${a.id}`)}
-        />
-      ))}
-    </ScrollView>
+      {/* Scrollable card list with pull-to-refresh */}
+      <FlatList
+        data={displayed}
+        keyExtractor={(a) => a.id}
+        renderItem={({ item }) => (
+          <AssociationCard
+            association={item}
+            onPress={() => router.push(`/association/${item.id}`)}
+          />
+        )}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={brand.lifeRed} />
+        }
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {filter === FilterValue.Subscribed
+              ? 'No subscribed clubs yet. Switch to "All Clubs" to discover and subscribe.'
+              : 'No clubs found'}
+          </Text>
+        }
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: brand.pageBackground },
-  content: { gap: 0 },
+  root: { flex: 1, backgroundColor: brand.pageBackground },
+  header: {
+    paddingHorizontal: spacing.base,
+    paddingBottom: spacing.md,
+    backgroundColor: brand.pageBackground,
+    gap: spacing.md,
+  },
   brandTitle: {
     ...typeScale.headlineSmall,
     fontWeight: '700',
     color: brand.lifeRed,
-    marginHorizontal: spacing.base,
-    marginBottom: spacing.md,
   },
-  row: { marginHorizontal: spacing.base, marginBottom: spacing.md },
   empty: {
     ...typeScale.bodyMedium,
     color: light.onSurfaceVariant,
