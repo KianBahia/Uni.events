@@ -1,61 +1,55 @@
-// Mirrors EventDetailsViewModel.kt
-import { useCallback, useEffect, useState } from 'react';
-import { Event } from '../../model/event/Event';
-import { User } from '../../model/user/User';
-import { eventRepositoryLocal } from '../../model/event/eventRepositoryLocal';
-import { userRepositoryLocal } from '../../model/user/userRepositoryLocal';
-import { useUserStore } from '../../model/store/userStore';
+import { useCallback, useEffect, useState } from 'react'
+import { Event } from '../../model/event/Event'
+import { User } from '../../model/user/User'
+import { eventRepository, userRepository } from '../../model/db/repositoryFactory'
 
 type State =
   | { status: 'loading' }
   | { status: 'success'; event: Event; attendees: User[]; currentUserName: string }
-  | { status: 'error'; message: string };
+  | { status: 'error'; message: string }
 
 export function useEventDetailsViewModel(eventId: string) {
-  const [state, setState] = useState<State>({ status: 'loading' });
-  const { enrolledEventIds, enroll, unenroll } = useUserStore();
-  const isEnrolled = enrolledEventIds.includes(eventId);
+  const [state, setState] = useState<State>({ status: 'loading' })
+  const [isEnrolled, setIsEnrolled] = useState(false)
 
   const load = useCallback(async () => {
-    setState({ status: 'loading' });
+    setState({ status: 'loading' })
     try {
       const [event, currentUser] = await Promise.all([
-        eventRepositoryLocal.getEvent(eventId),
-        userRepositoryLocal.getCurrentUser(),
-      ]);
+        eventRepository.getEvent(eventId),
+        userRepository.getCurrentUser(),
+      ])
       if (!event) {
-        setState({ status: 'error', message: 'Event not found' });
-        return;
+        setState({ status: 'error', message: 'Event not found' })
+        return
       }
-      const attendees = await userRepositoryLocal.getUsersEnrolledInEvent(eventId);
+      const [attendees, enrolledIds] = await Promise.all([
+        userRepository.getUsersEnrolledInEvent(eventId),
+        currentUser ? userRepository.getEnrolledEventIds(currentUser.id) : Promise.resolve([]),
+      ])
+      setIsEnrolled(enrolledIds.includes(eventId))
       setState({
         status: 'success',
         event,
         attendees,
-        currentUserName: currentUser?.name ?? 'Someone',
-      });
+        currentUserName: currentUser?.display_name ?? 'Someone',
+      })
     } catch {
-      setState({ status: 'error', message: 'Failed to load event' });
+      setState({ status: 'error', message: 'Failed to load event' })
     }
-  }, [eventId]);
+  }, [eventId])
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load() }, [load])
 
   const handleEnroll = useCallback(async () => {
-    const result = await userRepositoryLocal.subscribeToEvent(eventId);
-    if (result.success) {
-      enroll(eventId);
-      load();
-    }
-  }, [eventId, enroll, load]);
+    const result = await userRepository.subscribeToEvent(eventId)
+    if (result.success) { setIsEnrolled(true); load() }
+  }, [eventId, load])
 
   const handleUnenroll = useCallback(async () => {
-    const result = await userRepositoryLocal.unsubscribeFromEvent(eventId);
-    if (result.success) {
-      unenroll(eventId);
-      load();
-    }
-  }, [eventId, unenroll, load]);
+    const result = await userRepository.unsubscribeFromEvent(eventId)
+    if (result.success) { setIsEnrolled(false); load() }
+  }, [eventId, load])
 
-  return { state, isEnrolled, handleEnroll, handleUnenroll };
+  return { state, isEnrolled, handleEnroll, handleUnenroll }
 }

@@ -1,11 +1,7 @@
-import { Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import AssociationAdminScreen from '../../../src/ui/screens/admin/AssociationAdminScreen';
 
-// TODO: Replace with AssociationAdminScreen component
-// Kotlin ref: ui/admin/AssociationAdminScreen.kt
-export default function AssociationAdminPlaceholder() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>AssociationAdmin</Text>
-    </View>
-  );
+export default function AssociationAdminRoute() {
+  const { associationId } = useLocalSearchParams<{ associationId: string }>();
+  return <AssociationAdminScreen associationId={associationId} />;
 }

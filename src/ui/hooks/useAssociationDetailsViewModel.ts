@@ -1,55 +1,61 @@
-// Mirrors AssociationDetailsViewModel.kt
-import { useCallback, useEffect, useState } from 'react';
-import { Association } from '../../model/association/Association';
-import { Event } from '../../model/event/Event';
-import { associationRepositoryLocal } from '../../model/association/associationRepositoryLocal';
-import { userRepositoryLocal } from '../../model/user/userRepositoryLocal';
-import { useUserStore } from '../../model/store/userStore';
+import { useCallback, useEffect, useState } from 'react'
+import { Association } from '../../model/association/Association'
+import { Event } from '../../model/event/Event'
+import { associationRepository, userRepository } from '../../model/db/repositoryFactory'
 
 type State =
   | { status: 'loading' }
   | { status: 'success'; association: Association; events: Event[] }
-  | { status: 'error'; message: string };
+  | { status: 'error'; message: string }
 
 export function useAssociationDetailsViewModel(associationId: string) {
-  const [state, setState] = useState<State>({ status: 'loading' });
-  const { subscribedAssociationIds, subscribe, unsubscribe, enrolledEventIds } = useUserStore();
-  const isSubscribed = subscribedAssociationIds.includes(associationId);
+  const [state, setState] = useState<State>({ status: 'loading' })
+  const [isSubscribed, setIsSubscribed] = useState(false)
+  const [enrolledEventIds, setEnrolledEventIds] = useState<string[]>([])
 
   const load = useCallback(async () => {
-    setState({ status: 'loading' });
+    setState({ status: 'loading' })
     try {
-      const [association, eventsResult] = await Promise.all([
-        associationRepositoryLocal.getAssociation(associationId),
-        associationRepositoryLocal.getEventsForAssociation(associationId),
-      ]);
+      const [association, eventsResult, currentUser] = await Promise.all([
+        associationRepository.getAssociation(associationId),
+        associationRepository.getEventsForAssociation(associationId),
+        userRepository.getCurrentUser(),
+      ])
       if (!association) {
-        setState({ status: 'error', message: 'Association not found' });
-        return;
+        setState({ status: 'error', message: 'Association not found' })
+        return
+      }
+      if (currentUser) {
+        const [subscribedIds, enrolled] = await Promise.all([
+          userRepository.getSubscribedAssociationIds(currentUser.id),
+          userRepository.getEnrolledEventIds(currentUser.id),
+        ])
+        setIsSubscribed(subscribedIds.includes(associationId))
+        setEnrolledEventIds(enrolled)
       }
       setState({
         status: 'success',
         association,
         events: eventsResult.success ? eventsResult.data : [],
-      });
+      })
     } catch {
-      setState({ status: 'error', message: 'Failed to load association' });
+      setState({ status: 'error', message: 'Failed to load association' })
     }
-  }, [associationId]);
+  }, [associationId])
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load() }, [load])
 
   const handleSubscribe = useCallback(async () => {
-    subscribe(associationId); // optimistic
-    const result = await userRepositoryLocal.subscribeToAssociation(associationId);
-    if (!result.success) unsubscribe(associationId); // revert
-  }, [associationId, subscribe, unsubscribe]);
+    setIsSubscribed(true)
+    const result = await userRepository.subscribeToAssociation(associationId)
+    if (!result.success) setIsSubscribed(false)
+  }, [associationId])
 
   const handleUnsubscribe = useCallback(async () => {
-    unsubscribe(associationId); // optimistic
-    const result = await userRepositoryLocal.unsubscribeFromAssociation(associationId);
-    if (!result.success) subscribe(associationId); // revert
-  }, [associationId, subscribe, unsubscribe]);
+    setIsSubscribed(false)
+    const result = await userRepository.unsubscribeFromAssociation(associationId)
+    if (!result.success) setIsSubscribed(true)
+  }, [associationId])
 
-  return { state, isSubscribed, enrolledEventIds, handleSubscribe, handleUnsubscribe };
+  return { state, isSubscribed, enrolledEventIds, handleSubscribe, handleUnsubscribe }
 }

@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { light, brand, typeScale, spacing } from '../../src/ui/theme';
+import { useSettingsViewModel } from '../../src/ui/hooks/useSettingsViewModel';
+import { supabase } from '../../src/model/db/supabaseClient';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -42,6 +44,7 @@ function Divider() {
 export default function SettingsTab() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { isAdmin } = useSettingsViewModel();
 
   const handleSignOut = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -49,7 +52,10 @@ export default function SettingsTab() {
       {
         text: 'Sign Out',
         style: 'destructive',
-        onPress: () => router.replace('/sign-in'),
+        onPress: async () => {
+          await supabase.auth.signOut();
+          // _layout.tsx auth listener will redirect to /sign-in automatically
+        },
       },
     ]);
   };
@@ -82,6 +88,17 @@ export default function SettingsTab() {
           label="Manage Friends"
           onPress={() => router.push('/settings/manage-friends')}
         />
+        {isAdmin && (
+          <>
+            <Divider />
+            <SettingsRow
+              icon="terminal-outline"
+              label="Admin Console"
+              onPress={() => router.push('/admin')}
+              tint="#7C3AED"
+            />
+          </>
+        )}
       </SectionCard>
 
       {/* Features section — stubs for future implementation */}

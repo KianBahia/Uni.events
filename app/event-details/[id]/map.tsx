@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
 import { FullMap } from '../../../src/ui/components/MapView';
 import { BackButton } from '../../../src/ui/components/BackButton';
-import { eventRepositoryLocal } from '../../../src/model/event/eventRepositoryLocal';
+import { eventRepository } from '../../../src/model/db/repositoryFactory';
 import { Location } from '../../../src/model/map/Location';
 import { spacing } from '../../../src/ui/theme';
 
@@ -16,9 +16,11 @@ export default function EventMapScreen() {
   const [location, setLocation] = useState<Location | null>(null);
 
   useEffect(() => {
-    eventRepositoryLocal.getEvent(id ?? '').then((e) => {
-      if (e) setLocation(e.location);
-    });
+    eventRepository.getEvent(id ?? '').then((e) => {
+      if (e && e.location_lat != null && e.location_lng != null) {
+        setLocation({ latitude: e.location_lat, longitude: e.location_lng, name: e.location_name ?? '' })
+      }
+    })
   }, [id]);
 
   return (

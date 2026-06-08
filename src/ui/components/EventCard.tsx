@@ -2,8 +2,7 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Event } from '../../model/event/Event';
-import { formatPrice } from '../../model/user/Price';
+import { Event, formatEventPrice } from '../../model/event/Event';
 import { light, brand, typeScale, spacing } from '../theme';
 
 const FALLBACK_IMAGE =
@@ -15,15 +14,27 @@ function shortLocation(name: string): string {
   return short || normalized;
 }
 
+function formatEventDate(iso: string): string {
+  try {
+    const d = new Date(iso);
+    const datePart = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const timePart = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    return `${datePart} · ${timePart}`;
+  } catch {
+    return iso;
+  }
+}
+
 interface EventCardProps {
   event: Event;
   isEnrolled: boolean;
+  associationName?: string;
   onPress: () => void;
 }
 
-export function EventCard({ event, isEnrolled, onPress }: EventCardProps) {
-  const loc = shortLocation(event.location.name);
-  const price = formatPrice(event.price);
+export function EventCard({ event, isEnrolled, associationName, onPress }: EventCardProps) {
+  const loc = event.location_name ? shortLocation(event.location_name) : '';
+  const price = formatEventPrice(event);
 
   return (
     // Outer Pressable carries the shadow — must NOT have overflow:hidden or iOS clips it
@@ -34,7 +45,7 @@ export function EventCard({ event, isEnrolled, onPress }: EventCardProps) {
       {/* Inner view clips the banner image to the card's rounded corners */}
       <View style={styles.card}>
         <Image
-          source={{ uri: event.pictureUrl ?? FALLBACK_IMAGE }}
+          source={{ uri: event.image_url ?? FALLBACK_IMAGE }}
           style={styles.banner}
           contentFit="cover"
           transition={200}
@@ -56,16 +67,18 @@ export function EventCard({ event, isEnrolled, onPress }: EventCardProps) {
             </View>
           </View>
 
-          <Text style={styles.association}>{event.association.name}</Text>
+          {associationName ? (
+            <Text style={styles.association}>{associationName}</Text>
+          ) : null}
 
           <View style={styles.metaRow}>
             <View style={styles.metaItemLeft}>
-              <Ionicons name="calendar-outline" size={14} color={light.onSurfaceVariant} />
-              <Text style={styles.metaText} numberOfLines={1}>{loc}</Text>
+              <Ionicons name="location-outline" size={14} color={light.onSurfaceVariant} />
+              <Text style={styles.metaText} numberOfLines={1}>{loc || '—'}</Text>
             </View>
             <View style={styles.metaItemRight}>
-              <Ionicons name="time-outline" size={14} color={light.onSurfaceVariant} />
-              <Text style={styles.metaTextRight} numberOfLines={1}>{event.time}</Text>
+              <Ionicons name="calendar-outline" size={14} color={light.onSurfaceVariant} />
+              <Text style={styles.metaTextRight} numberOfLines={1}>{formatEventDate(event.start_date)}</Text>
             </View>
           </View>
         </View>
@@ -75,7 +88,7 @@ export function EventCard({ event, isEnrolled, onPress }: EventCardProps) {
 }
 
 /** Compact horizontal variant used in calendar / attendee lists */
-export function CompactEventCard({ event, isEnrolled, onPress }: EventCardProps) {
+export function CompactEventCard({ event, isEnrolled, associationName, onPress }: EventCardProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -84,7 +97,7 @@ export function CompactEventCard({ event, isEnrolled, onPress }: EventCardProps)
       <View style={styles.compactCard}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={2}>{event.title}</Text>
-          <Text style={styles.association}>{event.association.name}</Text>
+          {associationName ? <Text style={styles.association}>{associationName}</Text> : null}
         </View>
         <View style={styles.compactRight}>
           {isEnrolled && (
@@ -92,7 +105,7 @@ export function CompactEventCard({ event, isEnrolled, onPress }: EventCardProps)
               <Text style={styles.enrolledText}>Enrolled</Text>
             </View>
           )}
-          <Text style={styles.price}>{formatPrice(event.price)}</Text>
+          <Text style={styles.price}>{formatEventPrice(event)}</Text>
         </View>
       </View>
     </Pressable>

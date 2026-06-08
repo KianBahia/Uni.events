@@ -41,8 +41,8 @@ export default function PublicProfileScreen() {
     >
       {/* Avatar */}
       <View style={styles.avatarWrap}>
-        {user.photoUrl ? (
-          <Image source={{ uri: user.photoUrl }} style={styles.avatar} contentFit="cover" />
+        {user.photo_url ? (
+          <Image source={{ uri: user.photo_url }} style={styles.avatar} contentFit="cover" />
         ) : (
           <View style={styles.avatarPlaceholder}>
             <Ionicons name="person" size={56} color={light.onSurfaceVariant} />
@@ -54,7 +54,7 @@ export default function PublicProfileScreen() {
       </View>
 
       {/* Name */}
-      <Text style={styles.name}>{user.name}</Text>
+      <Text style={styles.name}>{user.display_name}</Text>
 
       {/* Following label */}
       {isFollowing && (

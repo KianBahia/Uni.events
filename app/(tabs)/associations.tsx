@@ -1,29 +1,44 @@
-// Associations tab — shows AssociationCards with mock data.
-// Full AssociationBrowserScreen implementation comes in the next per-screen session.
-import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+// Associations tab — shows AssociationCards with pull-to-refresh.
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { AssociationCard } from '../../src/ui/components/AssociationCard';
 import { SearchBar } from '../../src/ui/components/SearchBar';
 import { SubscriptionFilter } from '../../src/ui/components/SubscriptionFilter';
-import { associationRepositoryLocal } from '../../src/model/association/associationRepositoryLocal';
+import { associationRepository, userRepository } from '../../src/model/db/repositoryFactory';
 import { Association } from '../../src/model/association/Association';
 import { SubscriptionFilter as FilterValue } from '../../src/model/enums/SubscriptionFilter';
-import { useUserStore } from '../../src/model/store/userStore';
 import { light, brand, spacing, typeScale } from '../../src/ui/theme';
 
 export default function AssociationsTab() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [associations, setAssociations] = useState<Association[]>([]);
+  const [subscribedAssociationIds, setSubscribedAssociationIds] = useState<string[]>([]);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<FilterValue>(FilterValue.Subscribed);
-  const { subscribedAssociationIds } = useUserStore();
+  const [filter, setFilter] = useState<FilterValue>(FilterValue.All);
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    associationRepositoryLocal.getAllAssociations().then(setAssociations);
+  const load = useCallback(async () => {
+    const [allAssociations, user] = await Promise.all([
+      associationRepository.getAllAssociations(),
+      userRepository.getCurrentUser(),
+    ]);
+    setAssociations(allAssociations);
+    if (user) {
+      const subscribed = await userRepository.getSubscribedAssociationIds(user.id);
+      setSubscribedAssociationIds(subscribed);
+    }
   }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }, [load]);
 
   const displayed = useMemo(() => {
     const q = query.toLowerCase();
@@ -44,6 +59,9 @@ export default function AssociationsTab() {
         { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + 80 },
       ]}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={brand.lifeRed} />
+      }
     >
       <Text style={styles.brandTitle}>OnCampus</Text>
 
@@ -78,13 +96,8 @@ export default function AssociationsTab() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: brand.pageBackground,
-  },
-  content: {
-    gap: 0,
-  },
+  container: { flex: 1, backgroundColor: brand.pageBackground },
+  content: { gap: 0 },
   brandTitle: {
     ...typeScale.headlineSmall,
     fontWeight: '700',
@@ -92,10 +105,7 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.base,
     marginBottom: spacing.md,
   },
-  row: {
-    marginHorizontal: spacing.base,
-    marginBottom: spacing.md,
-  },
+  row: { marginHorizontal: spacing.base, marginBottom: spacing.md },
   empty: {
     ...typeScale.bodyMedium,
     color: light.onSurfaceVariant,

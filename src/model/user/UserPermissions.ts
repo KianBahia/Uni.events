@@ -1,16 +1,21 @@
-// Mirrors UserPermissions.kt
-import { User, UserRole } from './User';
+// Mirrors UserPermissions.kt. Role values match the users table check constraint.
+// managedAssociationIds is passed in separately — it is now fetched from the
+// association_admins junction table rather than stored on the User object.
+import { UserRole } from './User'
 
 export const UserPermissions = {
-  canAddAssociation(user: User): boolean {
-    return user.role === UserRole.ADMIN;
+  canAddAssociation(role: UserRole): boolean {
+    return role === 'app_admin'
   },
 
-  canEditAssociation(user: User, associationId: string): boolean {
+  canEditAssociation(
+    role: UserRole,
+    associationId: string,
+    managedAssociationIds: string[]
+  ): boolean {
     return (
-      user.role === UserRole.ADMIN ||
-      (user.role === UserRole.ASSOCIATION_ADMIN &&
-        user.managedAssociationIds.includes(associationId))
-    );
+      role === 'app_admin' ||
+      (role === 'association_admin' && managedAssociationIds.includes(associationId))
+    )
   },
-} as const;
+} as const

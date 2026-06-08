@@ -1,11 +1,7 @@
-import { Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import AddEditEventScreen from '../../../../../src/ui/screens/admin/AddEditEventScreen';
 
-// TODO: Replace with AddEditEventScreen component (edit mode)
-// Kotlin ref: ui/admin/AddEditEventScreen.kt
-export default function EditEventPlaceholder() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>EditEvent</Text>
-    </View>
-  );
+export default function EditEventRoute() {
+  const { associationId, eventId } = useLocalSearchParams<{ associationId: string; eventId: string }>();
+  return <AddEditEventScreen associationId={associationId} eventId={eventId} />;
 }

@@ -1,11 +1,7 @@
-import { Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import ManageEventsScreen from '../../../../src/ui/screens/admin/ManageEventsScreen';
 
-// TODO: Replace with ManageEventsScreen component
-// Kotlin ref: ui/admin/ManageEventsScreen.kt
-export default function ManageEventsPlaceholder() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>ManageEvents</Text>
-    </View>
-  );
+export default function ManageEventsRoute() {
+  const { associationId } = useLocalSearchParams<{ associationId: string }>();
+  return <ManageEventsScreen associationId={associationId} />;
 }

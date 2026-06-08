@@ -1,11 +1,9 @@
-import { Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import AddEditAssociationScreen from '../../../src/ui/screens/admin/AddEditAssociationScreen';
 
-// TODO: Replace with AddEditAssociationScreen component
-// Kotlin ref: ui/admin/AddEditAssociationScreen.kt
-export default function AddEditAssociationPlaceholder() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>AddEditAssociation</Text>
-    </View>
-  );
+export default function EditAssociationRoute() {
+  const { associationId } = useLocalSearchParams<{ associationId: string }>();
+  // 'new' is a sentinel meaning create mode — no real association to load
+  const id = associationId === 'new' ? null : associationId;
+  return <AddEditAssociationScreen associationId={id} />;
 }

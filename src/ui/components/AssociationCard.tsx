@@ -13,7 +13,7 @@ interface AssociationCardProps {
 }
 
 export function AssociationCard({ association, onPress }: AssociationCardProps) {
-  const logoUri = association.logoUrl ?? association.pictureUrl ?? DEFAULT_LOGO;
+  const logoUri = association.logo_url ?? DEFAULT_LOGO;
 
   return (
     <Pressable

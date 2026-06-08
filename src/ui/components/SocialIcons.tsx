@@ -13,11 +13,14 @@ const PLATFORM_META: Record<string, { icon: IoniconsName; color: string }> = {
   whatsapp: { icon: 'logo-whatsapp', color: '#25D366' },
   telegram: { icon: 'send', color: '#2AABEE' },
   twitter: { icon: 'logo-twitter', color: '#1DA1F2' },
+  discord: { icon: 'chatbubbles-outline', color: '#5865F2' },
+  tiktok: { icon: 'musical-notes-outline', color: '#010101' },
+  youtube: { icon: 'logo-youtube', color: '#FF0000' },
   website: { icon: 'globe-outline', color: '#555555' },
+  email: { icon: 'mail-outline', color: '#555555' },
 };
 
-// Mirrors SocialIcons.platformOrder — determines display order
-const PLATFORM_ORDER = ['website', 'instagram', 'facebook', 'telegram', 'linkedin', 'whatsapp', 'twitter'];
+const PLATFORM_ORDER = ['website', 'email', 'instagram', 'facebook', 'telegram', 'whatsapp', 'linkedin', 'discord', 'tiktok', 'youtube', 'twitter'];
 
 interface SocialIconsProps {
   links: Record<string, string>;

@@ -85,7 +85,7 @@ function UserRow({
         </View>
 
         {/* Name */}
-        <Text style={[styles.name, isFollowing && styles.nameFollowing]}>{user.name}</Text>
+        <Text style={[styles.name, isFollowing && styles.nameFollowing]}>{user.display_name}</Text>
 
         {/* Following badge */}
         {isFollowing && (

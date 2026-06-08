@@ -44,7 +44,7 @@ export default function CalendarTab() {
       list = list.filter(
         (e) =>
           e.title.toLowerCase().includes(q) ||
-          e.association.name.toLowerCase().includes(q)
+          e.category.toLowerCase().includes(q)
       );
     }
     return list;

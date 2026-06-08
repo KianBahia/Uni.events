@@ -1,7 +1,23 @@
-// TODO: Implement useSettingsViewModel
-// Kotlin ref: ui/settings/SettingsViewModel.kt
-// This hook owns all state and handlers for its screen.
-// The screen component must be pure UI — no business logic.
+import { useEffect, useState } from 'react'
+import { UserRole } from '../../model/user/User'
+import { userRepository } from '../../model/db/repositoryFactory'
+
+interface SettingsState {
+  userRole: UserRole | null
+  isLoading: boolean
+}
+
 export function useSettingsViewModel() {
-  return {};
+  const [state, setState] = useState<SettingsState>({ userRole: null, isLoading: true })
+
+  useEffect(() => {
+    userRepository.getCurrentUser().then(user => {
+      setState({ userRole: user?.role ?? null, isLoading: false })
+    })
+  }, [])
+
+  return {
+    ...state,
+    isAdmin: state.userRole === 'association_admin' || state.userRole === 'app_admin',
+  }
 }

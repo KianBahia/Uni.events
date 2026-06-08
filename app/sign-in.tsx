@@ -1,12 +1,7 @@
-// Sign-in screen — mirrors SignInScreen.kt
-// Three auth paths:
-//   1. Email + password  — UI complete, backend pending (Supabase Auth)
-//   2. Google OAuth      — implemented via expo-auth-session (needs client IDs in .env)
-//   3. Entra ID (EPFL)   — UI stub, backend pending (SAML/Azure AD)
-import { useEffect, useState } from 'react';
+// Sign-in / Sign-up screen — email + password auth via Supabase
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,93 +11,19 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as WebBrowser from 'expo-web-browser';
-import * as Google from 'expo-auth-session/providers/google';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { light, brand, typeScale, spacing } from '../src/ui/theme';
+import { useSignInViewModel } from '../src/ui/hooks/useSignInViewModel';
 import { userRepositoryLocal } from '../src/model/user/userRepositoryLocal';
-import { makeDefaultUser } from '../src/model/user/User';
+import { light, brand, typeScale, spacing } from '../src/ui/theme';
 
-// Required for expo-auth-session on iOS/Android — completes the auth session
-// when the browser redirects back to the app.
-WebBrowser.maybeCompleteAuthSession();
-
-const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
-const IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
+const USE_LOCAL_DATA = process.env.EXPO_PUBLIC_USE_LOCAL_DATA !== 'false';
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
-
-  // ── Form state ────────────────────────────────────────────────
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const vm = useSignInViewModel();
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  // ── Google OAuth ──────────────────────────────────────────────
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    webClientId: WEB_CLIENT_ID,
-    iosClientId: IOS_CLIENT_ID,
-  });
-
-  useEffect(() => {
-    if (response?.type === 'success') {
-      handleGoogleSuccess(response.authentication?.accessToken ?? '');
-    } else if (response?.type === 'error') {
-      Alert.alert('Google Sign-In failed', response.error?.message ?? 'Unknown error');
-    }
-  }, [response]);
-
-  const handleGoogleSuccess = async (accessToken: string) => {
-    setLoading(true);
-    try {
-      // Fetch Google profile
-      const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      const profile = await profileRes.json();
-
-      const userId = `google_${profile.sub}`;
-      const existing = await userRepositoryLocal.getUser(userId);
-      if (!existing) {
-        await userRepositoryLocal.createUser({
-          ...makeDefaultUser(userId, profile.name ?? profile.email ?? 'User'),
-          photoUrl: profile.picture ?? null,
-        });
-      }
-      userRepositoryLocal.simulateLogin(userId);
-      router.replace('/(tabs)');
-    } catch (e) {
-      Alert.alert('Sign-in error', 'Could not complete Google sign-in.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ── Email/password submit ─────────────────────────────────────
-  const handleEmailSignIn = () => {
-    Alert.alert(
-      'Coming Soon',
-      'Email & password login will be available once Supabase Auth is configured. Use Google sign-in for now.'
-    );
-  };
-
-  // ── Entra ID (EPFL SSO) ───────────────────────────────────────
-  const handleEntraSignIn = () => {
-    Alert.alert('Coming Soon', 'EPFL student login (Entra ID / Azure AD) is not yet configured.');
-  };
-
-  // ── Dev quick-login (only shown when no Google client ID) ─────
-  const handleDevLogin = async () => {
-    userRepositoryLocal.simulateLogin('user202'); // Bella — has subscriptions
-    router.replace('/(tabs)');
-  };
-
-  const googleConfigured = WEB_CLIENT_ID.length > 0 || IOS_CLIENT_ID.length > 0;
 
   return (
     <KeyboardAvoidingView
@@ -119,26 +40,67 @@ export default function SignInScreen() {
       >
         {/* Brand */}
         <Text style={styles.brand}>OnCampus</Text>
+        <Text style={styles.tagline}>Your campus, connected.</Text>
 
         {/* Card */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Login</Text>
-          <View style={styles.signUpRow}>
-            <Text style={styles.signUpText}>Don't have an account? </Text>
-            <Pressable onPress={() => Alert.alert('Coming Soon', 'Account creation coming soon.')}>
-              <Text style={styles.signUpLink}>Sign Up</Text>
+          <Text style={styles.cardTitle}>
+            {vm.mode === 'sign-in' ? 'Sign In' : 'Create Account'}
+          </Text>
+
+          {/* Mode toggle */}
+          <View style={styles.toggleRow}>
+            <Text style={styles.toggleText}>
+              {vm.mode === 'sign-in' ? "Don't have an account? " : 'Already have an account? '}
+            </Text>
+            <Pressable onPress={vm.toggleMode}>
+              <Text style={styles.toggleLink}>
+                {vm.mode === 'sign-in' ? 'Sign Up' : 'Sign In'}
+              </Text>
             </Pressable>
           </View>
 
+          {/* Error / Info banners */}
+          {vm.error ? (
+            <View style={styles.bannerError}>
+              <Ionicons name="alert-circle-outline" size={16} color={light.error} />
+              <Text style={styles.bannerErrorText}>{vm.error}</Text>
+            </View>
+          ) : null}
+          {vm.info ? (
+            <View style={styles.bannerInfo}>
+              <Ionicons name="checkmark-circle-outline" size={16} color={brand.enrolled} />
+              <Text style={styles.bannerInfoText}>{vm.info}</Text>
+            </View>
+          ) : null}
+
+          {/* Display name — sign-up only */}
+          {vm.mode === 'sign-up' && (
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Your name</Text>
+              <View style={styles.inputBox}>
+                <TextInput
+                  style={styles.input}
+                  value={vm.displayName}
+                  onChangeText={vm.setDisplayName}
+                  placeholder="First name or display name"
+                  placeholderTextColor={light.onSurfaceVariant}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                />
+              </View>
+            </View>
+          )}
+
           {/* Email */}
           <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>Email</Text>
+            <Text style={styles.fieldLabel}>University email</Text>
             <View style={styles.inputBox}>
               <TextInput
                 style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
+                value={vm.email}
+                onChangeText={vm.setEmail}
+                placeholder="you@epfl.ch"
                 placeholderTextColor={light.onSurfaceVariant}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -154,16 +116,16 @@ export default function SignInScreen() {
             <View style={styles.inputBox}>
               <TextInput
                 style={[styles.input, { flex: 1 }]}
-                value={password}
-                onChangeText={setPassword}
+                value={vm.password}
+                onChangeText={vm.setPassword}
                 placeholder="••••••••"
                 placeholderTextColor={light.onSurfaceVariant}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
-                returnKeyType="done"
-                onSubmitEditing={handleEmailSignIn}
+                returnKeyType={vm.mode === 'sign-up' ? 'next' : 'done'}
+                onSubmitEditing={vm.mode === 'sign-in' ? vm.submit : undefined}
               />
-              <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
+              <Pressable onPress={() => setShowPassword(v => !v)} hitSlop={8}>
                 <Ionicons
                   name={showPassword ? 'eye-outline' : 'eye-off-outline'}
                   size={20}
@@ -173,114 +135,76 @@ export default function SignInScreen() {
             </View>
           </View>
 
-          {/* Remember me + Forgot password */}
-          <View style={styles.optionsRow}>
-            <Pressable
-              style={styles.rememberRow}
-              onPress={() => setRememberMe((v) => !v)}
-            >
-              <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
-                {rememberMe && <Ionicons name="checkmark" size={12} color="#FFFFFF" />}
+          {/* Confirm password — sign-up only */}
+          {vm.mode === 'sign-up' && (
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Confirm password</Text>
+              <View style={styles.inputBox}>
+                <TextInput
+                  style={styles.input}
+                  value={vm.confirmPassword}
+                  onChangeText={vm.setConfirmPassword}
+                  placeholder="••••••••"
+                  placeholderTextColor={light.onSurfaceVariant}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  returnKeyType="done"
+                  onSubmitEditing={vm.submit}
+                />
               </View>
-              <Text style={styles.rememberText}>Remember me</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => Alert.alert('Coming Soon', 'Password reset coming soon.')}
-            >
+            </View>
+          )}
+
+          {/* Forgot password — sign-in only */}
+          {vm.mode === 'sign-in' && (
+            <Pressable onPress={vm.forgotPassword} style={styles.forgotRow}>
               <Text style={styles.forgotText}>Forgot Password?</Text>
             </Pressable>
-          </View>
+          )}
 
-          {/* Log In button */}
+          {/* Submit button */}
           <Pressable
-            style={({ pressed }) => [styles.loginButton, pressed && { opacity: 0.85 }]}
-            onPress={handleEmailSignIn}
+            style={({ pressed }) => [styles.submitButton, pressed && { opacity: 0.85 }]}
+            onPress={vm.submit}
+            disabled={vm.loading}
           >
-            <Text style={styles.loginButtonText}>Log In</Text>
-          </Pressable>
-
-          {/* Divider */}
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>Or</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          {/* Google */}
-          <Pressable
-            style={({ pressed }) => [styles.oauthButton, pressed && { opacity: 0.85 }]}
-            onPress={() => {
-              if (!googleConfigured) {
-                Alert.alert(
-                  'Google Sign-In not configured',
-                  'Add EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID and EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID to your .env file. See .env.example for instructions.'
-                );
-                return;
-              }
-              promptAsync();
-            }}
-            disabled={loading || !request}
-          >
-            {loading ? (
-              <ActivityIndicator size="small" color={light.onSurface} />
+            {vm.loading ? (
+              <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <>
-                <GoogleLogo />
-                <Text style={styles.oauthText}>Continue with Google</Text>
-              </>
+              <Text style={styles.submitText}>
+                {vm.mode === 'sign-in' ? 'Sign In' : 'Create Account'}
+              </Text>
             )}
           </Pressable>
 
-          {/* Entra ID */}
-          <Pressable
-            style={({ pressed }) => [styles.oauthButton, pressed && { opacity: 0.85 }]}
-            onPress={handleEntraSignIn}
-          >
-            <EntraLogo />
-            <Text style={styles.oauthText}>Continue with Entra ID</Text>
-          </Pressable>
+          {/* Supported universities hint */}
+          <Text style={styles.hint}>
+            Supported: epfl.ch · ethz.ch · ed.ac.uk · cam.ac.uk · imperial.ac.uk
+          </Text>
 
-          {/* Dev bypass — only shown when Google client IDs are not set */}
-          {!googleConfigured && (
-            <Pressable
-              style={({ pressed }) => [styles.devButton, pressed && { opacity: 0.8 }]}
-              onPress={handleDevLogin}
-            >
-              <Ionicons name="code-slash-outline" size={16} color={light.onSurfaceVariant} />
-              <Text style={styles.devText}>Dev: Enter as Bella (mock user)</Text>
-            </Pressable>
-          )}
+          {/* Dev bypass — only in local-data mode */}
+          {USE_LOCAL_DATA && <DevBypass />}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-// ── Inline brand logos (SVG-free, pure JS) ───────────────────────
-
-function GoogleLogo() {
+function DevBypass() {
+  const router = useRouter();
   return (
-    <View style={logoStyles.gWrap}>
-      <Text style={logoStyles.gB}>G</Text>
-    </View>
+    <Pressable
+      style={({ pressed }) => [styles.devButton, pressed && { opacity: 0.8 }]}
+      onPress={() => {
+        userRepositoryLocal.simulateLogin('user202');
+        router.replace('/(tabs)');
+      }}
+    >
+      <Ionicons name="code-slash-outline" size={16} color={light.onSurfaceVariant} />
+      <Text style={styles.devText}>Dev: Skip auth (local mock data)</Text>
+    </Pressable>
   );
 }
-
-function EntraLogo() {
-  return (
-    <View style={logoStyles.eWrap}>
-      <Ionicons name="diamond" size={20} color="#0078D4" />
-    </View>
-  );
-}
-
-const logoStyles = StyleSheet.create({
-  gWrap: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E0E0E0' },
-  gB: { fontSize: 14, fontWeight: '700', color: '#4285F4' },
-  eWrap: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-});
-
-// ── Styles ────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -289,14 +213,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.base,
   },
-
   brand: {
     ...typeScale.displaySmall,
     fontWeight: '800',
     color: brand.lifeRed,
+    marginBottom: spacing.xs,
+  },
+  tagline: {
+    ...typeScale.bodyMedium,
+    color: light.onSurfaceVariant,
     marginBottom: spacing['3xl'],
   },
-
   card: {
     width: '100%',
     backgroundColor: '#FFFFFF',
@@ -309,17 +236,47 @@ const styles = StyleSheet.create({
     elevation: 6,
     gap: spacing.base,
   },
-
   cardTitle: {
     ...typeScale.headlineSmall,
     fontWeight: '800',
     color: light.onSurface,
     textAlign: 'center',
   },
-  signUpRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  signUpText: { ...typeScale.bodyMedium, color: light.onSurfaceVariant },
-  signUpLink: { ...typeScale.bodyMedium, color: light.primary, fontWeight: '600' },
-
+  toggleRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  toggleText: { ...typeScale.bodyMedium, color: light.onSurfaceVariant },
+  toggleLink: { ...typeScale.bodyMedium, color: light.primary, fontWeight: '600' },
+  bannerError: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.xs,
+    backgroundColor: light.errorContainer,
+    borderRadius: 10,
+    padding: spacing.sm,
+  },
+  bannerErrorText: {
+    ...typeScale.bodySmall,
+    color: light.error,
+    flex: 1,
+    lineHeight: 18,
+  },
+  bannerInfo: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.xs,
+    backgroundColor: '#E8F5E9',
+    borderRadius: 10,
+    padding: spacing.sm,
+  },
+  bannerInfoText: {
+    ...typeScale.bodySmall,
+    color: '#2E7D32',
+    flex: 1,
+    lineHeight: 18,
+  },
   fieldGroup: { gap: spacing.xs },
   fieldLabel: { ...typeScale.labelLarge, color: light.onSurfaceVariant, fontWeight: '500' },
   inputBox: {
@@ -338,56 +295,28 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 0,
   },
-
-  optionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  rememberRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  checkbox: {
-    width: 18,
-    height: 18,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: light.outlineVariant,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxChecked: { backgroundColor: light.primary, borderColor: light.primary },
-  rememberText: { ...typeScale.bodySmall, color: light.onSurface },
+  forgotRow: { alignSelf: 'flex-end' },
   forgotText: { ...typeScale.bodySmall, color: light.primary, fontWeight: '600' },
-
-  loginButton: {
+  submitButton: {
     backgroundColor: '#E92F31',
     borderRadius: 12,
     paddingVertical: spacing.base,
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 50,
     shadowColor: '#E92F31',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.30,
     shadowRadius: 8,
     elevation: 4,
   },
-  loginButtonText: { ...typeScale.titleSmall, fontWeight: '700', color: '#FFFFFF' },
-
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: light.outlineVariant },
-  dividerText: { ...typeScale.bodySmall, color: light.onSurfaceVariant },
-
-  oauthButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: light.outlineVariant,
-    paddingVertical: spacing.md,
-    backgroundColor: '#FFFFFF',
+  submitText: { ...typeScale.titleSmall, fontWeight: '700', color: '#FFFFFF' },
+  hint: {
+    ...typeScale.labelSmall,
+    color: light.onSurfaceVariant,
+    textAlign: 'center',
+    lineHeight: 16,
   },
-  oauthText: { ...typeScale.bodyMedium, fontWeight: '600', color: light.onSurface },
-
   devButton: {
     flexDirection: 'row',
     alignItems: 'center',
