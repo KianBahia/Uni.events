@@ -32,18 +32,21 @@ export function useCalendarGridViewModel() {
   const [events, setEvents] = useState<Event[]>([])
   const [enrolledEventIds, setEnrolledEventIds] = useState<string[]>([])
 
-  useEffect(() => {
-    Promise.all([
+  const loadData = useCallback(async () => {
+    const [allEvents, user] = await Promise.all([
       eventRepository.getAllEvents(),
       userRepository.getCurrentUser(),
-    ]).then(async ([allEvents, user]) => {
-      setEvents(allEvents)
-      if (user) {
-        const enrolled = await userRepository.getEnrolledEventIds(user.id)
-        setEnrolledEventIds(enrolled)
-      }
-    })
+    ])
+    setEvents(allEvents)
+    if (user) {
+      const enrolled = await userRepository.getEnrolledEventIds(user.id)
+      setEnrolledEventIds(enrolled)
+    }
   }, [])
+
+  useEffect(() => { loadData() }, [loadData])
+
+  const refresh = useCallback(async () => { await loadData() }, [loadData])
 
   const nextMonth = useCallback(() => {
     setCurrentMonth((m) => {
@@ -122,7 +125,7 @@ export function useCalendarGridViewModel() {
 
   return {
     currentMonth, selectedDate, events, enrolledEventIds,
-    nextMonth, previousMonth, selectDate,
+    nextMonth, previousMonth, selectDate, refresh,
     getEventsForDate, hasEnrolledEventsOnDate,
     calculateCalendarDays, getGroupedEvents, parseEventDate,
   }
