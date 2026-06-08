@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useEventDetailsViewModel } from '../../../src/ui/hooks/useEventDetailsViewModel';
@@ -70,7 +70,7 @@ export default function EventDetailsScreen() {
     );
   }
 
-  const { event, attendees } = state;
+  const { event, association, attendees } = state;
   const hasLocation = event.location_lat != null && event.location_lng != null;
   const location = hasLocation
     ? { latitude: event.location_lat!, longitude: event.location_lng!, name: event.location_name ?? '' }
@@ -78,16 +78,6 @@ export default function EventDetailsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: brand.pageBackground }]}>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Pressable onPress={handleShare} hitSlop={8}>
-              <Ionicons name="share-outline" size={22} color={light.onSurface} />
-            </Pressable>
-          ),
-        }}
-      />
-
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
@@ -104,9 +94,22 @@ export default function EventDetailsScreen() {
           <View style={styles.headerRow}>
             <View style={styles.titleBlock}>
               <Text style={styles.title}>{event.title}</Text>
-              {event.category ? (
-                <Text style={styles.categoryLabel}>{event.category}</Text>
-              ) : null}
+              <View style={styles.metaRow}>
+                {association ? (
+                  <Pressable
+                    style={styles.assocLink}
+                    onPress={() => router.push(`/association/${event.association_id}`)}
+                    hitSlop={4}
+                  >
+                    <Text style={styles.assocName}>{association.name}</Text>
+                  </Pressable>
+                ) : null}
+                {event.category ? (
+                  <View style={styles.categoryChip}>
+                    <Text style={styles.categoryChipText}>{event.category}</Text>
+                  </View>
+                ) : null}
+              </View>
             </View>
             <Text style={styles.price}>{formatPrice(event)}</Text>
           </View>
@@ -192,7 +195,17 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   titleBlock: { flex: 1 },
   title: { ...typeScale.headlineSmall, fontWeight: '700', color: light.onSurface },
-  categoryLabel: { ...typeScale.bodyMedium, color: light.onSurfaceVariant, marginTop: 2 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, marginTop: 4 },
+  assocLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  assocName: { ...typeScale.bodyMedium, color: light.primary, fontWeight: '500' },
+  categoryChip: {
+    borderWidth: 1,
+    borderColor: light.outlineVariant,
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  categoryChipText: { ...typeScale.labelSmall, color: light.onSurfaceVariant, fontWeight: '600', letterSpacing: 0.5 },
   price: { ...typeScale.titleMedium, fontWeight: '600', color: light.onSurface, flexShrink: 0 },
   dateChip: {
     flexDirection: 'row',

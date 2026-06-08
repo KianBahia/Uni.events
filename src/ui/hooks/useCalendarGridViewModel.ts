@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useFocusEffect } from 'expo-router'
 import { Event } from '../../model/event/Event'
 import { eventRepository, userRepository } from '../../model/db/repositoryFactory'
 
@@ -44,7 +45,7 @@ export function useCalendarGridViewModel() {
     }
   }, [])
 
-  useEffect(() => { loadData() }, [loadData])
+  useFocusEffect(useCallback(() => { loadData() }, [loadData]))
 
   const refresh = useCallback(async () => { await loadData() }, [loadData])
 

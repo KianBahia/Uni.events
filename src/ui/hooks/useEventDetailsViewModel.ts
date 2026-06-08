@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useFocusEffect } from 'expo-router'
+import { Association } from '../../model/association/Association'
 import { Event } from '../../model/event/Event'
 import { User } from '../../model/user/User'
-import { eventRepository, userRepository } from '../../model/db/repositoryFactory'
+import { associationRepository, eventRepository, userRepository } from '../../model/db/repositoryFactory'
 
 type State =
   | { status: 'loading' }
-  | { status: 'success'; event: Event; attendees: User[]; currentUserName: string }
+  | { status: 'success'; event: Event; association: Association | null; attendees: User[]; currentUserName: string }
   | { status: 'error'; message: string }
 
 export function useEventDetailsViewModel(eventId: string) {
@@ -23,14 +25,16 @@ export function useEventDetailsViewModel(eventId: string) {
         setState({ status: 'error', message: 'Event not found' })
         return
       }
-      const [attendees, enrolledIds] = await Promise.all([
+      const [attendees, enrolledIds, association] = await Promise.all([
         userRepository.getUsersEnrolledInEvent(eventId),
         currentUser ? userRepository.getEnrolledEventIds(currentUser.id) : Promise.resolve([]),
+        associationRepository.getAssociation(event.association_id),
       ])
       setIsEnrolled(enrolledIds.includes(eventId))
       setState({
         status: 'success',
         event,
+        association: association ?? null,
         attendees,
         currentUserName: currentUser?.display_name ?? 'Someone',
       })
@@ -39,7 +43,7 @@ export function useEventDetailsViewModel(eventId: string) {
     }
   }, [eventId])
 
-  useEffect(() => { load() }, [load])
+  useFocusEffect(useCallback(() => { load() }, [load]))
 
   const handleEnroll = useCallback(async () => {
     const result = await userRepository.subscribeToEvent(eventId)

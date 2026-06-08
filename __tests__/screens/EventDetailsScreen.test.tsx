@@ -37,7 +37,13 @@ describe('EventDetailsScreen', () => {
     await findByText('Satellite Symposium');
   });
 
-  it('displays the event category', async () => {
+  it('displays the association name as a tappable link', async () => {
+    const { findByText } = render(<EventDetailsScreen />);
+    // Event '1' belongs to asso-sat = 'Satellite'
+    await findByText('Satellite');
+  });
+
+  it('displays the event category as a chip', async () => {
     const { findByText } = render(<EventDetailsScreen />);
     await findByText('ACADEMIC');
   });

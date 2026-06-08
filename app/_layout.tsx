@@ -3,8 +3,14 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '../src/model/db/supabaseClient';
+import { brand } from '../src/ui/theme';
 import '../src/i18n';
 import '../global.css';
+
+const onCampusTitleOptions = {
+  title: 'OnCampus',
+  headerTitleStyle: { color: brand.lifeRed, fontWeight: '700' as const },
+};
 
 const queryClient = new QueryClient();
 
@@ -57,10 +63,10 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-        <Stack.Screen name="event-details/[id]/index" options={{ title: 'Event Details' }} />
+        <Stack.Screen name="event-details/[id]/index" options={onCampusTitleOptions} />
         <Stack.Screen name="event-details/[id]/attendees" options={{ title: 'Event Attendees' }} />
         <Stack.Screen name="event-details/[id]/map" options={{ title: 'Map', headerTransparent: true }} />
-        <Stack.Screen name="association/[id]" options={{ title: 'Association' }} />
+        <Stack.Screen name="association/[id]" options={onCampusTitleOptions} />
         <Stack.Screen name="calendar/grid" options={{ title: 'Calendar' }} />
         <Stack.Screen name="profile/[userId]" options={{ title: 'Profile' }} />
         <Stack.Screen name="settings/manage-profile" options={{ title: 'Manage Profile' }} />

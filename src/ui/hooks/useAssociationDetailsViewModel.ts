@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useFocusEffect } from 'expo-router'
 import { Association } from '../../model/association/Association'
 import { Event } from '../../model/event/Event'
 import { associationRepository, userRepository } from '../../model/db/repositoryFactory'
@@ -43,7 +44,7 @@ export function useAssociationDetailsViewModel(associationId: string) {
     }
   }, [associationId])
 
-  useEffect(() => { load() }, [load])
+  useFocusEffect(useCallback(() => { load() }, [load]))
 
   const handleSubscribe = useCallback(async () => {
     setIsSubscribed(true)

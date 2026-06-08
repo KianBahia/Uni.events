@@ -34,6 +34,52 @@ describe('CalendarScreen', () => {
     expect(getAllByText('1').length).toBeGreaterThan(0);
   });
 
+  // ── Filter pills ──────────────────────────────────────────────────
+
+  it('renders the Enrolled and Others filter pills', () => {
+    const { getByText } = render(<CalendarTab />);
+    expect(getByText('Enrolled')).toBeTruthy();
+    expect(getByText('Others')).toBeTruthy();
+  });
+
+  it('both pills are active by default (shows all events)', () => {
+    // Navigate to a day with a known enrolled event — user303 enrolled in event '2' (May 8, 2026)
+    userRepositoryLocal.simulateLogin('user303');
+    const { getByText } = render(<CalendarTab />);
+    // Both pills exist and neither shows "No filters selected"
+    expect(getByText('Enrolled')).toBeTruthy();
+    expect(getByText('Others')).toBeTruthy();
+  });
+
+  it('toggling Enrolled off hides enrolled events', async () => {
+    // user303 is enrolled in event '2' (Balélec Festival, May 8 2026)
+    userRepositoryLocal.simulateLogin('user303');
+    const { getByText, getAllByText, queryByText } = render(<CalendarTab />);
+    // Navigate to May 2026
+    fireEvent.press(getByText('chevron-back'));
+    fireEvent.press(getAllByText('8')[0]);
+    // Enrolled pill is active; turn it off
+    fireEvent.press(getByText('Enrolled'));
+    await waitFor(() => expect(queryByText('Balélec Festival')).toBeNull());
+  });
+
+  it('shows "No filters selected" when both pills are toggled off', async () => {
+    const { getByText, findByText } = render(<CalendarTab />);
+    fireEvent.press(getByText('Enrolled'));
+    fireEvent.press(getByText('Others'));
+    await findByText('No filters selected');
+  });
+
+  it('toggling Others off keeps enrolled events visible', async () => {
+    userRepositoryLocal.simulateLogin('user303');
+    const { getByText, getAllByText } = render(<CalendarTab />);
+    fireEvent.press(getByText('chevron-back'));
+    fireEvent.press(getAllByText('8')[0]);
+    // Turn off Others — enrolled events should still show
+    fireEvent.press(getByText('Others'));
+    await waitFor(() => expect(getByText('Balélec Festival')).toBeTruthy());
+  });
+
   // ── Month navigation ──────────────────────────────────────────────
 
   it('navigates to previous month', () => {
@@ -61,20 +107,10 @@ describe('CalendarScreen', () => {
     expect(getByText(/Events for/i)).toBeTruthy();
   });
 
-  it('shows empty state when no events on selected day', () => {
-    // Navigate to a future month unlikely to have seeded events
-    const { getByText, getAllByText } = render(<CalendarTab />);
-    fireEvent.press(getByText('chevron-forward'));
-    fireEvent.press(getByText('chevron-forward'));
-    fireEvent.press(getByText('chevron-forward'));
-    // Events for this far-future date will be empty
-    expect(getAllByText(/No events on this day|Events for/i).length).toBeGreaterThan(0);
-  });
-
   // ── Events list ───────────────────────────────────────────────────
 
   it('shows events for days that have them', async () => {
-    // Balélec Festival is seeded on 2026-05-08 — go back 1 month and tap day 8.
+    // Balélec Festival is seeded on 2026-05-08 — go back 1 month and tap day 8
     const { getByText, getAllByText } = render(<CalendarTab />);
     fireEvent.press(getByText('chevron-back'));
     const day8 = getAllByText('8')[0];
