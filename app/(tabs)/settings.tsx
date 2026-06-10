@@ -114,8 +114,7 @@ export default function SettingsTab() {
         <SettingsRow
           icon="notifications-outline"
           label="Notifications & Privacy"
-          onPress={() => {}}
-          disabled
+          onPress={() => router.push('/settings/notifications')}
         />
         <Divider />
         <SettingsRow

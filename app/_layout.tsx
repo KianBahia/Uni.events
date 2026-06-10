@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Session } from '@supabase/supabase-js';
+import * as Notifications from 'expo-notifications';
 import { supabase } from '../src/model/db/supabaseClient';
 import { brand } from '../src/ui/theme';
+import {
+  getExpoPushToken,
+  OnCampusNotificationData,
+} from '../src/model/notifications/notificationService';
 import '../src/i18n';
 import '../global.css';
 
@@ -24,6 +29,8 @@ export default function RootLayout() {
   );
   const segments = useSegments();
   const router = useRouter();
+  const notificationListener = useRef<Notifications.EventSubscription | null>(null);
+  const responseListener = useRef<Notifications.EventSubscription | null>(null);
 
   useEffect(() => {
     if (USE_LOCAL_DATA) return; // Skip auth in local-data dev mode
@@ -37,6 +44,41 @@ export default function RootLayout() {
     });
 
     return () => subscription.unsubscribe();
+  }, []);
+
+  // ── Push notifications setup ──────────────────────────────────
+  useEffect(() => {
+    // Request permission and register token. Fails silently on simulators.
+    getExpoPushToken().then((token) => {
+      if (!token || USE_LOCAL_DATA) return;
+      // Upsert token to Supabase so the backend can send pushes to this device
+      supabase.from('push_tokens').upsert(
+        { token, platform: 'expo', updated_at: new Date().toISOString() },
+        { onConflict: 'token' }
+      );
+    });
+
+    // Handle notification arriving while the app is open (foreground)
+    notificationListener.current = Notifications.addNotificationReceivedListener(() => {
+      // Notification is shown automatically by the handler set in notificationService.ts
+    });
+
+    // Handle tap on a notification (app backgrounded or killed)
+    responseListener.current = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        const data = response.notification.request.content.data as OnCampusNotificationData;
+        if (data?.eventId) {
+          router.push(`/event-details/${data.eventId}`);
+        } else if (data?.associationId) {
+          router.push(`/association/${data.associationId}`);
+        }
+      }
+    );
+
+    return () => {
+      notificationListener.current?.remove();
+      responseListener.current?.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -71,6 +113,7 @@ export default function RootLayout() {
         <Stack.Screen name="profile/[userId]" options={{ title: 'Profile' }} />
         <Stack.Screen name="settings/manage-profile" options={{ title: 'Manage Profile' }} />
         <Stack.Screen name="settings/manage-friends" options={{ title: 'Manage Friends' }} />
+        <Stack.Screen name="settings/notifications" options={{ title: 'Notifications & Privacy' }} />
         <Stack.Screen name="admin/index" options={{ headerShown: false }} />
         <Stack.Screen name="admin/[associationId]/index" options={{ headerShown: false }} />
         <Stack.Screen name="admin/[associationId]/edit" options={{ headerShown: false }} />
