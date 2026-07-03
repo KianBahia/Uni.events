@@ -7,11 +7,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { SearchBar } from '../../src/ui/components/SearchBar';
 import { useManageFriendsViewModel } from '../../src/ui/hooks/useManageFriendsViewModel';
 import { User } from '../../src/model/user/User';
-import { light, brand, typeScale, spacing } from '../../src/ui/theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
 
 export default function ManageFriendsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { colors, pageBg, cardBg } = useDynamicColors();
   const { state, users, query, setQuery, followingUserIds } = useManageFriendsViewModel();
 
   const navigateToProfile = (userId: string) => {
@@ -20,23 +21,23 @@ export default function ManageFriendsScreen() {
 
   if (state.status === 'loading') {
     return (
-      <View style={[styles.center, { backgroundColor: brand.pageBackground }]}>
-        <ActivityIndicator size="large" color={light.primary} />
+      <View style={[styles.center, { backgroundColor: pageBg }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (state.status === 'error') {
     return (
-      <View style={[styles.center, { backgroundColor: brand.pageBackground }]}>
-        <Text style={styles.errorText}>{state.message}</Text>
+      <View style={[styles.center, { backgroundColor: pageBg }]}>
+        <Text style={[styles.errorText, { color: colors.error }]}>{state.message}</Text>
       </View>
     );
   }
 
   return (
     <FlatList
-      style={{ backgroundColor: brand.pageBackground }}
+      style={{ backgroundColor: pageBg }}
       data={users}
       keyExtractor={(u) => u.id}
       showsVerticalScrollIndicator={false}
@@ -54,7 +55,7 @@ export default function ManageFriendsScreen() {
         />
       )}
       ListEmptyComponent={
-        <Text style={styles.empty}>No users found</Text>
+        <Text style={[styles.empty, { color: colors.onSurfaceVariant }]}>No users found</Text>
       }
     />
   );
@@ -69,23 +70,29 @@ function UserRow({
   isFollowing: boolean;
   onPress: () => void;
 }) {
+  const { colors, cardBg } = useDynamicColors();
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.rowShadow, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [styles.rowShadow, { backgroundColor: cardBg }, pressed && { opacity: 0.85 }]}
     >
-      <View style={styles.row}>
+      <View style={[styles.row, { backgroundColor: cardBg }]}>
         {/* Avatar circle */}
-        <View style={[styles.avatar, isFollowing && styles.avatarFollowing]}>
+        <View style={[
+          styles.avatar,
+          { backgroundColor: isFollowing ? colors.primaryContainer : colors.surfaceVariant },
+        ]}>
           <Ionicons
             name="person"
             size={22}
-            color={isFollowing ? light.primary : light.onSurfaceVariant}
+            color={isFollowing ? colors.primary : colors.onSurfaceVariant}
           />
         </View>
 
         {/* Name */}
-        <Text style={[styles.name, isFollowing && styles.nameFollowing]}>{user.display_name}</Text>
+        <Text style={[styles.name, { color: colors.onSurface }, isFollowing && styles.nameFollowing]}>
+          {user.display_name}
+        </Text>
 
         {/* Following badge */}
         {isFollowing && (
@@ -95,7 +102,7 @@ function UserRow({
           </View>
         )}
 
-        <Ionicons name="chevron-forward" size={16} color={light.onSurfaceVariant} />
+        <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceVariant} />
       </View>
     </Pressable>
   );
@@ -103,12 +110,11 @@ function UserRow({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorText: { ...typeScale.bodyMedium, color: light.error },
+  errorText: { ...typeScale.bodyMedium },
 
   searchWrap: { paddingHorizontal: spacing.base, paddingBottom: spacing.sm },
 
   rowShadow: {
-    backgroundColor: brand.cardBackground,
     borderRadius: 14,
     marginHorizontal: spacing.base,
     marginBottom: spacing.sm,
@@ -123,7 +129,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: brand.cardBackground,
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
     gap: spacing.md,
@@ -132,17 +137,12 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: light.surfaceVariant,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
-  avatarFollowing: {
-    backgroundColor: light.primaryContainer,
-  },
   name: {
     ...typeScale.bodyLarge,
-    color: light.onSurface,
     flex: 1,
   },
   nameFollowing: { fontWeight: '600' },
@@ -163,7 +163,6 @@ const styles = StyleSheet.create({
   },
   empty: {
     ...typeScale.bodyMedium,
-    color: light.onSurfaceVariant,
     textAlign: 'center',
     paddingTop: spacing['3xl'],
   },

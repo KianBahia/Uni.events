@@ -7,25 +7,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { usePublicProfileViewModel } from '../../src/ui/hooks/usePublicProfileViewModel';
 import { ActionButton } from '../../src/ui/components/SubmitButton';
-import { light, brand, typeScale, spacing } from '../../src/ui/theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
 
 export default function PublicProfileScreen() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const insets = useSafeAreaInsets();
+  const { colors, pageBg } = useDynamicColors();
   const { state, isFollowing, toggleFollow } = usePublicProfileViewModel(userId ?? '');
 
   if (state.status === 'loading') {
     return (
-      <View style={[styles.center, { backgroundColor: brand.pageBackground }]}>
-        <ActivityIndicator size="large" color={light.primary} />
+      <View style={[styles.center, { backgroundColor: pageBg }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (state.status === 'error') {
     return (
-      <View style={[styles.center, { backgroundColor: brand.pageBackground }]}>
-        <Text style={styles.errorText}>{state.message}</Text>
+      <View style={[styles.center, { backgroundColor: pageBg }]}>
+        <Text style={[styles.errorText, { color: colors.error }]}>{state.message}</Text>
       </View>
     );
   }
@@ -36,7 +37,7 @@ export default function PublicProfileScreen() {
     <View
       style={[
         styles.root,
-        { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
+        { backgroundColor: pageBg, paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
       ]}
     >
       {/* Avatar */}
@@ -44,8 +45,8 @@ export default function PublicProfileScreen() {
         {user.photo_url ? (
           <Image source={{ uri: user.photo_url }} style={styles.avatar} contentFit="cover" />
         ) : (
-          <View style={styles.avatarPlaceholder}>
-            <Ionicons name="person" size={56} color={light.onSurfaceVariant} />
+          <View style={[styles.avatarPlaceholder, { backgroundColor: colors.surfaceVariant }]}>
+            <Ionicons name="person" size={56} color={colors.onSurfaceVariant} />
           </View>
         )}
 
@@ -54,7 +55,7 @@ export default function PublicProfileScreen() {
       </View>
 
       {/* Name */}
-      <Text style={styles.name}>{user.display_name}</Text>
+      <Text style={[styles.name, { color: colors.onSurface }]}>{user.display_name}</Text>
 
       {/* Following label */}
       {isFollowing && (
@@ -79,12 +80,11 @@ export default function PublicProfileScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: brand.pageBackground,
     alignItems: 'center',
     paddingHorizontal: spacing.xl,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorText: { ...typeScale.bodyMedium, color: light.error },
+  errorText: { ...typeScale.bodyMedium },
 
   avatarWrap: { position: 'relative', marginBottom: spacing.lg },
   avatar: { width: 120, height: 120, borderRadius: 60 },
@@ -92,7 +92,6 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: light.surfaceVariant,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -110,7 +109,6 @@ const styles = StyleSheet.create({
   name: {
     ...typeScale.headlineMedium,
     fontWeight: '700',
-    color: light.onSurface,
     marginBottom: spacing.sm,
   },
 

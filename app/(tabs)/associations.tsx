@@ -8,11 +8,12 @@ import { SubscriptionFilter } from '../../src/ui/components/SubscriptionFilter';
 import { associationRepository, userRepository } from '../../src/model/db/repositoryFactory';
 import { Association } from '../../src/model/association/Association';
 import { SubscriptionFilter as FilterValue } from '../../src/model/enums/SubscriptionFilter';
-import { light, brand, spacing, typeScale } from '../../src/ui/theme';
+import { brand, spacing, typeScale, useDynamicColors } from '../../src/ui/theme';
 
 export default function AssociationsTab() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { colors, pageBg } = useDynamicColors();
   const [associations, setAssociations] = useState<Association[]>([]);
   const [subscribedAssociationIds, setSubscribedAssociationIds] = useState<string[]>([]);
   const [query, setQuery] = useState('');
@@ -51,9 +52,9 @@ export default function AssociationsTab() {
   }, [associations, query, filter, subscribedAssociationIds]);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
       {/* Fixed header — never scrolls */}
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm, backgroundColor: pageBg }]}>
         <Text style={styles.brandTitle}>OnCampus</Text>
         <SearchBar value={query} onChangeText={setQuery} onClear={() => setQuery('')} />
         <SubscriptionFilter
@@ -80,7 +81,7 @@ export default function AssociationsTab() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={brand.lifeRed} />
         }
         ListEmptyComponent={
-          <Text style={styles.empty}>
+          <Text style={[styles.empty, { color: colors.onSurfaceVariant }]}>
             {filter === FilterValue.Subscribed
               ? 'No subscribed clubs yet. Switch to "All Clubs" to discover and subscribe.'
               : 'No clubs found'}
@@ -92,11 +93,10 @@ export default function AssociationsTab() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: brand.pageBackground },
+  root: { flex: 1 },
   header: {
     paddingHorizontal: spacing.base,
     paddingBottom: spacing.md,
-    backgroundColor: brand.pageBackground,
     gap: spacing.md,
   },
   brandTitle: {
@@ -106,7 +106,6 @@ const styles = StyleSheet.create({
   },
   empty: {
     ...typeScale.bodyMedium,
-    color: light.onSurfaceVariant,
     textAlign: 'center',
     marginTop: spacing['3xl'],
     marginHorizontal: spacing.xl,

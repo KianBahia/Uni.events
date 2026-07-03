@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEventDetailsViewModel } from '../../../src/ui/hooks/useEventDetailsViewModel';
 import { ActionButton } from '../../../src/ui/components/SubmitButton';
 import { MiniMap } from '../../../src/ui/components/MapView';
-import { light, brand, typeScale, spacing } from '../../../src/ui/theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../../../src/ui/theme';
 import { Event } from '../../../src/model/event/Event';
 
 const FALLBACK_IMAGE =
@@ -43,29 +43,23 @@ export default function EventDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors, pageBg } = useDynamicColors();
   const { state, isEnrolled, handleEnroll, handleUnenroll } = useEventDetailsViewModel(id ?? '');
   const [descExpanded, setDescExpanded] = useState(false);
   const [descOverflows, setDescOverflows] = useState(false);
 
-  const handleShare = () => {
-    if (state.status !== 'success') return
-    Share.share({
-      message: `You've been invited to ${state.event.title} by ${state.currentUserName}! Check it out on OnCampus.`,
-    })
-  }
-
   if (state.status === 'loading') {
     return (
-      <View style={[styles.center, { backgroundColor: brand.pageBackground }]}>
-        <ActivityIndicator size="large" color={light.primary} />
+      <View style={[styles.center, { backgroundColor: pageBg }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (state.status === 'error') {
     return (
-      <View style={[styles.center, { backgroundColor: brand.pageBackground }]}>
-        <Text style={styles.errorText}>{state.message}</Text>
+      <View style={[styles.center, { backgroundColor: pageBg }]}>
+        <Text style={[styles.errorText, { color: colors.error }]}>{state.message}</Text>
       </View>
     );
   }
@@ -77,7 +71,7 @@ export default function EventDetailsScreen() {
     : null;
 
   return (
-    <View style={[styles.root, { backgroundColor: brand.pageBackground }]}>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
@@ -93,7 +87,7 @@ export default function EventDetailsScreen() {
           {/* Title + price */}
           <View style={styles.headerRow}>
             <View style={styles.titleBlock}>
-              <Text style={styles.title}>{event.title}</Text>
+              <Text style={[styles.title, { color: colors.onSurface }]}>{event.title}</Text>
               <View style={styles.metaRow}>
                 {association ? (
                   <Pressable
@@ -101,33 +95,33 @@ export default function EventDetailsScreen() {
                     onPress={() => router.push(`/association/${event.association_id}`)}
                     hitSlop={4}
                   >
-                    <Text style={styles.assocName}>{association.name}</Text>
+                    <Text style={[styles.assocName, { color: colors.primary }]}>{association.name}</Text>
                   </Pressable>
                 ) : null}
                 {event.category ? (
-                  <View style={styles.categoryChip}>
-                    <Text style={styles.categoryChipText}>{event.category}</Text>
+                  <View style={[styles.categoryChip, { borderColor: colors.outlineVariant }]}>
+                    <Text style={[styles.categoryChipText, { color: colors.onSurfaceVariant }]}>{event.category}</Text>
                   </View>
                 ) : null}
               </View>
             </View>
-            <Text style={styles.price}>{formatPrice(event)}</Text>
+            <Text style={[styles.price, { color: colors.onSurface }]}>{formatPrice(event)}</Text>
           </View>
 
           {/* Date/time chip */}
-          <View style={styles.dateChip}>
+          <View style={[styles.dateChip, { backgroundColor: colors.surfaceVariant }]}>
             <View style={styles.dateChipLeft}>
-              <Ionicons name="calendar-outline" size={18} color={light.onSurfaceVariant} />
+              <Ionicons name="calendar-outline" size={18} color={colors.onSurfaceVariant} />
               <View style={{ marginLeft: spacing.sm }}>
-                <Text style={styles.chipText}>{formatDate(event.start_date)}</Text>
+                <Text style={[styles.chipText, { color: colors.onSurface }]}>{formatDate(event.start_date)}</Text>
                 {event.location_name ? (
-                  <Text style={styles.chipSubText}>{event.location_name}</Text>
+                  <Text style={[styles.chipSubText, { color: colors.onSurfaceVariant }]}>{event.location_name}</Text>
                 ) : null}
               </View>
             </View>
             <View style={styles.dateChipRight}>
-              <Ionicons name="time-outline" size={18} color={light.onSurfaceVariant} />
-              <Text style={[styles.chipText, { marginLeft: spacing.sm }]}>
+              <Ionicons name="time-outline" size={18} color={colors.onSurfaceVariant} />
+              <Text style={[styles.chipText, { marginLeft: spacing.sm, color: colors.onSurface }]}>
                 {formatTime(event.start_date)}
               </Text>
             </View>
@@ -138,18 +132,18 @@ export default function EventDetailsScreen() {
             style={styles.attendeesRow}
             onPress={() => router.push({ pathname: '/event-details/[id]/attendees', params: { id } })}
           >
-            <Ionicons name="people-outline" size={20} color={light.onSurfaceVariant} />
-            <Text style={styles.attendeesText}>
+            <Ionicons name="people-outline" size={20} color={colors.onSurfaceVariant} />
+            <Text style={[styles.attendeesText, { color: colors.onSurfaceVariant }]}>
               {attendees.length > 0 ? `${attendees.length} Attending` : 'Be the first to attend'}
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={light.onSurfaceVariant} />
+            <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
           </Pressable>
 
           {/* Description */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Description</Text>
+            <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>Description</Text>
             <Text
-              style={styles.description}
+              style={[styles.description, { color: colors.onSurface }]}
               numberOfLines={descExpanded ? undefined : 3}
               onTextLayout={(e) => { if (e.nativeEvent.lines.length >= 3) setDescOverflows(true) }}
             >
@@ -157,7 +151,7 @@ export default function EventDetailsScreen() {
             </Text>
             {descOverflows && (
               <Pressable onPress={() => setDescExpanded((v) => !v)}>
-                <Text style={styles.showMore}>{descExpanded ? 'Show less' : 'Show more…'}</Text>
+                <Text style={[styles.showMore, { color: colors.onSurfaceVariant }]}>{descExpanded ? 'Show less' : 'Show more…'}</Text>
               </Pressable>
             )}
           </View>
@@ -174,7 +168,7 @@ export default function EventDetailsScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.enrollBar, { paddingBottom: insets.bottom > 0 ? insets.bottom : spacing.base }]}>
+      <View style={[styles.enrollBar, { paddingBottom: insets.bottom > 0 ? insets.bottom : spacing.base, backgroundColor: pageBg, borderTopColor: colors.outlineVariant }]}>
         <ActionButton
           label={isEnrolled ? 'Enrolled' : 'Enrol in event'}
           variant={isEnrolled ? 'done' : 'primary'}
@@ -189,48 +183,44 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorText: { ...typeScale.bodyMedium, color: light.error },
+  errorText: { ...typeScale.bodyMedium },
   banner: { width: '100%', height: 260 },
   content: { padding: spacing.base, gap: spacing.base },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   titleBlock: { flex: 1 },
-  title: { ...typeScale.headlineSmall, fontWeight: '700', color: light.onSurface },
+  title: { ...typeScale.headlineSmall, fontWeight: '700' },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, marginTop: 4 },
   assocLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  assocName: { ...typeScale.bodyMedium, color: light.primary, fontWeight: '500' },
+  assocName: { ...typeScale.bodyMedium, fontWeight: '500' },
   categoryChip: {
     borderWidth: 1,
-    borderColor: light.outlineVariant,
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-  categoryChipText: { ...typeScale.labelSmall, color: light.onSurfaceVariant, fontWeight: '600', letterSpacing: 0.5 },
-  price: { ...typeScale.titleMedium, fontWeight: '600', color: light.onSurface, flexShrink: 0 },
+  categoryChipText: { ...typeScale.labelSmall, fontWeight: '600', letterSpacing: 0.5 },
+  price: { ...typeScale.titleMedium, fontWeight: '600', flexShrink: 0 },
   dateChip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: light.surfaceVariant,
     borderRadius: 12,
     padding: spacing.md,
   },
   dateChipLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   dateChipRight: { flexDirection: 'row', alignItems: 'center', marginLeft: spacing.base },
-  chipText: { ...typeScale.bodyMedium, color: light.onSurface, fontWeight: '500' },
-  chipSubText: { ...typeScale.bodySmall, color: light.onSurfaceVariant, marginTop: 1 },
+  chipText: { ...typeScale.bodyMedium, fontWeight: '500' },
+  chipSubText: { ...typeScale.bodySmall, marginTop: 1 },
   attendeesRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
-  attendeesText: { ...typeScale.bodyMedium, color: light.onSurfaceVariant, flex: 1 },
+  attendeesText: { ...typeScale.bodyMedium, flex: 1 },
   section: { gap: spacing.sm },
-  sectionTitle: { ...typeScale.titleMedium, fontWeight: '600', color: light.onSurface },
-  description: { ...typeScale.bodyMedium, color: light.onSurface, lineHeight: 22 },
-  showMore: { ...typeScale.bodySmall, color: light.onSurfaceVariant, marginTop: 4 },
+  sectionTitle: { ...typeScale.titleMedium, fontWeight: '600' },
+  description: { ...typeScale.bodyMedium, lineHeight: 22 },
+  showMore: { ...typeScale.bodySmall, marginTop: 4 },
   enrollBar: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
-    backgroundColor: brand.pageBackground,
     paddingHorizontal: spacing.base,
     paddingTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: light.outlineVariant,
   },
 });

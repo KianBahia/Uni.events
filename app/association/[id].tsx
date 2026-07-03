@@ -7,7 +7,7 @@ import { useAssociationDetailsViewModel } from '../../src/ui/hooks/useAssociatio
 import { ActionButton } from '../../src/ui/components/SubmitButton';
 import { EventCard } from '../../src/ui/components/EventCard';
 import { SocialIcons } from '../../src/ui/components/SocialIcons';
-import { light, brand, typeScale, spacing } from '../../src/ui/theme';
+import { typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
 import { Association } from '../../src/model/association/Association';
 
 const DEFAULT_BANNER = 'https://i.ibb.co/Mk16BCSg/default-assoc-banner.png';
@@ -37,6 +37,7 @@ export default function AssociationDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors, pageBg } = useDynamicColors();
   const { state, isSubscribed, enrolledEventIds, handleSubscribe, handleUnsubscribe } =
     useAssociationDetailsViewModel(id ?? '');
   const [aboutExpanded, setAboutExpanded] = useState(false);
@@ -44,16 +45,16 @@ export default function AssociationDetailsScreen() {
 
   if (state.status === 'loading') {
     return (
-      <View style={[styles.center, { backgroundColor: brand.pageBackground }]}>
-        <ActivityIndicator size="large" color={light.primary} />
+      <View style={[styles.center, { backgroundColor: pageBg }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (state.status === 'error') {
     return (
-      <View style={[styles.center, { backgroundColor: brand.pageBackground }]}>
-        <Text style={styles.errorText}>{state.message}</Text>
+      <View style={[styles.center, { backgroundColor: pageBg }]}>
+        <Text style={[styles.errorText, { color: colors.error }]}>{state.message}</Text>
       </View>
     );
   }
@@ -63,7 +64,7 @@ export default function AssociationDetailsScreen() {
   const hasSocialLinks = Object.keys(socialLinks).length > 0;
 
   return (
-    <View style={[styles.root, { backgroundColor: brand.pageBackground }]}>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}
@@ -77,8 +78,8 @@ export default function AssociationDetailsScreen() {
 
         <View style={styles.content}>
           <View>
-            <Text style={styles.name}>{association.name}</Text>
-            <Text style={styles.tagline}>{association.description}</Text>
+            <Text style={[styles.name, { color: colors.onSurface }]}>{association.name}</Text>
+            <Text style={[styles.tagline, { color: colors.onSurfaceVariant }]}>{association.description}</Text>
           </View>
 
           <ActionButton
@@ -87,13 +88,13 @@ export default function AssociationDetailsScreen() {
             onPress={isSubscribed ? handleUnsubscribe : handleSubscribe}
           />
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
 
           {association.about ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>About</Text>
+              <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>About</Text>
               <Text
-                style={styles.bodyText}
+                style={[styles.bodyText, { color: colors.onSurface }]}
                 numberOfLines={aboutExpanded ? undefined : 5}
                 onTextLayout={(e) => { if (e.nativeEvent.lines.length >= 5) setAboutOverflows(true) }}
               >
@@ -101,26 +102,26 @@ export default function AssociationDetailsScreen() {
               </Text>
               {aboutOverflows && (
                 <Pressable onPress={() => setAboutExpanded((v) => !v)}>
-                  <Text style={styles.showMore}>{aboutExpanded ? 'Show less' : 'Show more…'}</Text>
+                  <Text style={[styles.showMore, { color: colors.onSurfaceVariant }]}>{aboutExpanded ? 'Show less' : 'Show more…'}</Text>
                 </Pressable>
               )}
             </View>
           ) : null}
 
-          {association.about ? <View style={styles.divider} /> : null}
+          {association.about ? <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} /> : null}
 
           {hasSocialLinks ? (
             <>
               <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Social Pages</Text>
+                <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>Social Pages</Text>
                 <SocialIcons links={socialLinks} />
               </View>
-              <View style={styles.divider} />
+              <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
             </>
           ) : null}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Upcoming Events</Text>
+            <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>Upcoming Events</Text>
           </View>
         </View>
 
@@ -134,7 +135,7 @@ export default function AssociationDetailsScreen() {
             />
           ))
         ) : (
-          <Text style={styles.noEvents}>No upcoming events</Text>
+          <Text style={[styles.noEvents, { color: colors.onSurfaceVariant }]}>No upcoming events</Text>
         )}
       </ScrollView>
     </View>
@@ -145,18 +146,18 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorText: { ...typeScale.bodyMedium, color: light.error },
+  errorText: { ...typeScale.bodyMedium },
   banner: { width: '100%', height: 240 },
   content: { paddingHorizontal: spacing.base, paddingTop: spacing.base, gap: spacing.base },
-  name: { ...typeScale.headlineSmall, fontWeight: '700', color: light.onSurface },
-  tagline: { ...typeScale.bodyMedium, color: light.onSurfaceVariant, marginTop: 2 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: light.outlineVariant, marginVertical: spacing.xs },
+  name: { ...typeScale.headlineSmall, fontWeight: '700' },
+  tagline: { ...typeScale.bodyMedium, marginTop: 2 },
+  divider: { height: StyleSheet.hairlineWidth, marginVertical: spacing.xs },
   section: { gap: spacing.sm },
-  sectionTitle: { ...typeScale.titleMedium, fontWeight: '600', color: light.onSurface },
-  bodyText: { ...typeScale.bodyMedium, color: light.onSurface, lineHeight: 22 },
-  showMore: { ...typeScale.bodySmall, color: light.onSurfaceVariant, marginTop: 4 },
+  sectionTitle: { ...typeScale.titleMedium, fontWeight: '600' },
+  bodyText: { ...typeScale.bodyMedium, lineHeight: 22 },
+  showMore: { ...typeScale.bodySmall, marginTop: 4 },
   noEvents: {
-    ...typeScale.bodyMedium, color: light.onSurfaceVariant,
+    ...typeScale.bodyMedium,
     textAlign: 'center', marginTop: spacing.lg, paddingHorizontal: spacing.base,
   },
 });

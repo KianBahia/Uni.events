@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Session } from '@supabase/supabase-js';
 import * as Notifications from 'expo-notifications';
 import { supabase } from '../src/model/db/supabaseClient';
-import { brand } from '../src/ui/theme';
+import { brand, useDynamicColors } from '../src/ui/theme';
+import { useThemeStore } from '../src/model/store/themeStore';
 import {
   getExpoPushToken,
   OnCampusNotificationData,
@@ -12,18 +13,11 @@ import {
 import '../src/i18n';
 import '../global.css';
 
-const onCampusTitleOptions = {
-  title: 'OnCampus',
-  headerTitleStyle: { color: brand.lifeRed, fontWeight: '700' as const },
-};
-
 const queryClient = new QueryClient();
 
-// When USE_LOCAL_DATA=true, bypass Supabase auth entirely (dev mode).
 const USE_LOCAL_DATA = process.env.EXPO_PUBLIC_USE_LOCAL_DATA !== 'false';
 
 export default function RootLayout() {
-  // undefined = still checking | null = no session | Session = authenticated
   const [session, setSession] = useState<Session | null | undefined>(
     USE_LOCAL_DATA ? null : undefined
   );
@@ -32,13 +26,18 @@ export default function RootLayout() {
   const notificationListener = useRef<Notifications.EventSubscription | null>(null);
   const responseListener = useRef<Notifications.EventSubscription | null>(null);
 
+  // Load persisted theme preference on startup
   useEffect(() => {
-    if (USE_LOCAL_DATA) return; // Skip auth in local-data dev mode
+    useThemeStore.getState().loadPreference();
+  }, []);
 
-    // Check current session on mount
+  const { pageBg, colors } = useDynamicColors();
+
+  useEffect(() => {
+    if (USE_LOCAL_DATA) return;
+
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
 
-    // Listen to auth state changes (sign-in, sign-out, token refresh)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
     });
@@ -46,24 +45,17 @@ export default function RootLayout() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // ── Push notifications setup ──────────────────────────────────
   useEffect(() => {
-    // Request permission and register token. Fails silently on simulators.
     getExpoPushToken().then((token) => {
       if (!token || USE_LOCAL_DATA) return;
-      // Upsert token to Supabase so the backend can send pushes to this device
       supabase.from('push_tokens').upsert(
         { token, platform: 'expo', updated_at: new Date().toISOString() },
         { onConflict: 'token' }
       );
     });
 
-    // Handle notification arriving while the app is open (foreground)
-    notificationListener.current = Notifications.addNotificationReceivedListener(() => {
-      // Notification is shown automatically by the handler set in notificationService.ts
-    });
+    notificationListener.current = Notifications.addNotificationReceivedListener(() => {});
 
-    // Handle tap on a notification (app backgrounded or killed)
     responseListener.current = Notifications.addNotificationResponseReceivedListener(
       (response) => {
         const data = response.notification.request.content.data as OnCampusNotificationData;
@@ -82,18 +74,21 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (USE_LOCAL_DATA) return; // No redirect guard in local mode
-    if (session === undefined) return; // Still loading
+    if (USE_LOCAL_DATA) return;
+    if (session === undefined) return;
 
     const onSignIn = segments[0] === 'sign-in';
     if (!session && !onSignIn) {
-      // Not authenticated — send to sign-in
       router.replace('/sign-in');
     } else if (session && onSignIn) {
-      // Just authenticated — send to app
       router.replace('/(tabs)');
     }
   }, [session, segments]);
+
+  const onCampusTitleOptions = {
+    title: 'OnCampus',
+    headerTitleStyle: { color: brand.lifeRed, fontWeight: '700' as const },
+  };
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -101,6 +96,8 @@ export default function RootLayout() {
         screenOptions={{
           headerBackTitle: '',
           headerBackButtonDisplayMode: 'minimal',
+          headerStyle: { backgroundColor: pageBg },
+          headerTintColor: colors.onSurface,
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

@@ -15,11 +15,12 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useManageProfileViewModel } from '../../src/ui/hooks/useManageProfileViewModel';
 import { ActionButton } from '../../src/ui/components/SubmitButton';
-import { light, brand, typeScale, spacing } from '../../src/ui/theme';
+import { typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
 
 export default function ManageProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors, pageBg, cardBg } = useDynamicColors();
   const vm = useManageProfileViewModel();
 
   const pickImage = async () => {
@@ -36,23 +37,23 @@ export default function ManageProfileScreen() {
 
   if (vm.state.status === 'loading') {
     return (
-      <View style={[styles.center, { backgroundColor: brand.pageBackground }]}>
-        <ActivityIndicator size="large" color={light.primary} />
+      <View style={[styles.center, { backgroundColor: pageBg }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (vm.state.status === 'error') {
     return (
-      <View style={[styles.center, { backgroundColor: brand.pageBackground }]}>
-        <Text style={styles.errorText}>{vm.state.message}</Text>
+      <View style={[styles.center, { backgroundColor: pageBg }]}>
+        <Text style={[styles.errorText, { color: colors.error }]}>{vm.state.message}</Text>
       </View>
     );
   }
 
   return (
     <ScrollView
-      style={styles.root}
+      style={[styles.root, { backgroundColor: pageBg }]}
       contentContainerStyle={{
         paddingTop: spacing.xl,
         paddingHorizontal: spacing.base,
@@ -68,38 +69,38 @@ export default function ManageProfileScreen() {
           {vm.photoUrl ? (
             <Image source={{ uri: vm.photoUrl }} style={styles.avatar} contentFit="cover" />
           ) : (
-            <View style={styles.avatarPlaceholder}>
-              <Ionicons name="person-outline" size={56} color={light.onSurfaceVariant} />
+            <View style={[styles.avatarPlaceholder, { backgroundColor: colors.surfaceVariant }]}>
+              <Ionicons name="person-outline" size={56} color={colors.onSurfaceVariant} />
             </View>
           )}
           {/* Camera badge */}
-          <View style={styles.cameraBadge}>
+          <View style={[styles.cameraBadge, { backgroundColor: colors.primary, borderColor: pageBg }]}>
             <Ionicons name="camera" size={14} color="#FFFFFF" />
           </View>
         </Pressable>
-        <Text style={styles.avatarHint}>Tap to change profile picture</Text>
+        <Text style={[styles.avatarHint, { color: colors.onSurfaceVariant }]}>Tap to change profile picture</Text>
       </View>
 
       {/* ── Name field ── */}
-      <View style={styles.fieldCard}>
-        <Text style={styles.fieldLabel}>Display Name</Text>
-        <View style={styles.inputRow}>
+      <View style={[styles.fieldCard, { backgroundColor: cardBg }]}>
+        <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>Display Name</Text>
+        <View style={[styles.inputRow, { borderBottomColor: colors.outlineVariant }]}>
           <TextInput
             value={vm.displayName}
             onChangeText={vm.setDisplayName}
-            style={styles.input}
+            style={[styles.input, { color: colors.onSurface }]}
             placeholder="Your name"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholderTextColor={colors.onSurfaceVariant}
             returnKeyType="done"
             autoCapitalize="words"
           />
           {vm.displayName.length > 0 && (
             <Pressable onPress={() => vm.setDisplayName('')} hitSlop={8}>
-              <Ionicons name="close-circle" size={18} color={light.onSurfaceVariant} />
+              <Ionicons name="close-circle" size={18} color={colors.onSurfaceVariant} />
             </Pressable>
           )}
         </View>
-        <Text style={styles.helperText}>
+        <Text style={[styles.helperText, { color: colors.onSurfaceVariant }]}>
           Use your full name so friends can easily find you in event participant lists.
         </Text>
       </View>
@@ -117,9 +118,9 @@ export default function ManageProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: brand.pageBackground },
+  root: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  errorText: { ...typeScale.bodyMedium, color: light.error },
+  errorText: { ...typeScale.bodyMedium },
 
   avatarSection: { alignItems: 'center', gap: spacing.sm },
   avatarWrap: { position: 'relative' },
@@ -128,7 +129,6 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: light.surfaceVariant,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -139,16 +139,13 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: light.primary,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: brand.pageBackground,
   },
-  avatarHint: { ...typeScale.bodySmall, color: light.onSurfaceVariant },
+  avatarHint: { ...typeScale.bodySmall },
 
   fieldCard: {
-    backgroundColor: brand.cardBackground,
     borderRadius: 14,
     padding: spacing.base,
     gap: spacing.sm,
@@ -161,21 +158,18 @@ const styles = StyleSheet.create({
   fieldLabel: {
     ...typeScale.labelLarge,
     fontWeight: '600',
-    color: light.onSurfaceVariant,
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: light.outlineVariant,
     paddingBottom: spacing.sm,
   },
   input: {
     ...typeScale.bodyLarge,
-    color: light.onSurface,
     flex: 1,
     padding: 0,
   },
-  helperText: { ...typeScale.bodySmall, color: light.onSurfaceVariant, lineHeight: 18 },
+  helperText: { ...typeScale.bodySmall, lineHeight: 18 },
 });

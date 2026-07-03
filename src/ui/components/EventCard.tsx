@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Event, formatEventPrice } from '../../model/event/Event';
-import { light, brand, typeScale, spacing } from '../theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../theme';
 
 const FALLBACK_IMAGE =
   'https://www.epfl.ch/campus/services/events/wp-content/uploads/2024/09/WEB_Image-Home-Events_ORGANISER.png';
@@ -33,17 +33,16 @@ interface EventCardProps {
 }
 
 export function EventCard({ event, isEnrolled, associationName, onPress }: EventCardProps) {
+  const { colors, cardBg } = useDynamicColors();
   const loc = event.location_name ? shortLocation(event.location_name) : '';
   const price = formatEventPrice(event);
 
   return (
-    // Outer Pressable carries the shadow — must NOT have overflow:hidden or iOS clips it
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.shadow, pressed && styles.cardPressed]}
+      style={({ pressed }) => [styles.shadow, { backgroundColor: cardBg }, pressed && styles.cardPressed]}
     >
-      {/* Inner view clips the banner image to the card's rounded corners */}
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: cardBg }]}>
         <Image
           source={{ uri: event.image_url ?? FALLBACK_IMAGE }}
           style={styles.banner}
@@ -53,7 +52,7 @@ export function EventCard({ event, isEnrolled, associationName, onPress }: Event
 
         <View style={styles.body}>
           <View style={styles.titleRow}>
-            <Text style={styles.title} numberOfLines={2}>
+            <Text style={[styles.title, { color: colors.onSurface }]} numberOfLines={2}>
               {event.title}
             </Text>
             <View style={styles.titleRight}>
@@ -62,23 +61,23 @@ export function EventCard({ event, isEnrolled, associationName, onPress }: Event
                   <Text style={styles.enrolledText}>Enrolled</Text>
                 </View>
               )}
-              <Text style={styles.price}>{price}</Text>
-              <Ionicons name="chevron-forward" size={18} color={light.onSurfaceVariant} />
+              <Text style={[styles.price, { color: colors.onSurfaceVariant }]}>{price}</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
             </View>
           </View>
 
           {associationName ? (
-            <Text style={styles.association}>{associationName}</Text>
+            <Text style={[styles.association, { color: colors.onSurfaceVariant }]}>{associationName}</Text>
           ) : null}
 
           <View style={styles.metaRow}>
             <View style={styles.metaItemLeft}>
-              <Ionicons name="location-outline" size={14} color={light.onSurfaceVariant} />
-              <Text style={styles.metaText} numberOfLines={1}>{loc || '—'}</Text>
+              <Ionicons name="location-outline" size={14} color={colors.onSurfaceVariant} />
+              <Text style={[styles.metaText, { color: colors.onSurfaceVariant }]} numberOfLines={1}>{loc || '—'}</Text>
             </View>
             <View style={styles.metaItemRight}>
-              <Ionicons name="calendar-outline" size={14} color={light.onSurfaceVariant} />
-              <Text style={styles.metaTextRight} numberOfLines={1}>{formatEventDate(event.start_date)}</Text>
+              <Ionicons name="calendar-outline" size={14} color={colors.onSurfaceVariant} />
+              <Text style={[styles.metaTextRight, { color: colors.onSurfaceVariant }]} numberOfLines={1}>{formatEventDate(event.start_date)}</Text>
             </View>
           </View>
         </View>
@@ -89,15 +88,16 @@ export function EventCard({ event, isEnrolled, associationName, onPress }: Event
 
 /** Compact horizontal variant used in calendar / attendee lists */
 export function CompactEventCard({ event, isEnrolled, associationName, onPress }: EventCardProps) {
+  const { colors, cardBg } = useDynamicColors();
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.compactShadow, pressed && styles.cardPressed]}
+      style={({ pressed }) => [styles.compactShadow, { backgroundColor: cardBg }, pressed && styles.cardPressed]}
     >
-      <View style={styles.compactCard}>
+      <View style={[styles.compactCard, { backgroundColor: cardBg }]}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title} numberOfLines={2}>{event.title}</Text>
-          {associationName ? <Text style={styles.association}>{associationName}</Text> : null}
+          <Text style={[styles.title, { color: colors.onSurface }]} numberOfLines={2}>{event.title}</Text>
+          {associationName ? <Text style={[styles.association, { color: colors.onSurfaceVariant }]}>{associationName}</Text> : null}
         </View>
         <View style={styles.compactRight}>
           {isEnrolled && (
@@ -105,7 +105,7 @@ export function CompactEventCard({ event, isEnrolled, associationName, onPress }
               <Text style={styles.enrolledText}>Enrolled</Text>
             </View>
           )}
-          <Text style={styles.price}>{formatEventPrice(event)}</Text>
+          <Text style={[styles.price, { color: colors.onSurfaceVariant }]}>{formatEventPrice(event)}</Text>
         </View>
       </View>
     </Pressable>
@@ -117,23 +117,19 @@ export default EventCard;
 const RADIUS = 14;
 
 const styles = StyleSheet.create({
-  // Shadow lives here — no overflow:hidden so iOS renders it
   shadow: {
     borderRadius: RADIUS,
     marginHorizontal: spacing.base,
     marginBottom: spacing.lg,
-    backgroundColor: brand.cardBackground,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.22,
     shadowRadius: 14,
     elevation: 8,
   },
-  // Clips the image to rounded corners — separate from the shadow wrapper
   card: {
     borderRadius: RADIUS,
     overflow: 'hidden',
-    backgroundColor: brand.cardBackground,
   },
   cardPressed: {
     opacity: 0.94,
@@ -156,7 +152,6 @@ const styles = StyleSheet.create({
   title: {
     ...typeScale.titleMedium,
     fontWeight: '600',
-    color: light.onSurface,
     flex: 1,
   },
   titleRight: {
@@ -165,15 +160,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     flexShrink: 0,
   },
-  price: {
-    ...typeScale.bodyMedium,
-    color: light.onSurfaceVariant,
-  },
-  association: {
-    ...typeScale.bodySmall,
-    color: light.onSurfaceVariant,
-    marginTop: 2,
-  },
+  price: { ...typeScale.bodyMedium },
+  association: { ...typeScale.bodySmall, marginTop: 2 },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -194,15 +182,8 @@ const styles = StyleSheet.create({
     gap: 5,
     flexShrink: 0,
   },
-  metaText: {
-    ...typeScale.bodySmall,
-    color: light.onSurfaceVariant,
-    flex: 1,
-  },
-  metaTextRight: {
-    ...typeScale.bodySmall,
-    color: light.onSurfaceVariant,
-  },
+  metaText: { ...typeScale.bodySmall, flex: 1 },
+  metaTextRight: { ...typeScale.bodySmall },
   enrolledBadge: {
     backgroundColor: brand.enrolled,
     borderRadius: 6,
@@ -218,7 +199,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS,
     marginHorizontal: spacing.base,
     marginBottom: spacing.sm,
-    backgroundColor: brand.cardBackground,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
@@ -228,7 +208,6 @@ const styles = StyleSheet.create({
   compactCard: {
     borderRadius: RADIUS,
     overflow: 'hidden',
-    backgroundColor: brand.cardBackground,
     padding: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Event } from '../../model/event/Event';
-import { light, brand, typeScale, spacing } from '../theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../theme';
 
 interface CalendarCardProps {
   event: Event;
@@ -22,38 +22,42 @@ function parseDateLabel(isoString: string): { month: string; day: string } {
   }
 }
 
+const ACCENT_ENROLLED = '#4CAF50';
+
 export function CalendarCard({ event, isEnrolled = false, onPress }: CalendarCardProps) {
+  const { colors, cardBg } = useDynamicColors();
   const { month, day } = parseDateLabel(event.start_date)
+  const accentColor = isEnrolled ? ACCENT_ENROLLED : colors.primary
 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.shadow, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.shadow, { backgroundColor: cardBg }, pressed && styles.pressed]}
     >
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: cardBg }]}>
         <View style={styles.dateColumn}>
-          <View style={[styles.accentBar, isEnrolled && styles.accentBarEnrolled]} />
+          <View style={[styles.accentBar, { backgroundColor: accentColor }]} />
           <View style={styles.dateText}>
-            <Text style={[styles.dateMonth, isEnrolled && styles.dateAccentEnrolled]}>{month}</Text>
-            <Text style={[styles.dateDay, isEnrolled && styles.dateAccentEnrolled]}>{day}</Text>
+            <Text style={[styles.dateMonth, { color: accentColor }]}>{month}</Text>
+            <Text style={[styles.dateDay, { color: accentColor }]}>{day}</Text>
           </View>
         </View>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
 
         <View style={styles.textBlock}>
           <View style={styles.titleRow}>
-            <Text style={styles.title} numberOfLines={1}>{event.title}</Text>
+            <Text style={[styles.title, { color: colors.onSurface }]} numberOfLines={1}>{event.title}</Text>
             {isEnrolled && (
               <View style={styles.enrolledBadge}>
                 <Text style={styles.enrolledText}>Enrolled</Text>
               </View>
             )}
           </View>
-          <Text style={styles.association} numberOfLines={1}>{event.category}</Text>
+          <Text style={[styles.association, { color: colors.onSurfaceVariant }]} numberOfLines={1}>{event.category}</Text>
         </View>
 
-        <Ionicons name="chevron-forward" size={18} color={light.onSurfaceVariant} />
+        <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
       </View>
     </Pressable>
   );
@@ -61,15 +65,11 @@ export function CalendarCard({ event, isEnrolled = false, onPress }: CalendarCar
 
 export default CalendarCard;
 
-const ACCENT = light.primary;
-const ACCENT_ENROLLED = '#4CAF50';
-
 const styles = StyleSheet.create({
   shadow: {
     borderRadius: 14,
     marginHorizontal: spacing.base,
     marginBottom: spacing.sm,
-    backgroundColor: brand.cardBackground,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.10,
@@ -79,7 +79,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: brand.cardBackground,
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: spacing.md,
@@ -90,19 +89,16 @@ const styles = StyleSheet.create({
   dateColumn: { flexDirection: 'row', alignItems: 'center', width: 60, flexShrink: 0 },
   accentBar: {
     width: 4, height: 44, borderRadius: 2,
-    backgroundColor: ACCENT,
     marginLeft: spacing.md, marginRight: spacing.sm,
   },
-  accentBarEnrolled: { backgroundColor: ACCENT_ENROLLED },
   dateText: { alignItems: 'center' },
-  dateMonth: { ...typeScale.labelSmall, color: ACCENT, fontWeight: '700', letterSpacing: 0.5 },
-  dateDay: { ...typeScale.titleSmall, color: ACCENT, fontWeight: '800', lineHeight: 20 },
-  dateAccentEnrolled: { color: ACCENT_ENROLLED },
-  divider: { width: StyleSheet.hairlineWidth, height: 40, backgroundColor: light.outlineVariant },
+  dateMonth: { ...typeScale.labelSmall, fontWeight: '700', letterSpacing: 0.5 },
+  dateDay: { ...typeScale.titleSmall, fontWeight: '800', lineHeight: 20 },
+  divider: { width: StyleSheet.hairlineWidth, height: 40 },
   textBlock: { flex: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { ...typeScale.titleSmall, fontWeight: '600', color: light.onSurface, flex: 1 },
-  association: { ...typeScale.bodySmall, color: light.onSurfaceVariant, marginTop: 2 },
+  title: { ...typeScale.titleSmall, fontWeight: '600', flex: 1 },
+  association: { ...typeScale.bodySmall, marginTop: 2 },
   enrolledBadge: {
     backgroundColor: brand.enrolled,
     borderRadius: 6,

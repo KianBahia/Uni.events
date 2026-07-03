@@ -7,12 +7,13 @@ import { SearchBar } from '../../src/ui/components/SearchBar';
 import { SubscriptionFilter } from '../../src/ui/components/SubscriptionFilter';
 import { eventRepository, userRepository } from '../../src/model/db/repositoryFactory';
 import { SubscriptionFilter as FilterValue } from '../../src/model/enums/SubscriptionFilter';
-import { light, brand, spacing, typeScale } from '../../src/ui/theme';
+import { brand, spacing, typeScale, useDynamicColors } from '../../src/ui/theme';
 import { Event } from '../../src/model/event/Event';
 
 export default function HomeTab() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { colors, pageBg } = useDynamicColors();
   const [events, setEvents] = useState<Event[]>([]);
   const [enrolledEventIds, setEnrolledEventIds] = useState<string[]>([]);
   const [subscribedAssociationIds, setSubscribedAssociationIds] = useState<string[]>([]);
@@ -58,9 +59,9 @@ export default function HomeTab() {
   }, [events, query, filter, enrolledEventIds, subscribedAssociationIds]);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
       {/* Fixed header — never scrolls */}
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm, backgroundColor: pageBg }]}>
         <Text style={styles.brandTitle}>OnCampus</Text>
         <View style={styles.headerRow}>
           <SearchBar value={query} onChangeText={setQuery} onClear={() => setQuery('')} placeholder="Search…" />
@@ -91,7 +92,7 @@ export default function HomeTab() {
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>
+            <Text style={[styles.emptyText, { color: colors.onSurfaceVariant }]}>
               {filter === FilterValue.Subscribed
                 ? 'No events from your clubs yet. Switch to "All Events" or subscribe to clubs.'
                 : 'No events found'}
@@ -104,11 +105,10 @@ export default function HomeTab() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: brand.pageBackground },
+  root: { flex: 1 },
   header: {
     paddingHorizontal: spacing.base,
     paddingBottom: spacing.md,
-    backgroundColor: brand.pageBackground,
     gap: spacing.md,
   },
   brandTitle: {
@@ -120,7 +120,6 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingTop: spacing['3xl'] },
   emptyText: {
     ...typeScale.bodyMedium,
-    color: light.onSurfaceVariant,
     textAlign: 'center',
     marginHorizontal: spacing.xl,
   },

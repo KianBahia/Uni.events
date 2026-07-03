@@ -7,11 +7,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { SearchBar } from '../../../src/ui/components/SearchBar';
 import { userRepository } from '../../../src/model/db/repositoryFactory';
 import { User, sortUsers } from '../../../src/model/user/User';
-import { light, brand, typeScale, spacing } from '../../../src/ui/theme';
+import { typeScale, spacing, useDynamicColors } from '../../../src/ui/theme';
 
 export default function AttendeeListScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const { colors, pageBg, cardBg } = useDynamicColors();
 
   const [attendees, setAttendees] = useState<User[]>([]);
   const [followingIds, setFollowingIds] = useState<string[]>([]);
@@ -41,7 +42,7 @@ export default function AttendeeListScreen() {
   const followingSet = new Set(followingIds)
 
   return (
-    <View style={[styles.root, { backgroundColor: brand.pageBackground }]}>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
       <FlatList
         data={filtered}
         keyExtractor={(u) => u.id}
@@ -52,20 +53,22 @@ export default function AttendeeListScreen() {
         }
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + spacing.base }]}
         renderItem={({ item }) => (
-          <AttendeeRow user={item} isFriend={followingSet.has(item.id)} />
+          <AttendeeRow user={item} isFriend={followingSet.has(item.id)} cardBg={cardBg} colors={colors} />
         )}
-        ListEmptyComponent={<Text style={styles.empty}>No attendees found</Text>}
+        ListEmptyComponent={
+          <Text style={[styles.empty, { color: colors.onSurfaceVariant }]}>No attendees found</Text>
+        }
       />
     </View>
   );
 }
 
-function AttendeeRow({ user, isFriend }: { user: User; isFriend: boolean }) {
+function AttendeeRow({ user, isFriend, cardBg, colors }: { user: User; isFriend: boolean; cardBg: string; colors: any }) {
   return (
-    <View style={styles.row}>
-      <Ionicons name="person-outline" size={22} color={light.onSurfaceVariant} />
-      <Text style={[styles.name, isFriend && styles.friendName]}>{user.display_name}</Text>
-      {isFriend && <Text style={styles.friendTag}>(Friend)</Text>}
+    <View style={[styles.row, { backgroundColor: cardBg }]}>
+      <Ionicons name="person-outline" size={22} color={colors.onSurfaceVariant} />
+      <Text style={[styles.name, { color: colors.onSurface }, isFriend && styles.friendName]}>{user.display_name}</Text>
+      {isFriend && <Text style={[styles.friendTag, { color: colors.primary }]}>(Friend)</Text>}
     </View>
   );
 }
@@ -76,14 +79,14 @@ const styles = StyleSheet.create({
   list: { paddingTop: spacing.md },
   row: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
-    backgroundColor: brand.cardBackground, borderRadius: 12,
+    borderRadius: 12,
     paddingHorizontal: spacing.base, paddingVertical: spacing.md,
     marginHorizontal: spacing.base, marginBottom: spacing.sm,
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06, shadowRadius: 6, elevation: 2,
   },
-  name: { ...typeScale.bodyLarge, color: light.onSurface, flex: 1 },
+  name: { ...typeScale.bodyLarge, flex: 1 },
   friendName: { fontWeight: '700' },
-  friendTag: { ...typeScale.bodySmall, color: light.primary },
-  empty: { ...typeScale.bodyMedium, color: light.onSurfaceVariant, textAlign: 'center', marginTop: spacing['3xl'] },
+  friendTag: { ...typeScale.bodySmall },
+  empty: { ...typeScale.bodyMedium, textAlign: 'center', marginTop: spacing['3xl'] },
 });

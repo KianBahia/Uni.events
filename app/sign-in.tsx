@@ -16,7 +16,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSignInViewModel } from '../src/ui/hooks/useSignInViewModel';
 import { userRepositoryLocal } from '../src/model/user/userRepositoryLocal';
-import { light, brand, typeScale, spacing } from '../src/ui/theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../src/ui/theme';
 
 const USE_LOCAL_DATA = process.env.EXPO_PUBLIC_USE_LOCAL_DATA !== 'false';
 
@@ -24,10 +24,11 @@ export default function SignInScreen() {
   const insets = useSafeAreaInsets();
   const vm = useSignInViewModel();
   const [showPassword, setShowPassword] = useState(false);
+  const { isDark, colors, pageBg, cardBg } = useDynamicColors();
 
   return (
     <KeyboardAvoidingView
-      style={[styles.root, { backgroundColor: brand.pageBackground }]}
+      style={[styles.root, { backgroundColor: pageBg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
@@ -40,21 +41,21 @@ export default function SignInScreen() {
       >
         {/* Brand */}
         <Text style={styles.brand}>OnCampus</Text>
-        <Text style={styles.tagline}>Your campus, connected.</Text>
+        <Text style={[styles.tagline, { color: colors.onSurfaceVariant }]}>Your campus, connected.</Text>
 
         {/* Card */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>
+        <View style={[styles.card, { backgroundColor: cardBg }]}>
+          <Text style={[styles.cardTitle, { color: colors.onSurface }]}>
             {vm.mode === 'sign-in' ? 'Sign In' : 'Create Account'}
           </Text>
 
           {/* Mode toggle */}
           <View style={styles.toggleRow}>
-            <Text style={styles.toggleText}>
+            <Text style={[styles.toggleText, { color: colors.onSurfaceVariant }]}>
               {vm.mode === 'sign-in' ? "Don't have an account? " : 'Already have an account? '}
             </Text>
             <Pressable onPress={vm.toggleMode}>
-              <Text style={styles.toggleLink}>
+              <Text style={[styles.toggleLink, { color: colors.primary }]}>
                 {vm.mode === 'sign-in' ? 'Sign Up' : 'Sign In'}
               </Text>
             </Pressable>
@@ -62,29 +63,29 @@ export default function SignInScreen() {
 
           {/* Error / Info banners */}
           {vm.error ? (
-            <View style={styles.bannerError}>
-              <Ionicons name="alert-circle-outline" size={16} color={light.error} />
-              <Text style={styles.bannerErrorText}>{vm.error}</Text>
+            <View style={[styles.bannerError, { backgroundColor: colors.errorContainer }]}>
+              <Ionicons name="alert-circle-outline" size={16} color={colors.error} />
+              <Text style={[styles.bannerErrorText, { color: colors.error }]}>{vm.error}</Text>
             </View>
           ) : null}
           {vm.info ? (
-            <View style={styles.bannerInfo}>
+            <View style={[styles.bannerInfo, { backgroundColor: isDark ? '#0D2E0D' : '#E8F5E9' }]}>
               <Ionicons name="checkmark-circle-outline" size={16} color={brand.enrolled} />
-              <Text style={styles.bannerInfoText}>{vm.info}</Text>
+              <Text style={[styles.bannerInfoText, { color: isDark ? '#81C784' : '#2E7D32' }]}>{vm.info}</Text>
             </View>
           ) : null}
 
           {/* Display name — sign-up only */}
           {vm.mode === 'sign-up' && (
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Your name</Text>
-              <View style={styles.inputBox}>
+              <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>Your name</Text>
+              <View style={[styles.inputBox, { borderColor: colors.outlineVariant, backgroundColor: pageBg }]}>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.onSurface }]}
                   value={vm.displayName}
                   onChangeText={vm.setDisplayName}
                   placeholder="First name or display name"
-                  placeholderTextColor={light.onSurfaceVariant}
+                  placeholderTextColor={colors.onSurfaceVariant}
                   autoCapitalize="words"
                   returnKeyType="next"
                 />
@@ -94,14 +95,14 @@ export default function SignInScreen() {
 
           {/* Email */}
           <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>University email</Text>
-            <View style={styles.inputBox}>
+            <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>University email</Text>
+            <View style={[styles.inputBox, { borderColor: colors.outlineVariant, backgroundColor: pageBg }]}>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { color: colors.onSurface }]}
                 value={vm.email}
                 onChangeText={vm.setEmail}
                 placeholder="you@epfl.ch"
-                placeholderTextColor={light.onSurfaceVariant}
+                placeholderTextColor={colors.onSurfaceVariant}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -112,14 +113,14 @@ export default function SignInScreen() {
 
           {/* Password */}
           <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>Password</Text>
-            <View style={styles.inputBox}>
+            <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>Password</Text>
+            <View style={[styles.inputBox, { borderColor: colors.outlineVariant, backgroundColor: pageBg }]}>
               <TextInput
-                style={[styles.input, { flex: 1 }]}
+                style={[styles.input, { flex: 1, color: colors.onSurface }]}
                 value={vm.password}
                 onChangeText={vm.setPassword}
                 placeholder="••••••••"
-                placeholderTextColor={light.onSurfaceVariant}
+                placeholderTextColor={colors.onSurfaceVariant}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 returnKeyType={vm.mode === 'sign-up' ? 'next' : 'done'}
@@ -129,7 +130,7 @@ export default function SignInScreen() {
                 <Ionicons
                   name={showPassword ? 'eye-outline' : 'eye-off-outline'}
                   size={20}
-                  color={light.onSurfaceVariant}
+                  color={colors.onSurfaceVariant}
                 />
               </Pressable>
             </View>
@@ -138,14 +139,14 @@ export default function SignInScreen() {
           {/* Confirm password — sign-up only */}
           {vm.mode === 'sign-up' && (
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Confirm password</Text>
-              <View style={styles.inputBox}>
+              <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>Confirm password</Text>
+              <View style={[styles.inputBox, { borderColor: colors.outlineVariant, backgroundColor: pageBg }]}>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.onSurface }]}
                   value={vm.confirmPassword}
                   onChangeText={vm.setConfirmPassword}
                   placeholder="••••••••"
-                  placeholderTextColor={light.onSurfaceVariant}
+                  placeholderTextColor={colors.onSurfaceVariant}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
                   returnKeyType="done"
@@ -158,7 +159,7 @@ export default function SignInScreen() {
           {/* Forgot password — sign-in only */}
           {vm.mode === 'sign-in' && (
             <Pressable onPress={vm.forgotPassword} style={styles.forgotRow}>
-              <Text style={styles.forgotText}>Forgot Password?</Text>
+              <Text style={[styles.forgotText, { color: colors.primary }]}>Forgot Password?</Text>
             </Pressable>
           )}
 
@@ -178,7 +179,7 @@ export default function SignInScreen() {
           </Pressable>
 
           {/* Supported universities hint */}
-          <Text style={styles.hint}>
+          <Text style={[styles.hint, { color: colors.onSurfaceVariant }]}>
             Supported: epfl.ch · ethz.ch · ed.ac.uk · cam.ac.uk · imperial.ac.uk
           </Text>
 
@@ -192,16 +193,17 @@ export default function SignInScreen() {
 
 function DevBypass() {
   const router = useRouter();
+  const { colors } = useDynamicColors();
   return (
     <Pressable
-      style={({ pressed }) => [styles.devButton, pressed && { opacity: 0.8 }]}
+      style={({ pressed }) => [styles.devButton, { backgroundColor: colors.surfaceVariant }, pressed && { opacity: 0.8 }]}
       onPress={() => {
         userRepositoryLocal.simulateLogin('user202');
         router.replace('/(tabs)');
       }}
     >
-      <Ionicons name="code-slash-outline" size={16} color={light.onSurfaceVariant} />
-      <Text style={styles.devText}>Dev: Skip auth (local mock data)</Text>
+      <Ionicons name="code-slash-outline" size={16} color={colors.onSurfaceVariant} />
+      <Text style={[styles.devText, { color: colors.onSurfaceVariant }]}>Dev: Skip auth (local mock data)</Text>
     </Pressable>
   );
 }
@@ -221,12 +223,10 @@ const styles = StyleSheet.create({
   },
   tagline: {
     ...typeScale.bodyMedium,
-    color: light.onSurfaceVariant,
     marginBottom: spacing['3xl'],
   },
   card: {
     width: '100%',
-    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: spacing.xl,
     shadowColor: '#000',
@@ -239,7 +239,6 @@ const styles = StyleSheet.create({
   cardTitle: {
     ...typeScale.headlineSmall,
     fontWeight: '800',
-    color: light.onSurface,
     textAlign: 'center',
   },
   toggleRow: {
@@ -247,19 +246,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  toggleText: { ...typeScale.bodyMedium, color: light.onSurfaceVariant },
-  toggleLink: { ...typeScale.bodyMedium, color: light.primary, fontWeight: '600' },
+  toggleText: { ...typeScale.bodyMedium },
+  toggleLink: { ...typeScale.bodyMedium, fontWeight: '600' },
   bannerError: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.xs,
-    backgroundColor: light.errorContainer,
     borderRadius: 10,
     padding: spacing.sm,
   },
   bannerErrorText: {
     ...typeScale.bodySmall,
-    color: light.error,
     flex: 1,
     lineHeight: 18,
   },
@@ -267,36 +264,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.xs,
-    backgroundColor: '#E8F5E9',
     borderRadius: 10,
     padding: spacing.sm,
   },
   bannerInfoText: {
     ...typeScale.bodySmall,
-    color: '#2E7D32',
     flex: 1,
     lineHeight: 18,
   },
   fieldGroup: { gap: spacing.xs },
-  fieldLabel: { ...typeScale.labelLarge, color: light.onSurfaceVariant, fontWeight: '500' },
+  fieldLabel: { ...typeScale.labelLarge, fontWeight: '500' },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: light.outlineVariant,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    backgroundColor: brand.pageBackground,
   },
   input: {
     ...typeScale.bodyMedium,
-    color: light.onSurface,
     flex: 1,
     padding: 0,
   },
   forgotRow: { alignSelf: 'flex-end' },
-  forgotText: { ...typeScale.bodySmall, color: light.primary, fontWeight: '600' },
+  forgotText: { ...typeScale.bodySmall, fontWeight: '600' },
   submitButton: {
     backgroundColor: '#E92F31',
     borderRadius: 12,
@@ -313,7 +305,6 @@ const styles = StyleSheet.create({
   submitText: { ...typeScale.titleSmall, fontWeight: '700', color: '#FFFFFF' },
   hint: {
     ...typeScale.labelSmall,
-    color: light.onSurfaceVariant,
     textAlign: 'center',
     lineHeight: 16,
   },
@@ -324,7 +315,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.sm,
     borderRadius: 8,
-    backgroundColor: light.surfaceVariant,
   },
-  devText: { ...typeScale.bodySmall, color: light.onSurfaceVariant },
+  devText: { ...typeScale.bodySmall },
 });

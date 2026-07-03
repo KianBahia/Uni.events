@@ -1,10 +1,10 @@
-// Settings tab — mirrors SettingsScreen.kt
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { light, brand, typeScale, spacing } from '../../src/ui/theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
 import { useSettingsViewModel } from '../../src/ui/hooks/useSettingsViewModel';
+import { useThemeStore } from '../../src/model/store/themeStore';
 import { supabase } from '../../src/model/db/supabaseClient';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -18,33 +18,74 @@ interface SettingsRowProps {
 }
 
 function SettingsRow({ icon, label, onPress, tint, disabled = false }: SettingsRowProps) {
+  const { colors, cardBg } = useDynamicColors();
+  const rowTint = tint ?? colors.primary;
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: pressed ? colors.surfaceVariant : cardBg },
+      ]}
     >
-      <View style={[styles.rowIcon, { backgroundColor: (tint ?? light.primary) + '18' }]}>
-        <Ionicons name={icon} size={20} color={tint ?? light.primary} />
+      <View style={[styles.rowIcon, { backgroundColor: rowTint + '18' }]}>
+        <Ionicons name={icon} size={20} color={rowTint} />
       </View>
-      <Text style={[styles.rowLabel, disabled && styles.rowLabelDisabled]}>{label}</Text>
-      <Ionicons name="chevron-forward" size={16} color={light.onSurfaceVariant} />
+      <Text style={[styles.rowLabel, { color: disabled ? colors.onSurfaceVariant : colors.onSurface }]}>
+        {label}
+      </Text>
+      <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceVariant} />
     </Pressable>
   );
 }
 
 function SectionCard({ children }: { children: React.ReactNode }) {
-  return <View style={styles.sectionCard}>{children}</View>;
+  const { cardBg } = useDynamicColors();
+  return <View style={[styles.sectionCard, { backgroundColor: cardBg }]}>{children}</View>;
 }
 
 function Divider() {
-  return <View style={styles.divider} />;
+  const { colors } = useDynamicColors();
+  return <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />;
+}
+
+function ProfileCard({ displayName, email, photoUrl }: { displayName: string; email: string; photoUrl: string | null }) {
+  const { colors, cardBg } = useDynamicColors();
+  const initials = displayName
+    .split(' ')
+    .map(n => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || '?';
+
+  return (
+    <View style={[styles.profileCard, { backgroundColor: cardBg }]}>
+      <View style={styles.avatarCircle}>
+        {photoUrl ? (
+          <Image source={{ uri: photoUrl }} style={styles.avatarImage} />
+        ) : (
+          <Text style={styles.avatarInitials}>{initials}</Text>
+        )}
+      </View>
+      <View style={styles.profileText}>
+        <Text style={[styles.profileName, { color: colors.onSurface }]} numberOfLines={1}>
+          {displayName}
+        </Text>
+        <Text style={[styles.profileEmail, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
+          {email}
+        </Text>
+      </View>
+    </View>
+  );
 }
 
 export default function SettingsTab() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { isAdmin } = useSettingsViewModel();
+  const { user, isAdmin } = useSettingsViewModel();
+  const { isDark, colors, pageBg, cardBg } = useDynamicColors();
+  const { setPreference } = useThemeStore();
 
   const handleSignOut = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -54,7 +95,6 @@ export default function SettingsTab() {
         style: 'destructive',
         onPress: async () => {
           await supabase.auth.signOut();
-          // _layout.tsx auth listener will redirect to /sign-in automatically
         },
       },
     ]);
@@ -62,20 +102,25 @@ export default function SettingsTab() {
 
   return (
     <ScrollView
-      style={styles.root}
+      style={[styles.root, { backgroundColor: pageBg }]}
       contentContainerStyle={{
-        paddingTop: insets.top + spacing.sm,
+        paddingTop: insets.top + spacing.md,
         paddingBottom: insets.bottom + 80,
         paddingHorizontal: spacing.base,
       }}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.brandTitle}>OnCampus</Text>
-      <Text style={styles.pageTitle}>Settings</Text>
-      <View style={styles.titleDivider} />
+      {/* Profile card */}
+      {user && (
+        <ProfileCard
+          displayName={user.display_name}
+          email={user.email}
+          photoUrl={user.photo_url}
+        />
+      )}
 
       {/* Account section */}
-      <Text style={styles.sectionLabel}>Account</Text>
+      <Text style={[styles.sectionLabel, { color: colors.onSurfaceVariant }]}>Account</Text>
       <SectionCard>
         <SettingsRow
           icon="person-outline"
@@ -101,16 +146,26 @@ export default function SettingsTab() {
         )}
       </SectionCard>
 
-      {/* Features section — stubs for future implementation */}
-      <Text style={styles.sectionLabel}>Features</Text>
+      {/* Appearance section */}
+      <Text style={[styles.sectionLabel, { color: colors.onSurfaceVariant }]}>Appearance</Text>
       <SectionCard>
-        <SettingsRow
-          icon="book-outline"
-          label="Create Study Group"
-          onPress={() => {}}
-          disabled
-        />
-        <Divider />
+        <View style={[styles.row, { backgroundColor: cardBg }]}>
+          <View style={[styles.rowIcon, { backgroundColor: '#7C3AED18' }]}>
+            <Ionicons name="moon-outline" size={20} color="#7C3AED" />
+          </View>
+          <Text style={[styles.rowLabel, { color: colors.onSurface }]}>Dark Mode</Text>
+          <Switch
+            value={isDark}
+            onValueChange={(v) => setPreference(v ? 'dark' : 'light')}
+            trackColor={{ false: colors.outlineVariant, true: colors.primary }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+      </SectionCard>
+
+      {/* Preferences section */}
+      <Text style={[styles.sectionLabel, { color: colors.onSurfaceVariant }]}>Preferences</Text>
+      <SectionCard>
         <SettingsRow
           icon="notifications-outline"
           label="Notifications & Privacy"
@@ -138,30 +193,50 @@ export default function SettingsTab() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: brand.pageBackground },
+  root: { flex: 1 },
 
-  brandTitle: {
-    ...typeScale.headlineSmall,
-    fontWeight: '700',
-    color: brand.lifeRed,
-    marginBottom: spacing.xs,
-  },
-  pageTitle: {
-    ...typeScale.headlineMedium,
-    fontWeight: '700',
-    color: light.onSurface,
-  },
-  titleDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: light.outlineVariant,
-    marginTop: spacing.sm,
+  profileCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.base,
+    borderRadius: 16,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md + 2,
     marginBottom: spacing.xl,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  avatarCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: brand.lifeRed,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    flexShrink: 0,
+  },
+  avatarImage: { width: 52, height: 52, borderRadius: 26 },
+  avatarInitials: {
+    ...typeScale.titleMedium,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  profileText: { flex: 1, gap: 2 },
+  profileName: {
+    ...typeScale.titleMedium,
+    fontWeight: '600',
+  },
+  profileEmail: {
+    ...typeScale.bodySmall,
   },
 
   sectionLabel: {
     ...typeScale.labelLarge,
     fontWeight: '600',
-    color: light.onSurfaceVariant,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: spacing.sm,
@@ -169,7 +244,6 @@ const styles = StyleSheet.create({
   },
 
   sectionCard: {
-    backgroundColor: brand.cardBackground,
     borderRadius: 14,
     marginBottom: spacing.xl,
     shadowColor: '#000',
@@ -186,9 +260,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
     gap: spacing.md,
-    backgroundColor: brand.cardBackground,
   },
-  rowPressed: { backgroundColor: light.surfaceVariant },
   rowIcon: {
     width: 36,
     height: 36,
@@ -198,14 +270,11 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     ...typeScale.bodyLarge,
-    color: light.onSurface,
     flex: 1,
   },
-  rowLabelDisabled: { color: light.onSurfaceVariant },
 
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: light.outlineVariant,
     marginLeft: spacing.base + 36 + spacing.md,
   },
 

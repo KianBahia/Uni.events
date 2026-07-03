@@ -15,14 +15,14 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { CalendarCard } from '../../src/ui/components/CalendarCard';
 import { useCalendarGridViewModel } from '../../src/ui/hooks/useCalendarGridViewModel';
-import { light, brand, typeScale, spacing } from '../../src/ui/theme';
-import { Event } from '../../src/model/event/Event';
+import { brand, typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 export default function CalendarTab() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { colors, pageBg, cardBg } = useDynamicColors();
   const vm = useCalendarGridViewModel();
   const [refreshing, setRefreshing] = useState(false);
   const [showEnrolled, setShowEnrolled] = useState(true);
@@ -70,7 +70,7 @@ export default function CalendarTab() {
     : 'No events on this day';
 
   return (
-    <View style={[styles.root, { backgroundColor: brand.pageBackground }]}>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
 
       {/* ── Fixed: brand header ── */}
       <View style={[styles.header, { paddingTop: topPadding }]}>
@@ -78,23 +78,23 @@ export default function CalendarTab() {
       </View>
 
       {/* ── Fixed: month calendar card ── */}
-      <View style={styles.monthCard}>
+      <View style={[styles.monthCard, { backgroundColor: cardBg }]}>
         <View style={styles.monthNav}>
           <TouchableOpacity onPress={vm.previousMonth} hitSlop={8}>
-            <Ionicons name="chevron-back" size={22} color={light.onSurface} />
+            <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
           </TouchableOpacity>
           <View style={styles.monthNamePill}>
-            <Text style={styles.monthNameText}>{monthName}</Text>
+            <Text style={[styles.monthNameText, { color: colors.onSurface }]}>{monthName}</Text>
           </View>
           <TouchableOpacity onPress={vm.nextMonth} hitSlop={8}>
-            <Ionicons name="chevron-forward" size={22} color={light.onSurface} />
+            <Ionicons name="chevron-forward" size={22} color={colors.onSurface} />
           </TouchableOpacity>
         </View>
 
         {/* Weekday headers */}
         <View style={styles.weekdayRow}>
           {WEEKDAYS.map((d) => (
-            <Text key={d} style={styles.weekdayLabel}>{d}</Text>
+            <Text key={d} style={[styles.weekdayLabel, { color: colors.onSurfaceVariant }]}>{d}</Text>
           ))}
         </View>
 
@@ -123,23 +123,24 @@ export default function CalendarTab() {
                   <View
                     style={[
                       styles.dayCircle,
-                      isSelected && styles.dayCircleSelected,
-                      !isSelected && isToday && styles.dayCircleToday,
+                      isSelected && { backgroundColor: colors.primary },
+                      !isSelected && isToday && { borderWidth: 1.5, borderColor: colors.primary },
                     ]}
                   >
                     <Text
                       style={[
                         styles.dayNumber,
-                        !isCurrentMonth && styles.dayNumberDim,
-                        isToday && !isSelected && styles.dayNumberToday,
-                        isSelected && styles.dayNumberSelected,
+                        { color: colors.onSurface },
+                        !isCurrentMonth && { color: colors.outlineVariant },
+                        isToday && !isSelected && { color: colors.primary, fontWeight: '600' },
+                        isSelected && { color: '#FFFFFF', fontWeight: '700' },
                       ]}
                     >
                       {date.getDate()}
                     </Text>
                   </View>
                   {hasDot && (
-                    <View style={[styles.dot, isSelected && styles.dotSelected]} />
+                    <View style={[styles.dot, { backgroundColor: isSelected ? '#FFFFFF' : colors.primary }]} />
                   )}
                 </TouchableOpacity>
               );
@@ -150,7 +151,7 @@ export default function CalendarTab() {
 
       {/* ── Fixed: day label + filter pills ── */}
       <View style={styles.dayEventsSection}>
-        <Text style={styles.dayEventsTitle}>Events for {selectedLabel}</Text>
+        <Text style={[styles.dayEventsTitle, { color: colors.onSurface }]}>Events for {selectedLabel}</Text>
         <View style={styles.filterRow}>
           <FilterPill
             label="Enrolled"
@@ -184,7 +185,7 @@ export default function CalendarTab() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={brand.lifeRed} />
         }
         ListEmptyComponent={
-          <Text style={styles.noDayEvents}>{emptyMessage}</Text>
+          <Text style={[styles.noDayEvents, { color: colors.onSurfaceVariant }]}>{emptyMessage}</Text>
         }
       />
     </View>
@@ -204,18 +205,24 @@ function FilterPill({
   active: boolean;
   onPress: () => void;
 }) {
+  const { colors } = useDynamicColors();
   return (
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.75}
-      style={[styles.pill, active ? styles.pillActive : styles.pillInactive]}
+      style={[
+        styles.pill,
+        active
+          ? { backgroundColor: colors.primary }
+          : { backgroundColor: colors.surfaceVariant },
+      ]}
     >
       <Ionicons
         name={active ? icon : (icon.replace('-outline', '') as any)}
         size={16}
-        color={active ? '#FFFFFF' : light.onSurfaceVariant}
+        color={active ? '#FFFFFF' : colors.onSurfaceVariant}
       />
-      <Text style={[styles.pillLabel, active ? styles.pillLabelActive : styles.pillLabelInactive]}>
+      <Text style={[styles.pillLabel, { color: active ? '#FFFFFF' : colors.onSurfaceVariant }]}>
         {label}
       </Text>
     </TouchableOpacity>
@@ -235,9 +242,7 @@ const styles = StyleSheet.create({
     color: brand.lifeRed,
   },
 
-  // Month card — fixed, never scrolls
   monthCard: {
-    backgroundColor: brand.cardBackground,
     borderRadius: 16,
     marginHorizontal: spacing.base,
     padding: spacing.base,
@@ -257,7 +262,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
-  monthNameText: { ...typeScale.titleMedium, fontWeight: '700', color: light.onSurface },
+  monthNameText: { ...typeScale.titleMedium, fontWeight: '700' },
 
   weekdayRow: {
     flexDirection: 'row',
@@ -267,7 +272,6 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     ...typeScale.labelMedium,
-    color: light.onSurfaceVariant,
     fontWeight: '500',
   },
 
@@ -284,44 +288,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayCircleSelected: { backgroundColor: light.primary },
-  dayCircleToday: {
-    borderWidth: 1.5,
-    borderColor: light.primary,
-  },
-  dayNumber: { ...typeScale.bodyMedium, color: light.onSurface },
-  dayNumberDim: { color: light.outlineVariant },
-  dayNumberToday: { color: light.primary, fontWeight: '600' },
-  dayNumberSelected: { color: '#FFFFFF', fontWeight: '700' },
+  dayNumber: { ...typeScale.bodyMedium },
   dot: {
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: light.primary,
     marginTop: 2,
   },
-  dotSelected: { backgroundColor: '#FFFFFF' },
 
-  // Fixed section header
   dayEventsSection: {
     paddingHorizontal: spacing.base,
     paddingTop: spacing.base,
     paddingBottom: spacing.sm,
     gap: spacing.sm,
   },
-  dayEventsTitle: { ...typeScale.titleMedium, fontWeight: '600', color: light.onSurface },
+  dayEventsTitle: { ...typeScale.titleMedium, fontWeight: '600' },
   filterRow: {
     flexDirection: 'row',
     gap: spacing.sm,
   },
   noDayEvents: {
     ...typeScale.bodyMedium,
-    color: light.onSurfaceVariant,
     textAlign: 'center',
     paddingTop: spacing.lg,
   },
 
-  // Filter pill
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -330,16 +321,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: 20,
   },
-  pillActive: {
-    backgroundColor: light.primary,
-  },
-  pillInactive: {
-    backgroundColor: light.surfaceVariant,
-  },
   pillLabel: {
     ...typeScale.labelMedium,
     fontWeight: '600',
   },
-  pillLabelActive: { color: '#FFFFFF' },
-  pillLabelInactive: { color: light.onSurfaceVariant },
 });
