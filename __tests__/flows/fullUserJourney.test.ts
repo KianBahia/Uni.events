@@ -291,46 +291,51 @@ describe('Full user journey — end to end', () => {
     expect(thisUser!.email).toBe('e2etest@epfl.ch');
   });
 
-  // ── Step 9: Follow another user ───────────────────────────────────
+  // ── Step 9: Send a friend request ─────────────────────────────────
 
-  it('Step 9 — user can follow another user', async () => {
+  it('Step 9 — user can send a friend request to another user', async () => {
     await userRepositoryLocal.createUser(NEW_USER);
     userRepositoryLocal.simulateLogin(NEW_USER.id);
 
-    // Follow user101 (Alex)
-    const result = await userRepositoryLocal.followUser('user101');
+    // Request Alex (user101)
+    const result = await userRepositoryLocal.sendFriendRequest('user101');
     expect(result.success).toBe(true);
 
-    const followingIds = await userRepositoryLocal.getFollowingUserIds(NEW_USER.id);
-    expect(followingIds).toContain('user101');
+    const status = await userRepositoryLocal.getFriendshipStatus('user101');
+    expect(status).toBe('pending_sent');
 
     // cleanup
-    await userRepositoryLocal.unfollowUser('user101');
+    userRepositoryLocal.simulateLogin('user101');
+    await userRepositoryLocal.declineFriendRequest(NEW_USER.id);
+    userRepositoryLocal.simulateLogin(NEW_USER.id);
   });
 
-  it('Step 9b — user cannot follow themselves', async () => {
+  it('Step 9b — user cannot send a friend request to themselves', async () => {
     await userRepositoryLocal.createUser(NEW_USER);
     userRepositoryLocal.simulateLogin(NEW_USER.id);
 
-    const result = await userRepositoryLocal.followUser(NEW_USER.id);
+    const result = await userRepositoryLocal.sendFriendRequest(NEW_USER.id);
     expect(result.success).toBe(false);
   });
 
   // ── Step 10: Friend-sorted user list ──────────────────────────────
 
-  it('Step 10 — followed user appears first in sorted list', async () => {
+  it('Step 10 — friended user appears first in sorted list', async () => {
     await userRepositoryLocal.createUser(NEW_USER);
     userRepositoryLocal.simulateLogin(NEW_USER.id);
 
-    await userRepositoryLocal.followUser('user101'); // Alex
+    await userRepositoryLocal.sendFriendRequest('user101'); // Alex
+    userRepositoryLocal.simulateLogin('user101');
+    await userRepositoryLocal.acceptFriendRequest(NEW_USER.id);
+    userRepositoryLocal.simulateLogin(NEW_USER.id);
 
-    const followingIds = await userRepositoryLocal.getFollowingUserIds(NEW_USER.id);
+    const friendIds = (await userRepositoryLocal.getFriends(NEW_USER.id)).map((u) => u.id);
     const allUsers = await userRepositoryLocal.getAllUsers();
     const othersOnly = allUsers.filter((u) => u.id !== NEW_USER.id);
-    const sorted = sortUsers(followingIds, othersOnly);
+    const sorted = sortUsers(friendIds, othersOnly);
 
-    expect(sorted[0].id).toBe('user101'); // Alex is followed → appears first
-    await userRepositoryLocal.unfollowUser('user101');
+    expect(sorted[0].id).toBe('user101'); // Alex is a friend → appears first
+    await userRepositoryLocal.removeFriend('user101');
   });
 
   it('Step 10b — search by name filters the sorted user list', async () => {
@@ -468,33 +473,39 @@ describe('Full user journey — end to end', () => {
     expect(subscribed).not.toContain(NEW_ASSOCIATION.id);
   });
 
-  // ── Step 15: Unfollow ─────────────────────────────────────────────
+  // ── Step 15: Remove a friend ──────────────────────────────────────
 
-  it('Step 15 — user can unfollow another user', async () => {
+  it('Step 15 — user can remove a friend', async () => {
     await userRepositoryLocal.createUser(NEW_USER);
     userRepositoryLocal.simulateLogin(NEW_USER.id);
-    await userRepositoryLocal.followUser('user101');
+    await userRepositoryLocal.sendFriendRequest('user101');
+    userRepositoryLocal.simulateLogin('user101');
+    await userRepositoryLocal.acceptFriendRequest(NEW_USER.id);
+    userRepositoryLocal.simulateLogin(NEW_USER.id);
 
-    await userRepositoryLocal.unfollowUser('user101');
-    const followingIds = await userRepositoryLocal.getFollowingUserIds(NEW_USER.id);
-    expect(followingIds).not.toContain('user101');
+    await userRepositoryLocal.removeFriend('user101');
+    const friendIds = (await userRepositoryLocal.getFriends(NEW_USER.id)).map((u) => u.id);
+    expect(friendIds).not.toContain('user101');
   });
 
-  it('Step 15b — unfollowed user moves back in the sorted list', async () => {
+  it('Step 15b — removed friend moves back in the sorted list', async () => {
     await userRepositoryLocal.createUser(NEW_USER);
     userRepositoryLocal.simulateLogin(NEW_USER.id);
-    await userRepositoryLocal.followUser('user303'); // Charlie
+    await userRepositoryLocal.sendFriendRequest('user303'); // Charlie
+    userRepositoryLocal.simulateLogin('user303');
+    await userRepositoryLocal.acceptFriendRequest(NEW_USER.id);
+    userRepositoryLocal.simulateLogin(NEW_USER.id);
 
-    await userRepositoryLocal.unfollowUser('user303');
+    await userRepositoryLocal.removeFriend('user303');
 
-    const followingIds = await userRepositoryLocal.getFollowingUserIds(NEW_USER.id);
-    expect(followingIds).not.toContain('user303');
+    const friendIds = (await userRepositoryLocal.getFriends(NEW_USER.id)).map((u) => u.id);
+    expect(friendIds).not.toContain('user303');
 
     const allUsers = await userRepositoryLocal.getAllUsers();
     const others = allUsers.filter((u) => u.id !== NEW_USER.id);
-    const sorted = sortUsers(followingIds, others);
+    const sorted = sortUsers(friendIds, others);
 
-    // No one is followed: list is purely alphabetical; Charlie is not at top
+    // No one is a friend: list is purely alphabetical; Charlie is not at top
     expect(sorted[0].display_name.localeCompare('Charlie')).toBeLessThanOrEqual(0);
   });
 
@@ -564,15 +575,18 @@ describe('Full user journey — end to end', () => {
     const attendees = await userRepositoryLocal.getUsersEnrolledInEvent(NEW_EVENT.id);
     expect(attendees.some((u) => u.id === NEW_USER.id)).toBe(true);
 
-    // 9. Follow Alex
-    await userRepositoryLocal.followUser('user101');
-    const following = await userRepositoryLocal.getFollowingUserIds(NEW_USER.id);
-    expect(following).toContain('user101');
+    // 9. Friend Alex
+    await userRepositoryLocal.sendFriendRequest('user101');
+    userRepositoryLocal.simulateLogin('user101');
+    await userRepositoryLocal.acceptFriendRequest(NEW_USER.id);
+    userRepositoryLocal.simulateLogin(NEW_USER.id);
+    const friendIds = (await userRepositoryLocal.getFriends(NEW_USER.id)).map((u) => u.id);
+    expect(friendIds).toContain('user101');
 
     // 10. Sorted list: Alex is first
     const allUsers = await userRepositoryLocal.getAllUsers();
     const others = allUsers.filter((u) => u.id !== NEW_USER.id);
-    const sorted = sortUsers(following, others);
+    const sorted = sortUsers(friendIds, others);
     expect(sorted[0].id).toBe('user101');
 
     // 11. Update profile
@@ -599,10 +613,10 @@ describe('Full user journey — end to end', () => {
     const subscribedAfter = await userRepositoryLocal.getSubscribedAssociationIds(NEW_USER.id);
     expect(subscribedAfter).not.toContain(NEW_ASSOCIATION.id);
 
-    // 15. Unfollow Alex
-    await userRepositoryLocal.unfollowUser('user101');
-    const followingAfter = await userRepositoryLocal.getFollowingUserIds(NEW_USER.id);
-    expect(followingAfter).not.toContain('user101');
+    // 15. Remove Alex as a friend
+    await userRepositoryLocal.removeFriend('user101');
+    const friendIdsAfter = (await userRepositoryLocal.getFriends(NEW_USER.id)).map((u) => u.id);
+    expect(friendIdsAfter).not.toContain('user101');
 
     // 16 & 17. Delete account and verify gone
     await userRepositoryLocal.deleteUser(NEW_USER.id);

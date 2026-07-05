@@ -10,9 +10,16 @@ describe('useManageFriendsViewModel', () => {
   });
 
   afterEach(async () => {
-    // Unfollow any test follows to avoid state leak between tests
-    await userRepositoryLocal.unfollowUser('user202').catch(() => {});
-    await userRepositoryLocal.unfollowUser('user303').catch(() => {});
+    // Best-effort cleanup so friend state doesn't leak between tests
+    await userRepositoryLocal.removeFriend('user202').catch(() => {});
+    await userRepositoryLocal.removeFriend('user303').catch(() => {});
+    await userRepositoryLocal.declineFriendRequest('user202').catch(() => {});
+    await userRepositoryLocal.declineFriendRequest('user303').catch(() => {});
+    userRepositoryLocal.simulateLogin('user202');
+    await userRepositoryLocal.declineFriendRequest('user101').catch(() => {});
+    userRepositoryLocal.simulateLogin('user303');
+    await userRepositoryLocal.declineFriendRequest('user101').catch(() => {});
+    userRepositoryLocal.simulateLogin('user101');
   });
 
   // ── Loading / success ─────────────────────────────────────────────
@@ -27,105 +34,111 @@ describe('useManageFriendsViewModel', () => {
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
   });
 
-  it('returns all users except the current user', async () => {
-    const { result } = renderHook(() => useManageFriendsViewModel());
-    await waitFor(() => expect(result.current.state.status).toBe('ready'));
-
-    const ids = result.current.users.map((u) => u.id);
-    expect(ids).not.toContain('user101'); // current user filtered out
-    expect(ids.length).toBeGreaterThan(0);
-  });
-
   it('enters error state when not logged in', async () => {
-    userRepositoryLocal.simulateLogin('nonexistent-user');
+    userRepositoryLocal.simulateLogin(null);
     const { result } = renderHook(() => useManageFriendsViewModel());
     await waitFor(() => expect(result.current.state.status).not.toBe('loading'));
     expect(result.current.state.status).toBe('error');
   });
 
-  // ── Search / filter ───────────────────────────────────────────────
+  // ── Search ─────────────────────────────────────────────────────────
 
-  it('filters users by display_name when query is set', async () => {
+  it('starts with no search results when query is empty', async () => {
     const { result } = renderHook(() => useManageFriendsViewModel());
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
-
-    const allCount = result.current.users.length;
-
-    act(() => {
-      result.current.setQuery('nonexistentXYZ');
-    });
-
-    expect(result.current.users.length).toBe(0);
+    expect(result.current.searchResults).toHaveLength(0);
   });
 
-  it('restores full list when query is cleared', async () => {
+  it('search returns matching users, excluding the current user', async () => {
     const { result } = renderHook(() => useManageFriendsViewModel());
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
-    const fullCount = result.current.users.length;
 
-    act(() => { result.current.setQuery('nonexistentXYZ'); });
-    expect(result.current.users.length).toBe(0);
+    act(() => { result.current.setQuery('bella'); });
+    await waitFor(() => expect(result.current.searchResults.length).toBeGreaterThan(0));
 
-    act(() => { result.current.setQuery(''); });
-    expect(result.current.users.length).toBe(fullCount);
+    const ids = result.current.searchResults.map((r) => r.user.id);
+    expect(ids).toContain('user202');
+    expect(ids).not.toContain('user101');
   });
 
-  it('query is case-insensitive', async () => {
+  it('search is case-insensitive', async () => {
     const { result } = renderHook(() => useManageFriendsViewModel());
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
 
-    // Get first user's display name
-    const firstName = result.current.users[0]?.display_name;
-    if (!firstName) return;
-
-    act(() => { result.current.setQuery(firstName.toUpperCase()); });
-    expect(result.current.users.some((u) => u.display_name === firstName)).toBe(true);
+    act(() => { result.current.setQuery('BELLA'); });
+    await waitFor(() => expect(result.current.searchResults.length).toBeGreaterThan(0));
+    expect(result.current.searchResults.some((r) => r.user.id === 'user202')).toBe(true);
   });
 
-  // ── toggleFollow ──────────────────────────────────────────────────
+  // ── sendRequest ──────────────────────────────────────────────────
 
-  it('toggleFollow adds a user to followingUserIds', async () => {
+  it('sendRequest marks the target as pending_sent in search results', async () => {
     const { result } = renderHook(() => useManageFriendsViewModel());
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
 
-    const targetId = result.current.users[0]?.id;
-    if (!targetId) return;
+    act(() => { result.current.setQuery('bella'); });
+    await waitFor(() => expect(result.current.searchResults.length).toBeGreaterThan(0));
 
-    await act(async () => {
-      await result.current.toggleFollow(targetId);
-    });
-    expect(result.current.followingUserIds).toContain(targetId);
+    await act(async () => { await result.current.sendRequest('user202'); });
 
-    // cleanup
-    await act(async () => { await result.current.toggleFollow(targetId); });
+    const row = result.current.searchResults.find((r) => r.user.id === 'user202');
+    expect(row?.status).toBe('pending_sent');
   });
 
-  it('toggleFollow removes a user from followingUserIds when already following', async () => {
+  // ── Incoming requests ────────────────────────────────────────────
+
+  it('lists a pending incoming request from another user', async () => {
+    userRepositoryLocal.simulateLogin('user202');
+    await userRepositoryLocal.sendFriendRequest('user101');
+    userRepositoryLocal.simulateLogin('user101');
+
     const { result } = renderHook(() => useManageFriendsViewModel());
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
 
-    const targetId = result.current.users[0]?.id;
-    if (!targetId) return;
-
-    await act(async () => { await result.current.toggleFollow(targetId); });
-    expect(result.current.followingUserIds).toContain(targetId);
-
-    await act(async () => { await result.current.toggleFollow(targetId); });
-    expect(result.current.followingUserIds).not.toContain(targetId);
+    expect(result.current.incomingRequests.map((u) => u.id)).toContain('user202');
   });
 
-  it('followed users appear before unfollowed in the sorted list', async () => {
+  it('accepting an incoming request adds the requester to friends', async () => {
+    userRepositoryLocal.simulateLogin('user202');
+    await userRepositoryLocal.sendFriendRequest('user101');
+    userRepositoryLocal.simulateLogin('user101');
+
     const { result } = renderHook(() => useManageFriendsViewModel());
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
 
-    const targetId = result.current.users[result.current.users.length - 1]?.id; // last user
-    if (!targetId) return;
+    await act(async () => { await result.current.acceptRequest('user202'); });
 
-    await act(async () => { await result.current.toggleFollow(targetId); });
+    expect(result.current.incomingRequests.map((u) => u.id)).not.toContain('user202');
+    expect(result.current.friends.map((u) => u.id)).toContain('user202');
+  });
 
-    // After following, user should appear first
-    expect(result.current.users[0].id).toBe(targetId);
+  it('declining an incoming request removes it silently, without adding a friend', async () => {
+    userRepositoryLocal.simulateLogin('user202');
+    await userRepositoryLocal.sendFriendRequest('user101');
+    userRepositoryLocal.simulateLogin('user101');
 
-    await act(async () => { await result.current.toggleFollow(targetId); });
+    const { result } = renderHook(() => useManageFriendsViewModel());
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+
+    await act(async () => { await result.current.declineRequest('user202'); });
+
+    expect(result.current.incomingRequests.map((u) => u.id)).not.toContain('user202');
+    expect(result.current.friends.map((u) => u.id)).not.toContain('user202');
+  });
+
+  // ── removeFriend ─────────────────────────────────────────────────
+
+  it('removeFriend removes an existing friend from the list', async () => {
+    userRepositoryLocal.simulateLogin('user202');
+    await userRepositoryLocal.sendFriendRequest('user101');
+    userRepositoryLocal.simulateLogin('user101');
+    await userRepositoryLocal.acceptFriendRequest('user202');
+
+    const { result } = renderHook(() => useManageFriendsViewModel());
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    expect(result.current.friends.map((u) => u.id)).toContain('user202');
+
+    await act(async () => { await result.current.removeFriend('user202'); });
+    expect(result.current.friends.map((u) => u.id)).not.toContain('user202');
   });
 });

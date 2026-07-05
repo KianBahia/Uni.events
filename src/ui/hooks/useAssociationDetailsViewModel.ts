@@ -15,7 +15,8 @@ export function useAssociationDetailsViewModel(associationId: string) {
   const [enrolledEventIds, setEnrolledEventIds] = useState<string[]>([])
 
   const load = useCallback(async () => {
-    setState({ status: 'loading' })
+    // Only show the full-screen spinner on first load — refocus refetches stay silent.
+    setState((prev) => (prev.status === 'success' ? prev : { status: 'loading' }))
     try {
       const [association, eventsResult, currentUser] = await Promise.all([
         associationRepository.getAssociation(associationId),

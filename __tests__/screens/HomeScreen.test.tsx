@@ -46,10 +46,10 @@ describe('HomeScreen', () => {
     expect(titles.length).toBeGreaterThan(0);
   });
 
-  it('shows "Enrolled" badge for enrolled events', async () => {
+  it('shows the enrolled indicator for enrolled events', async () => {
     userRepositoryLocal.simulateLogin('user303'); // user303 is enrolled in event '2'
-    const { findByText } = render(<HomeTab />);
-    await findByText('Enrolled');
+    const { findByTestId } = render(<HomeTab />);
+    await findByTestId('enrolled-check');
   });
 
   // ── Filter switching ──────────────────────────────────────────────

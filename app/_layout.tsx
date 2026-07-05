@@ -109,7 +109,7 @@ export default function RootLayout() {
         <Stack.Screen name="calendar/grid" options={{ title: 'Calendar' }} />
         <Stack.Screen name="profile/[userId]" options={{ title: 'Profile' }} />
         <Stack.Screen name="settings/manage-profile" options={{ title: 'Manage Profile' }} />
-        <Stack.Screen name="settings/manage-friends" options={{ title: 'Manage Friends' }} />
+        <Stack.Screen name="settings/manage-friends" options={{ title: 'Friends' }} />
         <Stack.Screen name="settings/notifications" options={{ title: 'Notifications & Privacy' }} />
         <Stack.Screen name="admin/index" options={{ headerShown: false }} />
         <Stack.Screen name="admin/[associationId]/index" options={{ headerShown: false }} />

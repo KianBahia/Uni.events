@@ -1,9 +1,22 @@
 // Mirrors UserRepositoryLocal.kt — in-memory mock for dev/testing.
-// Updated to use flat User shape. Subscriptions, enrollments, follows, and
+// Updated to use flat User shape. Subscriptions, enrollments, friend requests, and
 // managed associations are stored in separate in-memory Maps (mirroring junction tables).
-import { UserRepository } from './userRepository'
+import { FriendshipStatus, UserRepository } from './userRepository'
 import { User } from './User'
+import { Event } from '../event/Event'
+import { eventRepositoryLocal } from '../event/eventRepositoryLocal'
 import { ERROR_USER_NOT_LOGGED_IN } from './UserErrorConstants'
+
+type FriendRequestStatus = 'pending' | 'accepted' | 'declined'
+interface FriendRequestRecord {
+  requesterId: string
+  addresseeId: string
+  status: FriendRequestStatus
+}
+
+function requestKey(requesterId: string, addresseeId: string) {
+  return `${requesterId}:${addresseeId}`
+}
 
 const MOCK_UNIVERSITY_ID = 'uni-epfl'
 
@@ -64,7 +77,11 @@ const enrollments = new Map<string, Set<string>>([
 const subscriptions = new Map<string, Set<string>>([
   ['user202', new Set(['asso-cs', 'asso-belec', 'asso-sat'])],
 ])
-const following = new Map<string, Set<string>>()
+const friendRequests = new Map<string, FriendRequestRecord>()
+
+function findRequestBetween(a: string, b: string): FriendRequestRecord | undefined {
+  return friendRequests.get(requestKey(a, b)) ?? friendRequests.get(requestKey(b, a))
+}
 const managedAssociations = new Map<string, Set<string>>([
   ['assocAdmin1', new Set(['assoc1'])],
 ])
@@ -178,24 +195,120 @@ export const userRepositoryLocal: UserRepository & { simulateLogin(userId: strin
       return [...(managedAssociations.get(userId) ?? [])]
     },
 
-    async followUser(userId: string) {
+    async sendFriendRequest(userId: string) {
       if (!currentUserId) return { success: false, error: new Error(ERROR_USER_NOT_LOGGED_IN) }
-      if (currentUserId === userId) return { success: false, error: new Error('Cannot follow self') }
-      const set = following.get(currentUserId) ?? new Set<string>()
-      set.add(userId)
-      following.set(currentUserId, set)
+      if (currentUserId === userId) return { success: false, error: new Error('Cannot friend yourself') }
+
+      const existing = findRequestBetween(currentUserId, userId)
+      if (!existing) {
+        friendRequests.set(requestKey(currentUserId, userId), {
+          requesterId: currentUserId,
+          addresseeId: userId,
+          status: 'pending',
+        })
+        return { success: true }
+      }
+      if (existing.status === 'accepted') return { success: true }
+      if (existing.requesterId === userId) {
+        existing.status = 'accepted' // they already requested us — accept it
+      } else if (existing.status === 'declined') {
+        existing.status = 'pending'
+      }
       return { success: true }
     },
 
-    async unfollowUser(userId: string) {
+    async acceptFriendRequest(requesterId: string) {
       if (!currentUserId) return { success: false, error: new Error(ERROR_USER_NOT_LOGGED_IN) }
-      const set = following.get(currentUserId) ?? new Set<string>()
-      set.delete(userId)
+      const record = friendRequests.get(requestKey(requesterId, currentUserId))
+      if (!record || record.status !== 'pending') {
+        return { success: false, error: new Error('No pending request found') }
+      }
+      record.status = 'accepted'
       return { success: true }
     },
 
-    async getFollowingUserIds(userId: string): Promise<string[]> {
-      return [...(following.get(userId) ?? [])]
+    async declineFriendRequest(requesterId: string) {
+      if (!currentUserId) return { success: false, error: new Error(ERROR_USER_NOT_LOGGED_IN) }
+      const key = requestKey(requesterId, currentUserId)
+      const record = friendRequests.get(key)
+      if (!record || record.status !== 'pending') {
+        return { success: false, error: new Error('No pending request found') }
+      }
+      friendRequests.delete(key)
+      return { success: true }
+    },
+
+    async removeFriend(userId: string) {
+      if (!currentUserId) return { success: false, error: new Error(ERROR_USER_NOT_LOGGED_IN) }
+      const key1 = requestKey(currentUserId, userId)
+      const key2 = requestKey(userId, currentUserId)
+      const record = friendRequests.get(key1) ?? friendRequests.get(key2)
+      if (!record || record.status !== 'accepted') {
+        return { success: false, error: new Error('Not friends') }
+      }
+      friendRequests.delete(key1)
+      friendRequests.delete(key2)
+      return { success: true }
+    },
+
+    async getFriendshipStatus(userId: string): Promise<FriendshipStatus> {
+      if (!currentUserId || currentUserId === userId) return 'none'
+      const record = findRequestBetween(currentUserId, userId)
+      if (!record || record.status === 'declined') return 'none'
+      if (record.status === 'accepted') return 'friends'
+      return record.requesterId === currentUserId ? 'pending_sent' : 'pending_received'
+    },
+
+    async getFriends(userId: string): Promise<User[]> {
+      const friendIds: string[] = []
+      for (const record of friendRequests.values()) {
+        if (record.status !== 'accepted') continue
+        if (record.requesterId === userId) friendIds.push(record.addresseeId)
+        else if (record.addresseeId === userId) friendIds.push(record.requesterId)
+      }
+      return friendIds
+        .map((id) => users.get(id))
+        .filter((u): u is User => !!u)
+        .sort((a, b) => a.display_name.localeCompare(b.display_name))
+    },
+
+    async getPendingIncomingRequests(): Promise<User[]> {
+      if (!currentUserId) return []
+      const requesterIds: string[] = []
+      for (const record of friendRequests.values()) {
+        if (record.status === 'pending' && record.addresseeId === currentUserId) {
+          requesterIds.push(record.requesterId)
+        }
+      }
+      return requesterIds
+        .map((id) => users.get(id))
+        .filter((u): u is User => !!u)
+        .sort((a, b) => a.display_name.localeCompare(b.display_name))
+    },
+
+    async searchUsers(query: string): Promise<User[]> {
+      const q = query.toLowerCase().trim()
+      if (!q) return []
+      return [...users.values()]
+        .filter((u) => u.id !== currentUserId && u.display_name.toLowerCase().includes(q))
+        .sort((a, b) => a.display_name.localeCompare(b.display_name))
+    },
+
+    async getMutualFriendsCount(userId: string): Promise<number> {
+      if (!currentUserId || currentUserId === userId) return 0
+      const mine = await this.getFriends(currentUserId)
+      const theirs = await this.getFriends(userId)
+      const theirIds = new Set(theirs.map((u) => u.id))
+      return mine.filter((u) => theirIds.has(u.id)).length
+    },
+
+    async getUpcomingEnrolledEvents(userId: string): Promise<Event[]> {
+      const ids = enrollments.get(userId) ?? new Set<string>()
+      const now = Date.now()
+      const allEvents = await eventRepositoryLocal.getAllEvents()
+      return allEvents
+        .filter((e) => ids.has(e.id) && new Date(e.start_date).getTime() >= now)
+        .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
     },
 
     async uploadUserImage(_userId: string, imageUri: string) {

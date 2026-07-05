@@ -7,61 +7,102 @@ beforeEach(() => {
   userRepositoryLocal.simulateLogin('user101');
 });
 
+afterEach(async () => {
+  // Best-effort cleanup so friend state doesn't leak between tests
+  await userRepositoryLocal.removeFriend('user202').catch(() => {});
+  await userRepositoryLocal.declineFriendRequest('user202').catch(() => {});
+  userRepositoryLocal.simulateLogin('user202');
+  await userRepositoryLocal.declineFriendRequest('user101').catch(() => {});
+  userRepositoryLocal.simulateLogin('user101');
+});
+
 describe('ManageFriendsScreen', () => {
 
   // ── Structure ─────────────────────────────────────────────────────
 
   it('renders the search bar', async () => {
     const { getByPlaceholderText } = render(<ManageFriendsScreen />);
-    await waitFor(() => expect(getByPlaceholderText(/Search|search/i)).toBeTruthy());
+    await waitFor(() => expect(getByPlaceholderText(/Search/i)).toBeTruthy());
   });
 
-  // ── User list ─────────────────────────────────────────────────────
+  // ── Friends grid (empty search) ──────────────────────────────────
 
-  it('shows a list of users excluding the current user', async () => {
-    const { findByText, queryByText } = render(<ManageFriendsScreen />);
-    // user101 (Alex) should NOT appear (they are the current user)
-    await findByText('Bella'); // user202
-    expect(queryByText('Alex')).toBeNull();
-  });
-
-  it('shows Charlie in the user list', async () => {
+  it('shows a "0 Friends" header and empty state when the user has no friends', async () => {
     const { findByText } = render(<ManageFriendsScreen />);
-    await findByText('Charlie');
+    await findByText('0 Friends');
+    await findByText(/No friends yet/i);
   });
 
-  it('shows all users except logged-in user', async () => {
-    const { findAllByText } = render(<ManageFriendsScreen />);
-    // Should render user rows for multiple users
-    await waitFor(async () => {
-      const names = await findAllByText(/Bella|Charlie|Admin|Association Admin/);
-      expect(names.length).toBeGreaterThan(0);
-    });
-  });
+  // ── Search ────────────────────────────────────────────────────────
 
-  // ── Search / filter ───────────────────────────────────────────────
-
-  it('filters users by name when searching', async () => {
-    const { getByPlaceholderText, findByText, queryByText } = render(<ManageFriendsScreen />);
+  it('shows a search result with an Add Friend button for a non-friend', async () => {
+    const { findByPlaceholderText, findByText } = render(<ManageFriendsScreen />);
+    fireEvent.changeText(await findByPlaceholderText(/Search/i), 'Bella');
     await findByText('Bella');
-    fireEvent.changeText(getByPlaceholderText(/Search|search/i), 'Bella');
-    await waitFor(() => expect(queryByText('Charlie')).toBeNull());
-    expect(queryByText('Bella')).toBeTruthy();
+    await findByText('Add Friend');
   });
 
   it('shows empty state when search matches no user', async () => {
-    const { getByPlaceholderText, findByText } = render(<ManageFriendsScreen />);
-    await findByText('Bella');
-    fireEvent.changeText(getByPlaceholderText(/Search|search/i), 'xyznonexistent');
-    await waitFor(() => expect(findByText('No users found')).toBeTruthy());
+    const { findByPlaceholderText, findByText } = render(<ManageFriendsScreen />);
+    fireEvent.changeText(await findByPlaceholderText(/Search/i), 'xyznonexistent');
+    await findByText('No users found');
   });
 
-  it('restores full list when search is cleared', async () => {
-    const { getByPlaceholderText, findByText } = render(<ManageFriendsScreen />);
+  it('search is case-insensitive', async () => {
+    const { findByPlaceholderText, findByText } = render(<ManageFriendsScreen />);
+    fireEvent.changeText(await findByPlaceholderText(/Search/i), 'BELLA');
     await findByText('Bella');
-    fireEvent.changeText(getByPlaceholderText(/Search|search/i), 'Bella');
-    fireEvent.changeText(getByPlaceholderText(/Search|search/i), '');
-    await findByText('Charlie');
+  });
+
+  it('returns to the friends grid when search is cleared', async () => {
+    const { findByPlaceholderText, findByText, queryByText } = render(<ManageFriendsScreen />);
+    const searchInput = await findByPlaceholderText(/Search/i);
+    fireEvent.changeText(searchInput, 'Bella');
+    await findByText('Bella');
+
+    fireEvent.changeText(searchInput, '');
+    await findByText('0 Friends');
+    expect(queryByText('Add Friend')).toBeNull();
+  });
+
+  // ── Sending a request ────────────────────────────────────────────
+
+  it('tapping Add Friend switches the row to Requested', async () => {
+    const { findByPlaceholderText, findByText, queryByText } = render(<ManageFriendsScreen />);
+    fireEvent.changeText(await findByPlaceholderText(/Search/i), 'Bella');
+    const addButton = await findByText('Add Friend');
+
+    fireEvent.press(addButton);
+    await findByText('Requested');
+    expect(queryByText('Add Friend')).toBeNull();
+  });
+
+  // ── Incoming requests ────────────────────────────────────────────
+
+  it('shows an incoming request banner and accepts into the friends grid', async () => {
+    userRepositoryLocal.simulateLogin('user202');
+    await userRepositoryLocal.sendFriendRequest('user101');
+    userRepositoryLocal.simulateLogin('user101');
+
+    const { findByText } = render(<ManageFriendsScreen />);
+    await findByText('Friend Request');
+    const acceptButton = await findByText('Accept');
+
+    fireEvent.press(acceptButton);
+    await findByText('1 Friend');
+  });
+
+  it('declining an incoming request removes the banner without adding a friend', async () => {
+    userRepositoryLocal.simulateLogin('user202');
+    await userRepositoryLocal.sendFriendRequest('user101');
+    userRepositoryLocal.simulateLogin('user101');
+
+    const { findByText, getByTestId, queryByText } = render(<ManageFriendsScreen />);
+    await findByText('Friend Request');
+
+    fireEvent.press(getByTestId('decline-request-button'));
+    await findByText('0 Friends');
+    expect(queryByText('Bella')).toBeNull();
   });
 
   // ── Error state ───────────────────────────────────────────────────

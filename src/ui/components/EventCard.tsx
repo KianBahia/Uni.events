@@ -25,6 +25,28 @@ function formatEventDate(iso: string): string {
   }
 }
 
+function parseDateLabel(iso: string): { month: string; day: string } {
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return { month: '?', day: '?' };
+    return { month: d.toLocaleString('en', { month: 'short' }).toUpperCase(), day: String(d.getDate()) };
+  } catch {
+    return { month: '?', day: '?' };
+  }
+}
+
+/** Replaces the price with a plain (uncircled) check + "Enrolled" — avoids reading as a verified badge. */
+function EnrolledLabel({ small = false }: { small?: boolean }) {
+  return (
+    <View style={styles.enrolledLabel}>
+      <Ionicons testID="enrolled-check" name="checkmark" size={small ? 14 : 16} color={brand.enrolled} />
+      <Text style={[styles.price, small && styles.compactMetaText, { color: brand.enrolled, fontWeight: '600' }]}>
+        Enrolled
+      </Text>
+    </View>
+  );
+}
+
 interface EventCardProps {
   event: Event;
   isEnrolled: boolean;
@@ -56,12 +78,11 @@ export function EventCard({ event, isEnrolled, associationName, onPress }: Event
               {event.title}
             </Text>
             <View style={styles.titleRight}>
-              {isEnrolled && (
-                <View style={styles.enrolledBadge}>
-                  <Text style={styles.enrolledText}>Enrolled</Text>
-                </View>
+              {isEnrolled ? (
+                <EnrolledLabel />
+              ) : (
+                <Text style={[styles.price, { color: colors.onSurfaceVariant }]}>{price}</Text>
               )}
-              <Text style={[styles.price, { color: colors.onSurfaceVariant }]}>{price}</Text>
               <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
             </View>
           </View>
@@ -86,27 +107,48 @@ export function EventCard({ event, isEnrolled, associationName, onPress }: Event
   );
 }
 
-/** Compact horizontal variant used in calendar / attendee lists */
+/** Compact horizontal variant used for shorter event lists (e.g. a profile's upcoming events) */
 export function CompactEventCard({ event, isEnrolled, associationName, onPress }: EventCardProps) {
   const { colors, cardBg } = useDynamicColors();
+  const { month, day } = parseDateLabel(event.start_date);
+  const loc = event.location_name ? shortLocation(event.location_name) : '';
+
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.compactShadow, { backgroundColor: cardBg }, pressed && styles.cardPressed]}
     >
       <View style={[styles.compactCard, { backgroundColor: cardBg }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: colors.onSurface }]} numberOfLines={2}>{event.title}</Text>
-          {associationName ? <Text style={[styles.association, { color: colors.onSurfaceVariant }]}>{associationName}</Text> : null}
+        <View style={styles.compactDateColumn}>
+          <Text style={[styles.compactDateMonth, { color: colors.onSurfaceVariant }]}>{month}</Text>
+          <Text style={[styles.compactDateDay, { color: colors.onSurface }]}>{day}</Text>
         </View>
-        <View style={styles.compactRight}>
-          {isEnrolled && (
-            <View style={styles.enrolledBadge}>
-              <Text style={styles.enrolledText}>Enrolled</Text>
+
+        <View style={[styles.compactDivider, { backgroundColor: colors.outlineVariant }]} />
+
+        <View style={styles.compactBody}>
+          <Text style={[styles.compactTitle, { color: colors.onSurface }]} numberOfLines={1}>{event.title}</Text>
+          {associationName ? (
+            <Text style={[styles.association, { color: colors.onSurfaceVariant }]} numberOfLines={1}>{associationName}</Text>
+          ) : null}
+          <View style={styles.compactMetaRow}>
+            <View style={styles.metaItemLeft}>
+              {loc ? (
+                <>
+                  <Ionicons name="location-outline" size={12} color={colors.onSurfaceVariant} />
+                  <Text style={[styles.compactMetaText, { color: colors.onSurfaceVariant }]} numberOfLines={1}>{loc}</Text>
+                </>
+              ) : null}
             </View>
-          )}
-          <Text style={[styles.price, { color: colors.onSurfaceVariant }]}>{formatEventPrice(event)}</Text>
+            {isEnrolled ? (
+              <EnrolledLabel small />
+            ) : (
+              <Text style={[styles.price, { color: colors.onSurfaceVariant }]}>{formatEventPrice(event)}</Text>
+            )}
+          </View>
         </View>
+
+        <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceVariant} />
       </View>
     </Pressable>
   );
@@ -154,6 +196,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     flex: 1,
   },
+  enrolledLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
   titleRight: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -184,36 +231,44 @@ const styles = StyleSheet.create({
   },
   metaText: { ...typeScale.bodySmall, flex: 1 },
   metaTextRight: { ...typeScale.bodySmall },
-  enrolledBadge: {
-    backgroundColor: brand.enrolled,
-    borderRadius: 6,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-  },
-  enrolledText: {
-    ...typeScale.labelSmall,
-    color: '#FFFFFF',
-    fontWeight: '500',
-  },
   compactShadow: {
     borderRadius: RADIUS,
     marginHorizontal: spacing.base,
     marginBottom: spacing.sm,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.10,
     shadowRadius: 8,
     elevation: 4,
   },
   compactCard: {
     borderRadius: RADIUS,
     overflow: 'hidden',
-    padding: spacing.md,
+    paddingVertical: spacing.md,
+    paddingRight: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.md,
   },
-  compactRight: {
-    alignItems: 'flex-end',
-    gap: spacing.xs,
+  compactDateColumn: {
+    width: 44,
+    alignItems: 'center',
+    marginLeft: spacing.md,
+    flexShrink: 0,
   },
+  compactDateMonth: { ...typeScale.labelSmall, fontWeight: '700', letterSpacing: 0.5 },
+  compactDateDay: { ...typeScale.titleSmall, fontWeight: '800', lineHeight: 20 },
+  compactDivider: { width: StyleSheet.hairlineWidth, height: 36 },
+  compactBody: { flex: 1 },
+  compactTitle: {
+    ...typeScale.titleMedium,
+    fontWeight: '600',
+  },
+  compactMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 2,
+  },
+  compactMetaText: { ...typeScale.bodySmall },
 });

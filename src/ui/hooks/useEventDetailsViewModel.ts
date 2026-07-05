@@ -7,7 +7,14 @@ import { associationRepository, eventRepository, userRepository } from '../../mo
 
 type State =
   | { status: 'loading' }
-  | { status: 'success'; event: Event; association: Association | null; attendees: User[]; currentUserName: string }
+  | {
+      status: 'success'
+      event: Event
+      association: Association | null
+      attendees: User[]
+      friendAttendeeNames: string[]
+      currentUserName: string
+    }
   | { status: 'error'; message: string }
 
 export function useEventDetailsViewModel(eventId: string) {
@@ -15,7 +22,8 @@ export function useEventDetailsViewModel(eventId: string) {
   const [isEnrolled, setIsEnrolled] = useState(false)
 
   const load = useCallback(async () => {
-    setState({ status: 'loading' })
+    // Only show the full-screen spinner on first load — refocus refetches stay silent.
+    setState((prev) => (prev.status === 'success' ? prev : { status: 'loading' }))
     try {
       const [event, currentUser] = await Promise.all([
         eventRepository.getEvent(eventId),
@@ -25,17 +33,24 @@ export function useEventDetailsViewModel(eventId: string) {
         setState({ status: 'error', message: 'Event not found' })
         return
       }
-      const [attendees, enrolledIds, association] = await Promise.all([
+      const [attendees, enrolledIds, association, friends] = await Promise.all([
         userRepository.getUsersEnrolledInEvent(eventId),
         currentUser ? userRepository.getEnrolledEventIds(currentUser.id) : Promise.resolve([]),
         associationRepository.getAssociation(event.association_id),
+        currentUser ? userRepository.getFriends(currentUser.id) : Promise.resolve([]),
       ])
       setIsEnrolled(enrolledIds.includes(eventId))
+      const friendIds = new Set(friends.map((f) => f.id))
+      const friendAttendeeNames = attendees
+        .filter((a) => friendIds.has(a.id) && a.id !== currentUser?.id)
+        .map((a) => a.display_name)
+        .sort((a, b) => a.localeCompare(b))
       setState({
         status: 'success',
         event,
         association: association ?? null,
         attendees,
+        friendAttendeeNames,
         currentUserName: currentUser?.display_name ?? 'Someone',
       })
     } catch {

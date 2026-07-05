@@ -166,33 +166,67 @@ describe('userRepositoryLocal', () => {
     });
   });
 
-  // ── Follow / Unfollow ────────────────────────────────────────────
+  // ── Friend requests ──────────────────────────────────────────────
 
-  describe('follow and unfollow', () => {
+  describe('friend requests', () => {
     beforeEach(() => {
       userRepositoryLocal.simulateLogin('user101');
     });
 
-    it('follows another user', async () => {
-      await userRepositoryLocal.followUser('user202');
-      const ids = await userRepositoryLocal.getFollowingUserIds('user101');
-      expect(ids).toContain('user202');
-      await userRepositoryLocal.unfollowUser('user202');
+    afterEach(async () => {
+      // Best-effort cleanup so tests don't leak state into one another
+      userRepositoryLocal.simulateLogin('user101');
+      await userRepositoryLocal.removeFriend('user202');
+      await userRepositoryLocal.declineFriendRequest('user202');
+      userRepositoryLocal.simulateLogin('user202');
+      await userRepositoryLocal.declineFriendRequest('user101');
+      userRepositoryLocal.simulateLogin('user101');
     });
 
-    it('unfollows a user', async () => {
-      await userRepositoryLocal.followUser('user202');
-      await userRepositoryLocal.unfollowUser('user202');
-      const ids = await userRepositoryLocal.getFollowingUserIds('user101');
-      expect(ids).not.toContain('user202');
+    it('sending a request puts it in pending_sent for the sender', async () => {
+      await userRepositoryLocal.sendFriendRequest('user202');
+      const status = await userRepositoryLocal.getFriendshipStatus('user202');
+      expect(status).toBe('pending_sent');
     });
 
-    it('following twice does not duplicate', async () => {
-      await userRepositoryLocal.followUser('user202');
-      await userRepositoryLocal.followUser('user202');
-      const ids = await userRepositoryLocal.getFollowingUserIds('user101');
-      expect(ids.filter((id) => id === 'user202')).toHaveLength(1);
-      await userRepositoryLocal.unfollowUser('user202');
+    it('sending a request puts it in pending_received for the recipient', async () => {
+      await userRepositoryLocal.sendFriendRequest('user202');
+      userRepositoryLocal.simulateLogin('user202');
+      const status = await userRepositoryLocal.getFriendshipStatus('user101');
+      expect(status).toBe('pending_received');
+    });
+
+    it('accepting a request makes both users friends', async () => {
+      await userRepositoryLocal.sendFriendRequest('user202');
+      userRepositoryLocal.simulateLogin('user202');
+      await userRepositoryLocal.acceptFriendRequest('user101');
+      expect(await userRepositoryLocal.getFriendshipStatus('user101')).toBe('friends');
+      const friendIds = (await userRepositoryLocal.getFriends('user202')).map((u) => u.id);
+      expect(friendIds).toContain('user101');
+    });
+
+    it('declining a request reverts status to none, silently', async () => {
+      await userRepositoryLocal.sendFriendRequest('user202');
+      userRepositoryLocal.simulateLogin('user202');
+      await userRepositoryLocal.declineFriendRequest('user101');
+      expect(await userRepositoryLocal.getFriendshipStatus('user101')).toBe('none');
+      userRepositoryLocal.simulateLogin('user101');
+      expect(await userRepositoryLocal.getFriendshipStatus('user202')).toBe('none');
+    });
+
+    it('sending a request when the other user already requested you auto-accepts', async () => {
+      await userRepositoryLocal.sendFriendRequest('user202');
+      userRepositoryLocal.simulateLogin('user202');
+      await userRepositoryLocal.sendFriendRequest('user101');
+      expect(await userRepositoryLocal.getFriendshipStatus('user101')).toBe('friends');
+    });
+
+    it('removeFriend deletes an accepted friendship in either direction', async () => {
+      await userRepositoryLocal.sendFriendRequest('user202');
+      userRepositoryLocal.simulateLogin('user202');
+      await userRepositoryLocal.acceptFriendRequest('user101');
+      await userRepositoryLocal.removeFriend('user101');
+      expect(await userRepositoryLocal.getFriendshipStatus('user101')).toBe('none');
     });
   });
 

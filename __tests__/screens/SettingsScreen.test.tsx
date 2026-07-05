@@ -31,10 +31,10 @@ describe('SettingsScreen', () => {
     expect(getByText('Manage Profile')).toBeTruthy();
   });
 
-  it('renders the Manage Friends row', () => {
+  it('renders the Friends row', () => {
     userRepositoryLocal.simulateLogin('user101');
     const { getByText } = render(<SettingsTab />);
-    expect(getByText('Manage Friends')).toBeTruthy();
+    expect(getByText('Friends')).toBeTruthy();
   });
 
   it('renders the Sign Out button', () => {

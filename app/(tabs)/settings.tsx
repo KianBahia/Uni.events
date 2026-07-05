@@ -130,7 +130,7 @@ export default function SettingsTab() {
         <Divider />
         <SettingsRow
           icon="people-outline"
-          label="Manage Friends"
+          label="Friends"
           onPress={() => router.push('/settings/manage-friends')}
         />
         {isAdmin && (

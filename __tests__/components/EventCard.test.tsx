@@ -73,20 +73,20 @@ describe('EventCard', () => {
     expect(getByText('Satellite')).toBeTruthy();
   });
 
-  // ── Enrollment badge ──────────────────────────────────────────────
+  // ── Enrollment indicator ──────────────────────────────────────────
 
-  it('shows "Enrolled" badge when isEnrolled is true', () => {
-    const { getByText } = render(
+  it('shows the enrolled check when isEnrolled is true', () => {
+    const { getByTestId } = render(
       <EventCard event={eventWithImage} isEnrolled={true} onPress={() => {}} />
     );
-    expect(getByText('Enrolled')).toBeTruthy();
+    expect(getByTestId('enrolled-check')).toBeTruthy();
   });
 
-  it('does not show "Enrolled" badge when isEnrolled is false', () => {
-    const { queryByText } = render(
+  it('does not show the enrolled check when isEnrolled is false', () => {
+    const { queryByTestId } = render(
       <EventCard event={eventWithImage} isEnrolled={false} onPress={() => {}} />
     );
-    expect(queryByText('Enrolled')).toBeNull();
+    expect(queryByTestId('enrolled-check')).toBeNull();
   });
 
   // ── Price display ─────────────────────────────────────────────────
@@ -117,18 +117,18 @@ describe('CompactEventCard', () => {
     expect(getByText('Satellite Symposium')).toBeTruthy();
   });
 
-  it('shows "Enrolled" badge when enrolled', () => {
-    const { getByText } = render(
+  it('shows the enrolled check when enrolled', () => {
+    const { getByTestId } = render(
       <CompactEventCard event={eventWithImage} isEnrolled={true} onPress={() => {}} />
     );
-    expect(getByText('Enrolled')).toBeTruthy();
+    expect(getByTestId('enrolled-check')).toBeTruthy();
   });
 
-  it('does not show "Enrolled" badge when not enrolled', () => {
-    const { queryByText } = render(
+  it('does not show the enrolled check when not enrolled', () => {
+    const { queryByTestId } = render(
       <CompactEventCard event={eventWithImage} isEnrolled={false} onPress={() => {}} />
     );
-    expect(queryByText('Enrolled')).toBeNull();
+    expect(queryByTestId('enrolled-check')).toBeNull();
   });
 
   it('shows association name when provided', () => {

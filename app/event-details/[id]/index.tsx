@@ -39,6 +39,12 @@ function formatTime(isoString: string): string {
   return d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
+/** "Sarah, Alex +3 more" — keeps the inline summary short regardless of how many friends are going. */
+function summarizeFriendNames(names: string[]): string {
+  if (names.length <= 2) return names.join(', ')
+  return `${names.slice(0, 2).join(', ')} +${names.length - 2} more`
+}
+
 export default function EventDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -64,7 +70,7 @@ export default function EventDetailsScreen() {
     );
   }
 
-  const { event, association, attendees } = state;
+  const { event, association, attendees, friendAttendeeNames } = state;
   const hasLocation = event.location_lat != null && event.location_lng != null;
   const location = hasLocation
     ? { latitude: event.location_lat!, longitude: event.location_lng!, name: event.location_name ?? '' }
@@ -133,8 +139,9 @@ export default function EventDetailsScreen() {
             onPress={() => router.push({ pathname: '/event-details/[id]/attendees', params: { id } })}
           >
             <Ionicons name="people-outline" size={20} color={colors.onSurfaceVariant} />
-            <Text style={[styles.attendeesText, { color: colors.onSurfaceVariant }]}>
+            <Text style={[styles.attendeesText, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
               {attendees.length > 0 ? `${attendees.length} Attending` : 'Be the first to attend'}
+              {friendAttendeeNames.length > 0 ? ` · ${summarizeFriendNames(friendAttendeeNames)}` : ''}
             </Text>
             <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
           </Pressable>

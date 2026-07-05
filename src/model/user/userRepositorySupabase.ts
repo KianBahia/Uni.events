@@ -1,9 +1,30 @@
 // Supabase implementation of UserRepository.
 // RLS enforces university scoping. auth.uid() is used for current-user operations.
 import { supabase } from '../db/supabaseClient'
-import { UserRepository } from './userRepository'
+import { FriendshipStatus, UserRepository } from './userRepository'
 import { User } from './User'
+import { Event } from '../event/Event'
 import { uploadImage } from '../storage/imageUpload'
+
+interface FriendRequestRow {
+  id: string
+  requester_id: string
+  addressee_id: string
+  status: 'pending' | 'accepted' | 'declined'
+}
+
+/** Fetches the single friend_requests row between two users, in either direction. */
+async function getRequestBetween(userA: string, userB: string): Promise<FriendRequestRow | null> {
+  const { data, error } = await supabase
+    .from('friend_requests')
+    .select('*')
+    .or(
+      `and(requester_id.eq.${userA},addressee_id.eq.${userB}),and(requester_id.eq.${userB},addressee_id.eq.${userA})`
+    )
+    .maybeSingle()
+  if (error || !data) return null
+  return data as FriendRequestRow
+}
 
 async function getAuthUid(): Promise<string | null> {
   const { data } = await supabase.auth.getUser()
@@ -166,35 +187,176 @@ export const userRepositorySupabase: UserRepository = {
     return data.map((row: { association_id: string }) => row.association_id)
   },
 
-  async followUser(userId: string) {
+  async sendFriendRequest(userId: string) {
+    const uid = await getAuthUid()
+    if (!uid) return { success: false, error: new Error('Not authenticated') }
+    if (uid === userId) return { success: false, error: new Error('Cannot friend yourself') }
+
+    const existing = await getRequestBetween(uid, userId)
+    if (!existing) {
+      const { error } = await supabase
+        .from('friend_requests')
+        .insert({ requester_id: uid, addressee_id: userId, status: 'pending' })
+      if (error) return { success: false, error: new Error(error.message) }
+      return { success: true }
+    }
+
+    if (existing.status === 'accepted') return { success: true }
+
+    if (existing.requester_id === userId) {
+      // They already requested us — accept it instead of sending a new one.
+      const { error } = await supabase
+        .from('friend_requests')
+        .update({ status: 'accepted', updated_at: new Date().toISOString() })
+        .eq('id', existing.id)
+      if (error) return { success: false, error: new Error(error.message) }
+      return { success: true }
+    }
+
+    if (existing.status === 'declined') {
+      const { error } = await supabase
+        .from('friend_requests')
+        .update({ status: 'pending', updated_at: new Date().toISOString() })
+        .eq('id', existing.id)
+      if (error) return { success: false, error: new Error(error.message) }
+      return { success: true }
+    }
+
+    return { success: true } // already pending
+  },
+
+  async acceptFriendRequest(requesterId: string) {
     const uid = await getAuthUid()
     if (!uid) return { success: false, error: new Error('Not authenticated') }
     const { error } = await supabase
-      .from('user_follows')
-      .insert({ follower_id: uid, following_id: userId })
+      .from('friend_requests')
+      .update({ status: 'accepted', updated_at: new Date().toISOString() })
+      .eq('requester_id', requesterId)
+      .eq('addressee_id', uid)
+      .eq('status', 'pending')
     if (error) return { success: false, error: new Error(error.message) }
     return { success: true }
   },
 
-  async unfollowUser(userId: string) {
+  async declineFriendRequest(requesterId: string) {
     const uid = await getAuthUid()
     if (!uid) return { success: false, error: new Error('Not authenticated') }
     const { error } = await supabase
-      .from('user_follows')
+      .from('friend_requests')
       .delete()
-      .eq('follower_id', uid)
-      .eq('following_id', userId)
+      .eq('requester_id', requesterId)
+      .eq('addressee_id', uid)
+      .eq('status', 'pending')
     if (error) return { success: false, error: new Error(error.message) }
     return { success: true }
   },
 
-  async getFollowingUserIds(userId: string): Promise<string[]> {
+  async removeFriend(userId: string) {
+    const uid = await getAuthUid()
+    if (!uid) return { success: false, error: new Error('Not authenticated') }
+    const { error } = await supabase
+      .from('friend_requests')
+      .delete()
+      .or(
+        `and(requester_id.eq.${uid},addressee_id.eq.${userId}),and(requester_id.eq.${userId},addressee_id.eq.${uid})`
+      )
+      .eq('status', 'accepted')
+    if (error) return { success: false, error: new Error(error.message) }
+    return { success: true }
+  },
+
+  async getFriendshipStatus(userId: string): Promise<FriendshipStatus> {
+    const uid = await getAuthUid()
+    if (!uid || uid === userId) return 'none'
+    const row = await getRequestBetween(uid, userId)
+    if (!row || row.status === 'declined') return 'none'
+    if (row.status === 'accepted') return 'friends'
+    return row.requester_id === uid ? 'pending_sent' : 'pending_received'
+  },
+
+  async getFriends(userId: string): Promise<User[]> {
     const { data, error } = await supabase
-      .from('user_follows')
-      .select('following_id')
-      .eq('follower_id', userId)
+      .from('friend_requests')
+      .select('requester_id, addressee_id')
+      .eq('status', 'accepted')
+      .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
+    if (error || !data.length) return []
+
+    const friendIds = data.map((row: { requester_id: string; addressee_id: string }) =>
+      row.requester_id === userId ? row.addressee_id : row.requester_id
+    )
+    const { data: users, error: usersErr } = await supabase
+      .from('users')
+      .select('*')
+      .in('id', friendIds)
+      .order('display_name', { ascending: true })
+    if (usersErr) return []
+    return users as User[]
+  },
+
+  async getPendingIncomingRequests(): Promise<User[]> {
+    const uid = await getAuthUid()
+    if (!uid) return []
+    const { data, error } = await supabase
+      .from('friend_requests')
+      .select('requester_id')
+      .eq('addressee_id', uid)
+      .eq('status', 'pending')
+    if (error || !data.length) return []
+
+    const requesterIds = data.map((row: { requester_id: string }) => row.requester_id)
+    const { data: users, error: usersErr } = await supabase
+      .from('users')
+      .select('*')
+      .in('id', requesterIds)
+      .order('display_name', { ascending: true })
+    if (usersErr) return []
+    return users as User[]
+  },
+
+  async searchUsers(query: string): Promise<User[]> {
+    const uid = await getAuthUid()
+    const q = query.trim()
+    if (!q) return []
+    let builder = supabase
+      .from('users')
+      .select('*')
+      .ilike('display_name', `%${q}%`)
+      .order('display_name', { ascending: true })
+      .limit(30)
+    if (uid) builder = builder.neq('id', uid)
+    const { data, error } = await builder
     if (error) return []
-    return data.map((row: { following_id: string }) => row.following_id)
+    return data as User[]
+  },
+
+  async getMutualFriendsCount(userId: string): Promise<number> {
+    const uid = await getAuthUid()
+    if (!uid || uid === userId) return 0
+    const [mine, theirs] = await Promise.all([
+      this.getFriends(uid),
+      this.getFriends(userId),
+    ])
+    const theirIds = new Set(theirs.map((u) => u.id))
+    return mine.filter((u) => theirIds.has(u.id)).length
+  },
+
+  async getUpcomingEnrolledEvents(userId: string): Promise<Event[]> {
+    const { data: attendeeRows, error } = await supabase
+      .from('event_attendees')
+      .select('event_id')
+      .eq('user_id', userId)
+    if (error || !attendeeRows.length) return []
+
+    const eventIds = attendeeRows.map((row: { event_id: string }) => row.event_id)
+    const { data, error: eventsErr } = await supabase
+      .from('events')
+      .select('*')
+      .in('id', eventIds)
+      .gte('start_date', new Date().toISOString())
+      .order('start_date', { ascending: true })
+    if (eventsErr) return []
+    return data as Event[]
   },
 
   async uploadUserImage(userId: string, imageUri: string) {
