@@ -19,6 +19,8 @@ interface ActionButtonProps {
   variant?: ActionButtonVariant;
   loading?: boolean;
   disabled?: boolean;
+  /** Shorter vertical padding — for buttons placed side by side rather than full-width CTAs. */
+  compact?: boolean;
 }
 
 export function ActionButton({
@@ -27,6 +29,7 @@ export function ActionButton({
   variant = 'primary',
   loading = false,
   disabled = false,
+  compact = false,
 }: ActionButtonProps) {
   return (
     <Pressable
@@ -34,6 +37,7 @@ export function ActionButton({
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.button,
+        compact && styles.buttonCompact,
         { backgroundColor: BG[variant] },
         (pressed || disabled) && { opacity: 0.8 },
       ]}
@@ -55,6 +59,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.base,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  buttonCompact: {
+    paddingVertical: spacing.sm,
+    borderRadius: 12,
   },
   label: {
     ...typeScale.titleSmall,

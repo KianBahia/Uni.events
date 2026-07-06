@@ -1,54 +1,41 @@
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useSelectAssociationViewModel } from '../../hooks/useSelectAssociationViewModel';
 import { AssociationCard } from '../../components/AssociationCard';
-import { light, brand, typeScale, spacing } from '../../theme';
+import { typeScale, spacing, useDynamicColors } from '../../theme';
 
 export default function SelectAssociationScreen() {
   const vm = useSelectAssociationViewModel();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { colors, pageBg } = useDynamicColors();
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.7 }]}
-          hitSlop={8}
-        >
-          <Ionicons name="chevron-back" size={22} color={light.onSurface} />
-        </Pressable>
-        <Text style={styles.title}>Admin Console</Text>
-        {vm.canAddAssociation ? (
-          <Pressable
-            onPress={vm.onAddAssociation}
-            style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.7 }]}
-            hitSlop={8}
-          >
-            <Ionicons name="add" size={26} color={light.primary} />
-          </Pressable>
-        ) : (
-          <View style={styles.addButton} />
-        )}
-      </View>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
+      <Stack.Screen
+        options={{
+          title: 'Admin Console',
+          headerRight: () =>
+            vm.canAddAssociation ? (
+              <Pressable onPress={vm.onAddAssociation} hitSlop={8}>
+                <Ionicons name="add" size={26} color={colors.primary} />
+              </Pressable>
+            ) : null,
+        }}
+      />
 
       {vm.isLoading ? (
-        <ActivityIndicator style={styles.center} size="large" color={light.primary} />
+        <ActivityIndicator style={styles.center} size="large" color={colors.primary} />
       ) : vm.error ? (
         <View style={styles.center}>
-          <Text style={styles.errorText}>{vm.error}</Text>
-          <Pressable onPress={vm.refresh} style={styles.retryButton}>
-            <Text style={styles.retryText}>Retry</Text>
+          <Text style={[styles.errorText, { color: colors.error }]}>{vm.error}</Text>
+          <Pressable onPress={vm.refresh} style={[styles.retryButton, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.retryText, { color: colors.onPrimary }]}>Retry</Text>
           </Pressable>
         </View>
       ) : vm.associations.length === 0 ? (
         <View style={styles.center}>
-          <Ionicons name="business-outline" size={48} color={light.outlineVariant} />
-          <Text style={styles.emptyText}>No associations to manage</Text>
+          <Ionicons name="business-outline" size={48} color={colors.outlineVariant} />
+          <Text style={[styles.emptyText, { color: colors.onSurfaceVariant }]}>No clubs to manage</Text>
         </View>
       ) : (
         <FlatList
@@ -57,7 +44,7 @@ export default function SelectAssociationScreen() {
           renderItem={({ item }) => (
             <AssociationCard
               association={item}
-              onPress={() => vm.onSelectAssociation(item.id)}
+              onPress={() => vm.onSelectAssociation(item.id, item.name)}
             />
           )}
           contentContainerStyle={styles.list}
@@ -73,35 +60,6 @@ export default function SelectAssociationScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: brand.pageBackground,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
-    gap: spacing.sm,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    ...typeScale.titleLarge,
-    fontWeight: '700',
-    color: light.onSurface,
-    flex: 1,
-    textAlign: 'center',
-  },
-  addButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   list: {
     paddingTop: spacing.sm,
@@ -116,23 +74,19 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     ...typeScale.bodyLarge,
-    color: light.onSurfaceVariant,
     textAlign: 'center',
   },
   errorText: {
     ...typeScale.bodyLarge,
-    color: light.error,
     textAlign: 'center',
   },
   retryButton: {
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
-    backgroundColor: light.primary,
     borderRadius: 8,
   },
   retryText: {
     ...typeScale.labelLarge,
-    color: light.onPrimary,
     fontWeight: '600',
   },
 });

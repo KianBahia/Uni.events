@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Association } from '../../../model/association/Association';
 import { associationRepository } from '../../../model/db/repositoryFactory';
-import { light, brand, typeScale, spacing } from '../../theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../../theme';
 
 interface Props {
   associationId: string;
+  /** Name passed from the list the user tapped, shown until the full record loads — avoids a title flash. */
+  initialName?: string;
 }
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -21,20 +23,25 @@ interface AdminAction {
   tint?: string;
 }
 
-export default function AssociationAdminScreen({ associationId }: Props) {
+export default function AssociationAdminScreen({ associationId, initialName }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors, pageBg, cardBg } = useDynamicColors();
   const [association, setAssociation] = useState<Association | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    associationRepository.getAssociation(associationId).then(setAssociation);
-  }, [associationId]);
+  // Refetch on every focus (not just once) so edits made in Edit Club — a renamed
+  // club, a new logo — show up here as soon as you navigate back, no full re-entry needed.
+  useFocusEffect(
+    useCallback(() => {
+      associationRepository.getAssociation(associationId).then(setAssociation);
+    }, [associationId])
+  );
 
   function onDelete() {
     Alert.alert(
-      'Delete Association',
-      `Delete "${association?.name ?? 'this association'}"? This cannot be undone.`,
+      'Delete Club',
+      `Delete "${association?.name ?? 'this club'}"? This cannot be undone.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -58,7 +65,7 @@ export default function AssociationAdminScreen({ associationId }: Props) {
   const actions: AdminAction[] = [
     {
       icon: 'pencil-outline',
-      label: 'Edit Association',
+      label: 'Edit Club',
       subtitle: 'Update name, description, logo, social links',
       onPress: () => router.push(`/admin/${associationId}/edit`),
     },
@@ -71,56 +78,46 @@ export default function AssociationAdminScreen({ associationId }: Props) {
     {
       icon: 'add-circle-outline',
       label: 'Add New Event',
-      subtitle: 'Create a new event for this association',
+      subtitle: 'Create a new event for this club',
       onPress: () => router.push(`/admin/${associationId}/events/add`),
     },
   ];
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.7 }]}
-          hitSlop={8}
-        >
-          <Ionicons name="chevron-back" size={22} color={light.onSurface} />
-        </Pressable>
-        <Text style={styles.title} numberOfLines={1}>
-          {association?.name ?? '…'}
-        </Text>
-        <View style={styles.backButton} />
-      </View>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
+      <Stack.Screen options={{ title: association?.name ?? initialName ?? 'Club' }} />
 
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.sectionLabel}>Actions</Text>
-        <View style={styles.card}>
+        <Text style={[styles.sectionLabel, { color: colors.onSurfaceVariant }]}>Actions</Text>
+        <View style={[styles.card, { backgroundColor: cardBg }]}>
           {actions.map((action, index) => (
             <View key={action.label}>
-              {index > 0 && <View style={styles.divider} />}
+              {index > 0 && <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />}
               <Pressable
                 onPress={action.onPress}
-                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                style={({ pressed }) => [
+                  styles.row,
+                  { backgroundColor: pressed ? colors.surfaceVariant : cardBg },
+                ]}
               >
-                <View style={[styles.iconWrap, { backgroundColor: (action.tint ?? light.primary) + '18' }]}>
-                  <Ionicons name={action.icon} size={20} color={action.tint ?? light.primary} />
+                <View style={[styles.iconWrap, { backgroundColor: (action.tint ?? colors.primary) + '18' }]}>
+                  <Ionicons name={action.icon} size={20} color={action.tint ?? colors.primary} />
                 </View>
                 <View style={styles.rowText}>
-                  <Text style={styles.rowLabel}>{action.label}</Text>
-                  <Text style={styles.rowSubtitle}>{action.subtitle}</Text>
+                  <Text style={[styles.rowLabel, { color: colors.onSurface }]}>{action.label}</Text>
+                  <Text style={[styles.rowSubtitle, { color: colors.onSurfaceVariant }]}>{action.subtitle}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={light.onSurfaceVariant} />
+                <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceVariant} />
               </Pressable>
             </View>
           ))}
         </View>
 
         {/* Danger zone */}
-        <Text style={styles.sectionLabel}>Danger Zone</Text>
+        <Text style={[styles.sectionLabel, { color: colors.onSurfaceVariant }]}>Danger Zone</Text>
         <Pressable
           onPress={onDelete}
           disabled={isDeleting}
@@ -131,7 +128,7 @@ export default function AssociationAdminScreen({ associationId }: Props) {
           ) : (
             <>
               <Ionicons name="trash-outline" size={20} color="#FFFFFF" />
-              <Text style={styles.deleteLabel}>Delete Association</Text>
+              <Text style={styles.deleteLabel}>Delete Club</Text>
             </>
           )}
         </Pressable>
@@ -143,28 +140,6 @@ export default function AssociationAdminScreen({ associationId }: Props) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: brand.pageBackground,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
-    gap: spacing.sm,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    ...typeScale.titleLarge,
-    fontWeight: '700',
-    color: light.onSurface,
-    flex: 1,
-    textAlign: 'center',
   },
   content: {
     paddingHorizontal: spacing.base,
@@ -173,14 +148,12 @@ const styles = StyleSheet.create({
   sectionLabel: {
     ...typeScale.labelLarge,
     fontWeight: '600',
-    color: light.onSurfaceVariant,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: spacing.sm,
     marginLeft: spacing.xs,
   },
   card: {
-    backgroundColor: brand.cardBackground,
     borderRadius: 14,
     marginBottom: spacing.xl,
     shadowColor: '#000',
@@ -196,9 +169,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
     gap: spacing.md,
-    backgroundColor: brand.cardBackground,
   },
-  rowPressed: { backgroundColor: light.surfaceVariant },
   iconWrap: {
     width: 36,
     height: 36,
@@ -210,17 +181,14 @@ const styles = StyleSheet.create({
   rowText: { flex: 1 },
   rowLabel: {
     ...typeScale.bodyLarge,
-    color: light.onSurface,
     fontWeight: '500',
   },
   rowSubtitle: {
     ...typeScale.bodySmall,
-    color: light.onSurfaceVariant,
     marginTop: 2,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: light.outlineVariant,
     marginLeft: spacing.base + 36 + spacing.md,
   },
   deleteButton: {

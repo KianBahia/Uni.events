@@ -6,6 +6,7 @@ export const supabase = {
     signInWithPassword: jest.fn().mockResolvedValue({ data: null, error: null }),
     signUp: jest.fn().mockResolvedValue({ data: null, error: null }),
     signOut: jest.fn().mockResolvedValue({ error: null }),
+    updateUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
   },
   from: jest.fn().mockReturnValue({
     select: jest.fn().mockReturnThis(),

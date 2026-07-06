@@ -1,81 +1,66 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
-import SettingsTab from '../../app/(tabs)/settings';
-import { userRepositoryLocal } from '../../src/model/user/userRepositoryLocal';
+import { render, fireEvent } from '@testing-library/react-native';
+import { mockPush } from '../../__mocks__/expo-router';
+import SettingsScreen from '../../app/settings/index';
+
+beforeEach(() => {
+  mockPush.mockClear();
+});
 
 describe('SettingsScreen', () => {
 
   // ── Static structure ──────────────────────────────────────────────
 
-  it('renders the OnCampus brand title', () => {
-    userRepositoryLocal.simulateLogin('user101');
-    const { getByText } = render(<SettingsTab />);
-    expect(getByText('OnCampus')).toBeTruthy();
+  it('renders the Appearance section with a Dark Mode toggle', () => {
+    const { getByText } = render(<SettingsScreen />);
+    expect(getByText('Appearance')).toBeTruthy();
+    expect(getByText('Dark Mode')).toBeTruthy();
   });
 
-  it('renders the Settings page title', () => {
-    userRepositoryLocal.simulateLogin('user101');
-    const { getByText } = render(<SettingsTab />);
-    expect(getByText('Settings')).toBeTruthy();
-  });
-
-  it('renders the Account section label', () => {
-    userRepositoryLocal.simulateLogin('user101');
-    const { getByText } = render(<SettingsTab />);
-    expect(getByText('Account')).toBeTruthy();
-  });
-
-  it('renders the Manage Profile row', () => {
-    userRepositoryLocal.simulateLogin('user101');
-    const { getByText } = render(<SettingsTab />);
-    expect(getByText('Manage Profile')).toBeTruthy();
-  });
-
-  it('renders the Friends row', () => {
-    userRepositoryLocal.simulateLogin('user101');
-    const { getByText } = render(<SettingsTab />);
-    expect(getByText('Friends')).toBeTruthy();
-  });
-
-  it('renders the Sign Out button', () => {
-    userRepositoryLocal.simulateLogin('user101');
-    const { getByText } = render(<SettingsTab />);
-    expect(getByText('Sign Out')).toBeTruthy();
-  });
-
-  it('renders the Features section', () => {
-    userRepositoryLocal.simulateLogin('user101');
-    const { getByText } = render(<SettingsTab />);
-    expect(getByText('Features')).toBeTruthy();
-  });
-
-  it('renders the disabled feature rows', () => {
-    userRepositoryLocal.simulateLogin('user101');
-    const { getByText } = render(<SettingsTab />);
-    expect(getByText('Create Study Group')).toBeTruthy();
+  it('renders the Preferences section', () => {
+    const { getByText } = render(<SettingsScreen />);
+    expect(getByText('Preferences')).toBeTruthy();
     expect(getByText('Notifications & Privacy')).toBeTruthy();
     expect(getByText('Calendar Connection')).toBeTruthy();
   });
 
-  // ── Admin console visibility ──────────────────────────────────────
-
-  it('hides Admin Console for a regular student', async () => {
-    userRepositoryLocal.simulateLogin('user101'); // student
-    const { queryByText } = render(<SettingsTab />);
-    await waitFor(() => {
-      expect(queryByText('Admin Console')).toBeNull();
-    });
+  it('renders the Sign Out button', () => {
+    const { getByText } = render(<SettingsScreen />);
+    expect(getByText('Sign Out')).toBeTruthy();
   });
 
-  it('shows Admin Console for an app_admin', async () => {
-    userRepositoryLocal.simulateLogin('user202'); // app_admin
-    const { findByText } = render(<SettingsTab />);
-    await findByText('Admin Console');
+  it('does not render profile/friends/admin content', () => {
+    const { queryByText } = render(<SettingsScreen />);
+    expect(queryByText('Friends')).toBeNull();
+    expect(queryByText('Admin Console')).toBeNull();
+    expect(queryByText('Edit Profile')).toBeNull();
   });
 
-  it('shows Admin Console for an association_admin', async () => {
-    userRepositoryLocal.simulateLogin('assocAdmin1'); // association_admin
-    const { findByText } = render(<SettingsTab />);
-    await findByText('Admin Console');
+  // ── Navigation ────────────────────────────────────────────────────
+
+  it('Notifications & Privacy row navigates to /settings/notifications', () => {
+    const { getByText } = render(<SettingsScreen />);
+    fireEvent.press(getByText('Notifications & Privacy'));
+    expect(mockPush).toHaveBeenCalledWith('/settings/notifications');
+  });
+
+  it('Calendar Connection row is disabled', () => {
+    const { getByText } = render(<SettingsScreen />);
+    fireEvent.press(getByText('Calendar Connection'));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  // ── Sign out confirmation ─────────────────────────────────────────
+
+  it('Sign Out shows a confirmation alert', () => {
+    const alertSpy = jest.spyOn(require('react-native').Alert, 'alert');
+    const { getByText } = render(<SettingsScreen />);
+    fireEvent.press(getByText('Sign Out'));
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Sign Out',
+      'Are you sure you want to sign out?',
+      expect.any(Array)
+    );
+    alertSpy.mockRestore();
   });
 });

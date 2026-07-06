@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { Association } from '../../model/association/Association'
 import { UserPermissions } from '../../model/user/UserPermissions'
 import { associationRepository, userRepository } from '../../model/db/repositoryFactory'
@@ -21,7 +21,9 @@ export function useSelectAssociationViewModel() {
   })
 
   const load = useCallback(async () => {
-    setState(prev => ({ ...prev, isLoading: true, error: null }))
+    // Only show the full-screen spinner on first load — refocus refetches stay silent,
+    // so edits made in Edit Club show up here as soon as you navigate back.
+    setState(prev => ({ ...prev, isLoading: prev.associations.length === 0, error: null }))
     try {
       const user = await userRepository.getCurrentUser()
       if (!user) {
@@ -39,10 +41,12 @@ export function useSelectAssociationViewModel() {
     }
   }, [])
 
-  useEffect(() => { load() }, [load])
+  useFocusEffect(useCallback(() => { load() }, [load]))
 
-  function onSelectAssociation(associationId: string) {
-    router.push(`/admin/${associationId}`)
+  function onSelectAssociation(associationId: string, name: string) {
+    // Passing the name lets the next screen show it immediately instead of a
+    // placeholder title while it fetches the full record.
+    router.push({ pathname: '/admin/[associationId]', params: { associationId, name } })
   }
 
   function onAddAssociation() {

@@ -10,6 +10,7 @@ export function useManageProfileViewModel() {
   const [userSnapshot, setUserSnapshot] = useState<User | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
+  const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -18,6 +19,7 @@ export function useManageProfileViewModel() {
         setUserSnapshot(user);
         setDisplayName(user.display_name);
         setPhotoUrl(user.photo_url ?? '');
+        setEmail(user.email);
         setState({ status: 'ready' });
       } else {
         setState({ status: 'error', message: 'Not logged in' });
@@ -50,6 +52,7 @@ export function useManageProfileViewModel() {
     setDisplayName,
     photoUrl,
     setPhotoUrl,
+    email,
     isFormValid,
     saving,
     submit,

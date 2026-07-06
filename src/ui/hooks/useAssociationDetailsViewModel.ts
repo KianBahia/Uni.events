@@ -24,7 +24,7 @@ export function useAssociationDetailsViewModel(associationId: string) {
         userRepository.getCurrentUser(),
       ])
       if (!association) {
-        setState({ status: 'error', message: 'Association not found' })
+        setState({ status: 'error', message: 'Club not found' })
         return
       }
       if (currentUser) {
@@ -41,7 +41,7 @@ export function useAssociationDetailsViewModel(associationId: string) {
         events: eventsResult.success ? eventsResult.data : [],
       })
     } catch {
-      setState({ status: 'error', message: 'Failed to load association' })
+      setState({ status: 'error', message: 'Failed to load club' })
     }
   }, [associationId])
 

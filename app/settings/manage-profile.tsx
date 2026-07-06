@@ -105,6 +105,25 @@ export default function ManageProfileScreen() {
         </Text>
       </View>
 
+      {/* ── Email (read-only) ── */}
+      <View style={[styles.fieldCard, { backgroundColor: cardBg }]}>
+        <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>Email</Text>
+        <Text style={[styles.readOnlyValue, { color: colors.onSurfaceVariant }]}>{vm.email}</Text>
+      </View>
+
+      {/* ── Password ── */}
+      <Pressable
+        onPress={() => router.push('/settings/change-password')}
+        style={({ pressed }) => [
+          styles.passwordRow,
+          { backgroundColor: cardBg },
+          pressed && { opacity: 0.85 },
+        ]}
+      >
+        <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>Password</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
+      </Pressable>
+
       {/* ── Save button ── */}
       <ActionButton
         label="Save Changes"
@@ -172,4 +191,19 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   helperText: { ...typeScale.bodySmall, lineHeight: 18 },
+
+  readOnlyValue: { ...typeScale.bodyLarge },
+
+  passwordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 14,
+    padding: spacing.base,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
 });

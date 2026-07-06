@@ -56,10 +56,10 @@ describe('AdminConsoleScreen', () => {
 
   // ── empty state ───────────────────────────────────────────────────
 
-  it('shows "No associations to manage" when association_admin manages none that exist', async () => {
+  it('shows "No clubs to manage" when association_admin manages none that exist', async () => {
     // assocAdmin1 manages 'assoc1' which doesn't exist in the seeded list
     userRepositoryLocal.simulateLogin('assocAdmin1');
     const { findByText } = render(<SelectAssociationRoute />);
-    await findByText('No associations to manage');
+    await findByText('No clubs to manage');
   });
 });

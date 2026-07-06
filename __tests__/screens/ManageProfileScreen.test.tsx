@@ -1,9 +1,11 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { mockPush } from '../../__mocks__/expo-router';
 import ManageProfileScreen from '../../app/settings/manage-profile';
 import { userRepositoryLocal } from '../../src/model/user/userRepositoryLocal';
 
 beforeEach(() => {
+  mockPush.mockClear();
   userRepositoryLocal.simulateLogin('user101');
 });
 
@@ -61,5 +63,18 @@ describe('ManageProfileScreen', () => {
     userRepositoryLocal.simulateLogin('nonexistent-user');
     const { findByText } = render(<ManageProfileScreen />);
     await findByText(/Not logged in|error/i);
+  });
+
+  // ── Email + Password ─────────────────────────────────────────────
+
+  it('shows the current user\'s email, read-only', async () => {
+    const { findByText } = render(<ManageProfileScreen />);
+    await findByText('alex@epfl.ch');
+  });
+
+  it('Password row navigates to the change-password screen', async () => {
+    const { findByText } = render(<ManageProfileScreen />);
+    fireEvent.press(await findByText('Password'));
+    expect(mockPush).toHaveBeenCalledWith('/settings/change-password');
   });
 });

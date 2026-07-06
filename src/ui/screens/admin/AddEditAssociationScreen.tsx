@@ -11,11 +11,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useAddEditAssociationViewModel } from '../../hooks/useAddEditAssociationViewModel';
 import ImageUploadField from '../../components/ImageUploadField';
 import { ActionButton } from '../../components/SubmitButton';
-import { light, brand, typeScale, spacing } from '../../theme';
+import { typeScale, spacing, useDynamicColors } from '../../theme';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -49,25 +49,27 @@ interface Props {
 }
 
 function SectionLabel({ title }: { title: string }) {
-  return <Text style={styles.sectionLabel}>{title}</Text>;
+  const { colors } = useDynamicColors();
+  return <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>{title}</Text>;
 }
 
 export default function AddEditAssociationScreen({ associationId }: Props) {
   const vm = useAddEditAssociationViewModel(associationId);
-  const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors, pageBg, cardBg } = useDynamicColors();
   const { form, update } = vm;
 
   if (vm.isLoadingAssociation) {
     return (
-      <View style={[styles.root, styles.center]}>
-        <ActivityIndicator size="large" color={light.primary} />
+      <View style={[styles.root, styles.center, { backgroundColor: pageBg }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
+      <Stack.Screen options={{ title: vm.isEditMode ? 'Edit Club' : 'New Club' }} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
@@ -78,59 +80,54 @@ export default function AddEditAssociationScreen({ associationId }: Props) {
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 80 }]}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
-              hitSlop={8}
-            >
-              <Ionicons name="chevron-back" size={22} color={light.onSurface} />
-            </Pressable>
-            <Text style={styles.pageTitle}>
-              {vm.isEditMode ? 'Edit Association' : 'New Association'}
-            </Text>
-          </View>
 
           {/* ── General Info ── */}
           <SectionLabel title="General Info" />
 
           <View style={styles.fieldLabelRow}>
-            <Text style={styles.fieldLabel}>Name *</Text>
-            {vm.nameError ? <Text style={styles.fieldError}>{vm.nameError}</Text> : null}
+            <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>Name *</Text>
+            {vm.nameError ? <Text style={[styles.fieldError, { color: colors.error }]}>{vm.nameError}</Text> : null}
           </View>
           <TextInput
-            style={[styles.input, vm.nameError && styles.inputError]}
+            style={[
+              styles.input,
+              { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant },
+              vm.nameError && { borderColor: colors.error },
+            ]}
             value={form.name}
             onChangeText={v => update('name', v)}
-            placeholder="Association name"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholder="Club name"
+            placeholderTextColor={colors.onSurfaceVariant}
             returnKeyType="next"
           />
 
-          <Text style={styles.fieldLabelSimple}>Short description</Text>
+          <Text style={[styles.fieldLabelSimple, { color: colors.onSurfaceVariant }]}>Short description</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant }]}
             value={form.description}
             onChangeText={v => update('description', v)}
             placeholder="One-line description shown in cards"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholderTextColor={colors.onSurfaceVariant}
             returnKeyType="next"
           />
 
-          <Text style={styles.fieldLabelSimple}>About (long description)</Text>
+          <Text style={[styles.fieldLabelSimple, { color: colors.onSurfaceVariant }]}>About (long description)</Text>
           <TextInput
-            style={[styles.input, styles.inputMultiline]}
+            style={[
+              styles.input,
+              styles.inputMultiline,
+              { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant },
+            ]}
             value={form.about}
             onChangeText={v => update('about', v)}
             placeholder="Full description shown on the details page…"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholderTextColor={colors.onSurfaceVariant}
             multiline
             numberOfLines={5}
             textAlignVertical="top"
           />
 
-          <Text style={styles.fieldLabelSimple}>Category</Text>
+          <Text style={[styles.fieldLabelSimple, { color: colors.onSurfaceVariant }]}>Category</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -140,9 +137,19 @@ export default function AddEditAssociationScreen({ associationId }: Props) {
               <Pressable
                 key={cat}
                 onPress={() => update('category', cat)}
-                style={[styles.chip, form.category === cat && styles.chipActive]}
+                style={[
+                  styles.chip,
+                  { borderColor: colors.outlineVariant, backgroundColor: cardBg },
+                  form.category === cat && { backgroundColor: colors.primary, borderColor: colors.primary },
+                ]}
               >
-                <Text style={[styles.chipText, form.category === cat && styles.chipTextActive]}>
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: colors.onSurfaceVariant },
+                    form.category === cat && styles.chipTextActive,
+                  ]}
+                >
                   {cat}
                 </Text>
               </Pressable>
@@ -175,15 +182,19 @@ export default function AddEditAssociationScreen({ associationId }: Props) {
 
           {SOCIAL_PLATFORMS.map(platform => (
             <View key={platform.key as string} style={styles.socialRow}>
-              <View style={styles.socialIcon}>
-                <Ionicons name={platform.icon} size={20} color={light.onSurfaceVariant} />
+              <View style={[styles.socialIcon, { backgroundColor: colors.surfaceVariant }]}>
+                <Ionicons name={platform.icon} size={20} color={colors.onSurfaceVariant} />
               </View>
               <TextInput
-                style={[styles.input, styles.socialInput]}
+                style={[
+                  styles.input,
+                  styles.socialInput,
+                  { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant },
+                ]}
                 value={form[platform.key]}
                 onChangeText={v => update(platform.key, v as never)}
                 placeholder={platform.placeholder}
-                placeholderTextColor={light.onSurfaceVariant}
+                placeholderTextColor={colors.onSurfaceVariant}
                 keyboardType="url"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -194,7 +205,7 @@ export default function AddEditAssociationScreen({ associationId }: Props) {
           {/* Submit */}
           <View style={styles.submitWrap}>
             <ActionButton
-              label={vm.isEditMode ? 'Save Changes' : 'Create Association'}
+              label={vm.isEditMode ? 'Save Changes' : 'Create Club'}
               onPress={vm.submit}
               loading={vm.isSaving}
               variant="primary"
@@ -207,36 +218,14 @@ export default function AddEditAssociationScreen({ associationId }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: brand.pageBackground },
+  root: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.base,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    gap: spacing.sm,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pageTitle: {
-    ...typeScale.titleLarge,
-    fontWeight: '700',
-    color: light.onSurface,
-    flex: 1,
-  },
   content: {
     paddingHorizontal: spacing.base,
   },
   sectionLabel: {
     ...typeScale.titleMedium,
     fontWeight: '700',
-    color: light.onSurface,
     marginTop: spacing.xl,
     marginBottom: spacing.sm,
   },
@@ -249,36 +238,27 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     ...typeScale.labelMedium,
-    color: light.onSurfaceVariant,
     fontWeight: '500',
   },
   fieldLabelSimple: {
     ...typeScale.labelMedium,
-    color: light.onSurfaceVariant,
     fontWeight: '500',
     marginBottom: 6,
     marginTop: spacing.sm,
   },
   fieldError: {
     ...typeScale.labelSmall,
-    color: light.error,
   },
   input: {
-    backgroundColor: brand.cardBackground,
     borderRadius: 10,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 2,
     ...typeScale.bodyMedium,
-    color: light.onSurface,
     borderWidth: 1,
-    borderColor: light.outlineVariant,
   },
   inputMultiline: {
     minHeight: 112,
     paddingTop: spacing.sm + 2,
-  },
-  inputError: {
-    borderColor: light.error,
   },
   chipRow: {
     gap: spacing.sm,
@@ -289,16 +269,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: light.outlineVariant,
-    backgroundColor: brand.cardBackground,
-  },
-  chipActive: {
-    backgroundColor: light.primary,
-    borderColor: light.primary,
   },
   chipText: {
     ...typeScale.labelMedium,
-    color: light.onSurfaceVariant,
     fontWeight: '500',
   },
   chipTextActive: {
@@ -316,7 +289,6 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: light.surfaceVariant,
     flexShrink: 0,
   },
   socialInput: { flex: 1 },

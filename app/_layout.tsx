@@ -108,15 +108,17 @@ export default function RootLayout() {
         <Stack.Screen name="association/[id]" options={onCampusTitleOptions} />
         <Stack.Screen name="calendar/grid" options={{ title: 'Calendar' }} />
         <Stack.Screen name="profile/[userId]" options={{ title: 'Profile' }} />
-        <Stack.Screen name="settings/manage-profile" options={{ title: 'Manage Profile' }} />
+        <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
+        <Stack.Screen name="settings/manage-profile" options={{ title: 'Edit Profile' }} />
         <Stack.Screen name="settings/manage-friends" options={{ title: 'Friends' }} />
         <Stack.Screen name="settings/notifications" options={{ title: 'Notifications & Privacy' }} />
-        <Stack.Screen name="admin/index" options={{ headerShown: false }} />
-        <Stack.Screen name="admin/[associationId]/index" options={{ headerShown: false }} />
-        <Stack.Screen name="admin/[associationId]/edit" options={{ headerShown: false }} />
-        <Stack.Screen name="admin/[associationId]/events/index" options={{ headerShown: false }} />
-        <Stack.Screen name="admin/[associationId]/events/add" options={{ headerShown: false }} />
-        <Stack.Screen name="admin/[associationId]/events/[eventId]/edit" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/change-password" options={{ title: 'Password' }} />
+        <Stack.Screen name="admin/index" options={{ title: 'Admin Console' }} />
+        <Stack.Screen name="admin/[associationId]/index" options={{ title: 'Club' }} />
+        <Stack.Screen name="admin/[associationId]/edit" options={{ title: 'Edit Club' }} />
+        <Stack.Screen name="admin/[associationId]/events/index" options={{ title: 'Manage Events' }} />
+        <Stack.Screen name="admin/[associationId]/events/add" options={{ title: 'Add New Event' }} />
+        <Stack.Screen name="admin/[associationId]/events/[eventId]/edit" options={{ title: 'Edit Event' }} />
       </Stack>
     </QueryClientProvider>
   );

@@ -1,10 +1,9 @@
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { Event } from '../../../model/event/Event';
 import { useManageEventsViewModel } from '../../hooks/useManageEventsViewModel';
-import { light, brand, typeScale, spacing } from '../../theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../../theme';
 
 interface Props {
   associationId: string;
@@ -17,17 +16,18 @@ interface EventRowProps {
 }
 
 function EventRow({ event, onEdit, onDelete }: EventRowProps) {
+  const { colors, cardBg } = useDynamicColors();
   const d = new Date(event.start_date);
   const dateStr = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const timeStr = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
   return (
-    <View style={styles.eventRow}>
+    <View style={[styles.eventRow, { backgroundColor: cardBg }]}>
       <View style={styles.eventInfo}>
-        <Text style={styles.eventTitle} numberOfLines={1}>{event.title}</Text>
-        <Text style={styles.eventMeta}>{dateStr} · {timeStr}</Text>
+        <Text style={[styles.eventTitle, { color: colors.onSurface }]} numberOfLines={1}>{event.title}</Text>
+        <Text style={[styles.eventMeta, { color: colors.onSurfaceVariant }]}>{dateStr} · {timeStr}</Text>
         {event.location_name ? (
-          <Text style={styles.eventLocation} numberOfLines={1}>
+          <Text style={[styles.eventLocation, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
             {event.location_name.split(',')[0]}
           </Text>
         ) : null}
@@ -35,14 +35,14 @@ function EventRow({ event, onEdit, onDelete }: EventRowProps) {
       <View style={styles.eventActions}>
         <Pressable
           onPress={onEdit}
-          style={({ pressed }) => [styles.actionButton, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [styles.actionButton, { backgroundColor: colors.surfaceVariant }, pressed && { opacity: 0.7 }]}
           hitSlop={6}
         >
-          <Ionicons name="pencil-outline" size={18} color={light.primary} />
+          <Ionicons name="pencil-outline" size={18} color={colors.primary} />
         </Pressable>
         <Pressable
           onPress={onDelete}
-          style={({ pressed }) => [styles.actionButton, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [styles.actionButton, { backgroundColor: colors.surfaceVariant }, pressed && { opacity: 0.7 }]}
           hitSlop={6}
         >
           <Ionicons name="trash-outline" size={18} color={brand.dangerRed} />
@@ -54,57 +54,48 @@ function EventRow({ event, onEdit, onDelete }: EventRowProps) {
 
 export default function ManageEventsScreen({ associationId }: Props) {
   const vm = useManageEventsViewModel(associationId);
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { colors, pageBg, cardBg } = useDynamicColors();
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
-          hitSlop={8}
-        >
-          <Ionicons name="chevron-back" size={22} color={light.onSurface} />
-        </Pressable>
-        <Text style={styles.title}>Manage Events</Text>
-        <Pressable
-          onPress={vm.onAddEvent}
-          style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
-          hitSlop={8}
-        >
-          <Ionicons name="add" size={26} color={light.primary} />
-        </Pressable>
-      </View>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
+      <Stack.Screen
+        options={{
+          title: 'Manage Events',
+          headerRight: () => (
+            <Pressable onPress={vm.onAddEvent} hitSlop={8}>
+              <Ionicons name="add" size={26} color={colors.primary} />
+            </Pressable>
+          ),
+        }}
+      />
 
       {/* Future-only toggle */}
-      <View style={styles.filterRow}>
-        <Text style={styles.filterLabel}>Future events only</Text>
+      <View style={[styles.filterRow, { backgroundColor: cardBg }]}>
+        <Text style={[styles.filterLabel, { color: colors.onSurface }]}>Future events only</Text>
         <Switch
           value={vm.futureOnly}
           onValueChange={vm.toggleFutureFilter}
-          trackColor={{ false: light.outlineVariant, true: light.primary + '88' }}
-          thumbColor={vm.futureOnly ? light.primary : light.outline}
+          trackColor={{ false: colors.outlineVariant, true: colors.primary + '88' }}
+          thumbColor={vm.futureOnly ? colors.primary : colors.outline}
         />
       </View>
 
       {vm.isLoading ? (
-        <ActivityIndicator style={styles.center} size="large" color={light.primary} />
+        <ActivityIndicator style={styles.center} size="large" color={colors.primary} />
       ) : vm.error ? (
         <View style={styles.center}>
-          <Text style={styles.errorText}>{vm.error}</Text>
-          <Pressable onPress={vm.refresh} style={styles.actionChip}>
+          <Text style={[styles.errorText, { color: colors.error }]}>{vm.error}</Text>
+          <Pressable onPress={vm.refresh} style={[styles.actionChip, { backgroundColor: colors.primary }]}>
             <Text style={styles.actionChipText}>Retry</Text>
           </Pressable>
         </View>
       ) : vm.events.length === 0 ? (
         <View style={styles.center}>
-          <Ionicons name="calendar-outline" size={48} color={light.outlineVariant} />
-          <Text style={styles.emptyText}>
+          <Ionicons name="calendar-outline" size={48} color={colors.outlineVariant} />
+          <Text style={[styles.emptyText, { color: colors.onSurfaceVariant }]}>
             {vm.futureOnly ? 'No upcoming events' : 'No events yet'}
           </Text>
-          <Pressable onPress={vm.onAddEvent} style={styles.actionChip}>
+          <Pressable onPress={vm.onAddEvent} style={[styles.actionChip, { backgroundColor: colors.primary }]}>
             <Ionicons name="add" size={16} color="#FFFFFF" />
             <Text style={styles.actionChipText}>Add Event</Text>
           </Pressable>
@@ -131,36 +122,15 @@ export default function ManageEventsScreen({ associationId }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: brand.pageBackground },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
-    gap: spacing.sm,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    ...typeScale.titleLarge,
-    fontWeight: '700',
-    color: light.onSurface,
-    flex: 1,
-    textAlign: 'center',
-  },
+  root: { flex: 1 },
   filterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.sm,
-    backgroundColor: brand.cardBackground,
     marginHorizontal: spacing.base,
+    marginTop: spacing.md,
     borderRadius: 12,
     marginBottom: spacing.sm,
     shadowColor: '#000',
@@ -171,7 +141,6 @@ const styles = StyleSheet.create({
   },
   filterLabel: {
     ...typeScale.bodyMedium,
-    color: light.onSurface,
     fontWeight: '500',
   },
   list: {
@@ -182,7 +151,6 @@ const styles = StyleSheet.create({
   eventRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: brand.cardBackground,
     borderRadius: 12,
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
@@ -196,16 +164,13 @@ const styles = StyleSheet.create({
   eventTitle: {
     ...typeScale.bodyLarge,
     fontWeight: '600',
-    color: light.onSurface,
   },
   eventMeta: {
     ...typeScale.bodySmall,
-    color: light.onSurfaceVariant,
     marginTop: 2,
   },
   eventLocation: {
     ...typeScale.bodySmall,
-    color: light.onSurfaceVariant,
     marginTop: 1,
   },
   eventActions: {
@@ -219,7 +184,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: light.surfaceVariant,
   },
   center: {
     flex: 1,
@@ -230,19 +194,16 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     ...typeScale.bodyLarge,
-    color: light.onSurfaceVariant,
     textAlign: 'center',
   },
   errorText: {
     ...typeScale.bodyLarge,
-    color: light.error,
     textAlign: 'center',
   },
   actionChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: light.primary,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
     borderRadius: 8,

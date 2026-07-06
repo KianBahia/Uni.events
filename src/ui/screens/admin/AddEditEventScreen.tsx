@@ -11,11 +11,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useAddEditEventViewModel } from '../../hooks/useAddEditEventViewModel';
 import ImageUploadField from '../../components/ImageUploadField';
 import { ActionButton } from '../../components/SubmitButton';
-import { light, brand, typeScale, spacing } from '../../theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../../theme';
 import { Location } from '../../../model/map/Location';
 
 const CATEGORIES = ['Academic', 'Sports', 'Social', 'Cultural', 'Tech', 'Music', 'Art', 'Career', 'Food', 'Other'];
@@ -31,34 +31,37 @@ interface Props {
 }
 
 function SectionLabel({ title }: { title: string }) {
-  return <Text style={styles.sectionLabel}>{title}</Text>;
+  const { colors } = useDynamicColors();
+  return <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>{title}</Text>;
 }
 
 function FieldLabel({ label, error }: { label: string; error?: string | null }) {
+  const { colors } = useDynamicColors();
   return (
     <View style={styles.fieldLabelRow}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+      <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>{label}</Text>
+      {error ? <Text style={[styles.fieldError, { color: colors.error }]}>{error}</Text> : null}
     </View>
   );
 }
 
 export default function AddEditEventScreen({ associationId, eventId }: Props) {
   const vm = useAddEditEventViewModel(associationId, eventId);
-  const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors, pageBg, cardBg } = useDynamicColors();
   const { form, update } = vm;
 
   if (vm.isLoadingEvent) {
     return (
-      <View style={[styles.root, styles.center]}>
-        <ActivityIndicator size="large" color={light.primary} />
+      <View style={[styles.root, styles.center, { backgroundColor: pageBg }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <View style={[styles.root, { backgroundColor: pageBg }]}>
+      <Stack.Screen options={{ title: vm.isEditMode ? 'Edit Event' : 'Add New Event' }} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
@@ -69,40 +72,36 @@ export default function AddEditEventScreen({ associationId, eventId }: Props) {
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 80 }]}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
-              hitSlop={8}
-            >
-              <Ionicons name="chevron-back" size={22} color={light.onSurface} />
-            </Pressable>
-            <Text style={styles.pageTitle}>
-              {vm.isEditMode ? 'Edit Event' : 'Add New Event'}
-            </Text>
-          </View>
 
           {/* ── General Info ── */}
           <SectionLabel title="General Info" />
 
           <FieldLabel label="Title *" error={vm.titleError} />
           <TextInput
-            style={[styles.input, vm.titleError && styles.inputError]}
+            style={[
+              styles.input,
+              { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant },
+              vm.titleError && { borderColor: colors.error },
+            ]}
             value={form.title}
             onChangeText={v => update('title', v)}
             placeholder="Event title"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholderTextColor={colors.onSurfaceVariant}
             returnKeyType="next"
           />
 
           <FieldLabel label="Description *" error={vm.descError} />
           <TextInput
-            style={[styles.input, styles.inputMultiline, vm.descError && styles.inputError]}
+            style={[
+              styles.input,
+              styles.inputMultiline,
+              { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant },
+              vm.descError && { borderColor: colors.error },
+            ]}
             value={form.description}
             onChangeText={v => update('description', v)}
             placeholder="Describe the event…"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholderTextColor={colors.onSurfaceVariant}
             multiline
             numberOfLines={4}
             textAlignVertical="top"
@@ -118,9 +117,19 @@ export default function AddEditEventScreen({ associationId, eventId }: Props) {
               <Pressable
                 key={cat}
                 onPress={() => update('category', cat)}
-                style={[styles.chip, form.category === cat && styles.chipActive]}
+                style={[
+                  styles.chip,
+                  { borderColor: colors.outlineVariant, backgroundColor: cardBg },
+                  form.category === cat && { backgroundColor: colors.primary, borderColor: colors.primary },
+                ]}
               >
-                <Text style={[styles.chipText, form.category === cat && styles.chipTextActive]}>
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: colors.onSurfaceVariant },
+                    form.category === cat && styles.chipTextActive,
+                  ]}
+                >
                   {cat}
                 </Text>
               </Pressable>
@@ -129,11 +138,11 @@ export default function AddEditEventScreen({ associationId, eventId }: Props) {
 
           <FieldLabel label="Tags (comma-separated)" />
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant }]}
             value={form.tagsRaw}
             onChangeText={v => update('tagsRaw', v)}
             placeholder="e.g. networking, free food, open to all"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholderTextColor={colors.onSurfaceVariant}
           />
 
           {/* ── Date and Time ── */}
@@ -141,41 +150,45 @@ export default function AddEditEventScreen({ associationId, eventId }: Props) {
 
           <FieldLabel label="Start date *  (YYYY-MM-DD)" error={vm.dateError} />
           <TextInput
-            style={[styles.input, vm.dateError && styles.inputError]}
+            style={[
+              styles.input,
+              { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant },
+              vm.dateError && { borderColor: colors.error },
+            ]}
             value={form.startDateRaw}
             onChangeText={v => update('startDateRaw', v)}
             placeholder="2025-06-15"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholderTextColor={colors.onSurfaceVariant}
             keyboardType="numbers-and-punctuation"
           />
 
           <FieldLabel label="Start time *  (HH:MM)" />
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant }]}
             value={form.startTimeRaw}
             onChangeText={v => update('startTimeRaw', v)}
             placeholder="18:00"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholderTextColor={colors.onSurfaceVariant}
             keyboardType="numbers-and-punctuation"
           />
 
           <FieldLabel label="End date  (YYYY-MM-DD, optional)" />
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant }]}
             value={form.endDateRaw}
             onChangeText={v => update('endDateRaw', v)}
             placeholder="2025-06-15"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholderTextColor={colors.onSurfaceVariant}
             keyboardType="numbers-and-punctuation"
           />
 
           <FieldLabel label="End time  (HH:MM, optional)" />
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant }]}
             value={form.endTimeRaw}
             onChangeText={v => update('endTimeRaw', v)}
             placeholder="21:00"
-            placeholderTextColor={light.onSurfaceVariant}
+            placeholderTextColor={colors.onSurfaceVariant}
             keyboardType="numbers-and-punctuation"
           />
 
@@ -185,38 +198,46 @@ export default function AddEditEventScreen({ associationId, eventId }: Props) {
           <FieldLabel label="Search address" />
           <View style={styles.locationInputRow}>
             <TextInput
-              style={[styles.input, styles.locationInput]}
+              style={[
+                styles.input,
+                styles.locationInput,
+                { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant },
+              ]}
               value={form.locationQuery}
               onChangeText={vm.onLocationQueryChange}
               placeholder="Building, street or place name…"
-              placeholderTextColor={light.onSurfaceVariant}
+              placeholderTextColor={colors.onSurfaceVariant}
               returnKeyType="search"
             />
             {vm.isLocationSearching && (
               <ActivityIndicator
                 style={styles.locationSpinner}
                 size="small"
-                color={light.primary}
+                color={colors.primary}
               />
             )}
             {form.locationName && (
               <Pressable onPress={vm.clearLocation} hitSlop={8} style={styles.locationClear}>
-                <Ionicons name="close-circle" size={20} color={light.onSurfaceVariant} />
+                <Ionicons name="close-circle" size={20} color={colors.onSurfaceVariant} />
               </Pressable>
             )}
           </View>
 
           {/* Location suggestions */}
           {vm.locationSuggestions.length > 0 && (
-            <View style={styles.suggestionsBox}>
+            <View style={[styles.suggestionsBox, { backgroundColor: cardBg, borderColor: colors.outlineVariant }]}>
               {vm.locationSuggestions.map((loc: Location, i: number) => (
                 <Pressable
                   key={i}
                   onPress={() => vm.onSelectLocation(loc)}
-                  style={({ pressed }) => [styles.suggestionRow, pressed && { backgroundColor: light.surfaceVariant }]}
+                  style={({ pressed }) => [
+                    styles.suggestionRow,
+                    { borderBottomColor: colors.outlineVariant },
+                    pressed && { backgroundColor: colors.surfaceVariant },
+                  ]}
                 >
-                  <Ionicons name="location-outline" size={16} color={light.onSurfaceVariant} />
-                  <Text style={styles.suggestionText} numberOfLines={2}>{loc.name}</Text>
+                  <Ionicons name="location-outline" size={16} color={colors.onSurfaceVariant} />
+                  <Text style={[styles.suggestionText, { color: colors.onSurface }]} numberOfLines={2}>{loc.name}</Text>
                 </Pressable>
               ))}
             </View>
@@ -233,14 +254,20 @@ export default function AddEditEventScreen({ associationId, eventId }: Props) {
           {/* ── Price ── */}
           <SectionLabel title="Price" />
 
-          <View style={styles.segmentRow}>
+          <View style={[styles.segmentRow, { borderColor: colors.outlineVariant, backgroundColor: cardBg }]}>
             {PRICE_TYPES.map(pt => (
               <Pressable
                 key={pt.value}
                 onPress={() => update('priceType', pt.value)}
-                style={[styles.segment, form.priceType === pt.value && styles.segmentActive]}
+                style={[styles.segment, form.priceType === pt.value && { backgroundColor: colors.primary }]}
               >
-                <Text style={[styles.segmentText, form.priceType === pt.value && styles.segmentTextActive]}>
+                <Text
+                  style={[
+                    styles.segmentText,
+                    { color: colors.onSurfaceVariant },
+                    form.priceType === pt.value && styles.segmentTextActive,
+                  ]}
+                >
                   {pt.label}
                 </Text>
               </Pressable>
@@ -250,20 +277,28 @@ export default function AddEditEventScreen({ associationId, eventId }: Props) {
           {form.priceType !== 'free' && (
             <View style={styles.priceRow}>
               <TextInput
-                style={[styles.input, styles.currencyInput]}
+                style={[
+                  styles.input,
+                  styles.currencyInput,
+                  { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant },
+                ]}
                 value={form.priceCurrency}
                 onChangeText={v => update('priceCurrency', v)}
                 placeholder="CHF"
-                placeholderTextColor={light.onSurfaceVariant}
+                placeholderTextColor={colors.onSurfaceVariant}
                 autoCapitalize="characters"
                 maxLength={4}
               />
               <TextInput
-                style={[styles.input, styles.amountInput]}
+                style={[
+                  styles.input,
+                  styles.amountInput,
+                  { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant },
+                ]}
                 value={form.priceAmount}
                 onChangeText={v => update('priceAmount', v)}
                 placeholder="0.00"
-                placeholderTextColor={light.onSurfaceVariant}
+                placeholderTextColor={colors.onSurfaceVariant}
                 keyboardType="decimal-pad"
               />
             </View>
@@ -295,36 +330,14 @@ export default function AddEditEventScreen({ associationId, eventId }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: brand.pageBackground },
+  root: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.base,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    gap: spacing.sm,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pageTitle: {
-    ...typeScale.titleLarge,
-    fontWeight: '700',
-    color: light.onSurface,
-    flex: 1,
-  },
   content: {
     paddingHorizontal: spacing.base,
   },
   sectionLabel: {
     ...typeScale.titleMedium,
     fontWeight: '700',
-    color: light.onSurface,
     marginTop: spacing.xl,
     marginBottom: spacing.sm,
   },
@@ -337,29 +350,21 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     ...typeScale.labelMedium,
-    color: light.onSurfaceVariant,
     fontWeight: '500',
   },
   fieldError: {
     ...typeScale.labelSmall,
-    color: light.error,
   },
   input: {
-    backgroundColor: brand.cardBackground,
     borderRadius: 10,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 2,
     ...typeScale.bodyMedium,
-    color: light.onSurface,
     borderWidth: 1,
-    borderColor: light.outlineVariant,
   },
   inputMultiline: {
     minHeight: 96,
     paddingTop: spacing.sm + 2,
-  },
-  inputError: {
-    borderColor: light.error,
   },
   chipRow: {
     gap: spacing.sm,
@@ -370,16 +375,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: light.outlineVariant,
-    backgroundColor: brand.cardBackground,
-  },
-  chipActive: {
-    backgroundColor: light.primary,
-    borderColor: light.primary,
   },
   chipText: {
     ...typeScale.labelMedium,
-    color: light.onSurfaceVariant,
     fontWeight: '500',
   },
   chipTextActive: {
@@ -395,10 +393,8 @@ const styles = StyleSheet.create({
   locationClear: { marginLeft: -spacing.xl },
   suggestionsBox: {
     marginTop: spacing.xs,
-    backgroundColor: brand.cardBackground,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: light.outlineVariant,
     overflow: 'hidden',
   },
   suggestionRow: {
@@ -408,11 +404,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: light.outlineVariant,
   },
   suggestionText: {
     ...typeScale.bodySmall,
-    color: light.onSurface,
     flex: 1,
   },
   locationConfirmed: {
@@ -432,8 +426,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: light.outlineVariant,
-    backgroundColor: brand.cardBackground,
   },
   segment: {
     flex: 1,
@@ -441,12 +433,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentActive: {
-    backgroundColor: light.primary,
-  },
   segmentText: {
     ...typeScale.labelMedium,
-    color: light.onSurfaceVariant,
     fontWeight: '600',
   },
   segmentTextActive: {
