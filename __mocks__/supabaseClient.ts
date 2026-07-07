@@ -25,4 +25,7 @@ export const supabase = {
       getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: '' } }),
     }),
   },
+  functions: {
+    invoke: jest.fn().mockResolvedValue({ data: { success: true }, error: null }),
+  },
 };

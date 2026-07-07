@@ -1,10 +1,13 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { mockPush } from '../../__mocks__/expo-router';
+import { supabase } from '../../src/model/db/supabaseClient';
 import SettingsScreen from '../../app/settings/index';
 
 beforeEach(() => {
   mockPush.mockClear();
+  (supabase.functions.invoke as jest.Mock).mockClear();
+  (supabase.auth.signOut as jest.Mock).mockClear();
 });
 
 describe('SettingsScreen', () => {
@@ -61,6 +64,39 @@ describe('SettingsScreen', () => {
       'Are you sure you want to sign out?',
       expect.any(Array)
     );
+    alertSpy.mockRestore();
+  });
+
+  // ── Delete account ────────────────────────────────────────────────
+
+  it('renders the Delete Account button', () => {
+    const { getByText } = render(<SettingsScreen />);
+    expect(getByText('Delete Account')).toBeTruthy();
+  });
+
+  it('Delete Account shows a confirmation alert', () => {
+    const alertSpy = jest.spyOn(require('react-native').Alert, 'alert');
+    const { getByText } = render(<SettingsScreen />);
+    fireEvent.press(getByText('Delete Account'));
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Delete Account',
+      expect.stringContaining('permanently deletes your account'),
+      expect.any(Array)
+    );
+    alertSpy.mockRestore();
+  });
+
+  it('confirming deletion calls the delete-account function and signs out', async () => {
+    const alertSpy = jest.spyOn(require('react-native').Alert, 'alert');
+    const { getByText } = render(<SettingsScreen />);
+    fireEvent.press(getByText('Delete Account'));
+
+    const buttons = alertSpy.mock.calls[0][2] as Array<{ text: string; onPress?: () => Promise<void> | void }>;
+    const deleteButton = buttons.find((b) => b.text === 'Delete');
+    await deleteButton?.onPress?.();
+
+    expect(supabase.functions.invoke).toHaveBeenCalledWith('delete-account');
+    expect(supabase.auth.signOut).toHaveBeenCalled();
     alertSpy.mockRestore();
   });
 });

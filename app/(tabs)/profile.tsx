@@ -29,7 +29,7 @@ export default function ProfileTab() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { user, isAdmin, friends, friendCount, clubCount, eventsAttendedCount } = useProfileViewModel();
+  const { user, isLoading, isAdmin, friends, friendCount, clubCount, eventsAttendedCount } = useProfileViewModel();
   const { colors, pageBg } = useDynamicColors();
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -71,6 +71,12 @@ export default function ProfileTab() {
       <Animated.View style={[styles.bannerContainer, { width: BANNER, height: bannerHeight, transform: [{ translateY }] }]}>
         {user?.photo_url ? (
           <ExpoImage source={{ uri: user.photo_url }} style={styles.bannerImage} contentFit="cover" />
+        ) : isLoading ? (
+          // Data hasn't arrived yet (should be rare — the root layout prefetches this
+          // as soon as the session is confirmed) — a neutral placeholder instead of the
+          // colored initials fallback, which would otherwise misleadingly read as "this
+          // user has no photo" while we're still finding out.
+          <View style={[styles.bannerFallback, { backgroundColor: colors.surfaceVariant }]} />
         ) : (
           <View style={[styles.bannerFallback, { backgroundColor: brand.lifeRed }]}>
             <Text style={styles.bannerInitials}>{initials}</Text>

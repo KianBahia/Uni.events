@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "EPFLLife",
-    "slug": "epfllife",
+    "name": "OnCampus",
+    "slug": "oncampus",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "epfllife",
+    "scheme": "oncampus",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ch.epfllife.app"
+      "bundleIdentifier": "ch.oncampus.app"
     },
     "android": {
-      "package": "ch.epfllife.app",
+      "package": "ch.oncampus.app",
       "config": {
         "googleMaps": {
           "apiKey": "REPLACE_WITH_GOOGLE_MAPS_API_KEY"

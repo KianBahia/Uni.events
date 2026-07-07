@@ -6,6 +6,7 @@ import * as Notifications from 'expo-notifications';
 import { supabase } from '../src/model/db/supabaseClient';
 import { brand, useDynamicColors } from '../src/ui/theme';
 import { useThemeStore } from '../src/model/store/themeStore';
+import { prefetchProfile } from '../src/ui/hooks/useProfileViewModel';
 import {
   getExpoPushToken,
   OnCampusNotificationData,
@@ -33,13 +34,24 @@ export default function RootLayout() {
 
   const { pageBg, colors } = useDynamicColors();
 
+  // Kick off the Profile tab's data fetch as early as possible — right when we know
+  // there's a signed-in user, well before the user could ever navigate to that tab —
+  // so its module-level cache is already warm by the time they tap it and it never
+  // has to show its loading fallback on the first visit of the app session.
   useEffect(() => {
-    if (USE_LOCAL_DATA) return;
+    if (USE_LOCAL_DATA) {
+      prefetchProfile();
+      return;
+    }
 
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      if (data.session) prefetchProfile();
+    });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
+      if (s && event === 'SIGNED_IN') prefetchProfile();
     });
 
     return () => subscription.unsubscribe();

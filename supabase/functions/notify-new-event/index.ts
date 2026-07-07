@@ -51,19 +51,26 @@ interface ExpoPushMessage {
 }
 
 Deno.serve(async (req: Request) => {
+  console.log('notify-new-event: request received', req.method)
   try {
-    const payload: WebhookPayload = await req.json()
+    const body = await req.text()
+    console.log('notify-new-event: raw body', body.slice(0, 200))
+
+    const payload: WebhookPayload = JSON.parse(body)
+    console.log('notify-new-event: payload type', payload.type, 'table', payload.table)
 
     if (payload.type !== 'INSERT' || payload.table !== 'events') {
       return new Response('Not an event insert', { status: 200 })
     }
 
     const { id: eventId, association_id: associationId, title: eventTitle } = payload.record
+    console.log('notify-new-event: event', eventId, 'assoc', associationId)
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     )
+    console.log('notify-new-event: supabase client created')
 
     // 1. Find the association name
     const { data: association } = await supabase

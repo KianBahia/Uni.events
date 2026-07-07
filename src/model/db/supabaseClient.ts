@@ -1,6 +1,7 @@
 // Mirrors Db.kt / FirestoreUtils.kt — initialises the Supabase client from env vars.
 // EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY must be set in .env.
 import { createClient } from '@supabase/supabase-js';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -12,4 +13,14 @@ if (__DEV__ && (!supabaseUrl || !supabaseAnonKey)) {
   );
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    // React Native has no localStorage — without an explicit adapter the session
+    // is never persisted, forcing a fresh sign-in on every app restart.
+    storage: AsyncStorage,
+    persistSession: true,
+    autoRefreshToken: true,
+    // Only relevant for web OAuth redirects; RN has no URL to parse a session from.
+    detectSessionInUrl: false,
+  },
+});

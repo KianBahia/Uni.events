@@ -1,13 +1,17 @@
 // Mirrors ProfileScreenTest.kt — tests the Profile tab's view model logic
 // Uses local repos (EXPO_PUBLIC_USE_LOCAL_DATA defaults to true in test env)
 import { renderHook, waitFor } from '@testing-library/react-native';
-import { useProfileViewModel } from '../../src/ui/hooks/useProfileViewModel';
+import { useProfileViewModel, clearCachedProfile } from '../../src/ui/hooks/useProfileViewModel';
 import { userRepositoryLocal } from '../../src/model/user/userRepositoryLocal';
 import { eventRepositoryLocal } from '../../src/model/event/eventRepositoryLocal';
 
 describe('useProfileViewModel', () => {
 
   beforeEach(() => {
+    // The hook caches the last successful load across mounts (to avoid a UI flash
+    // on refocus) — clear it so each test starts from a real loading state instead
+    // of a previous test's cached result.
+    clearCachedProfile();
     userRepositoryLocal.simulateLogin('user101');
   });
 

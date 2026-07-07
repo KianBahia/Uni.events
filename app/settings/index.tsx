@@ -1,6 +1,7 @@
 // Settings screen — pure app preferences, reached via the gear icon on the Profile tab.
 // Profile/friends/admin content lives on the Profile tab instead.
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,12 +9,14 @@ import { typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
 import { useThemeStore } from '../../src/model/store/themeStore';
 import { supabase } from '../../src/model/db/supabaseClient';
 import { SettingsRow, SectionCard, Divider, styles as rowStyles } from '../../src/ui/components/SettingsRow';
+import { clearCachedProfile } from '../../src/ui/hooks/useProfileViewModel';
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { isDark, colors, pageBg, cardBg } = useDynamicColors();
   const { setPreference } = useThemeStore();
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const handleSignOut = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -22,10 +25,38 @@ export default function SettingsScreen() {
         text: 'Sign Out',
         style: 'destructive',
         onPress: async () => {
+          clearCachedProfile();
           await supabase.auth.signOut();
         },
       },
     ]);
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account',
+      'This permanently deletes your account and all your data — friends, enrollments, and club subscriptions. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setIsDeletingAccount(true);
+            const { error } = await supabase.functions.invoke('delete-account');
+            if (error) {
+              setIsDeletingAccount(false);
+              Alert.alert('Error', 'Could not delete your account. Please try again.');
+              return;
+            }
+            // The auth user is gone server-side; sign out locally to clear the
+            // session and let the app's auth listener redirect to sign-in.
+            clearCachedProfile();
+            await supabase.auth.signOut();
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -80,6 +111,22 @@ export default function SettingsScreen() {
         <Ionicons name="log-out-outline" size={22} color="#FFFFFF" />
         <Text style={styles.signOutLabel}>Sign Out</Text>
       </Pressable>
+
+      {/* Delete account */}
+      <Pressable
+        onPress={handleDeleteAccount}
+        disabled={isDeletingAccount}
+        style={({ pressed }) => [styles.deleteAccountButton, (pressed || isDeletingAccount) && { opacity: 0.7 }]}
+      >
+        {isDeletingAccount ? (
+          <ActivityIndicator color={colors.error} />
+        ) : (
+          <Text style={[styles.deleteAccountLabel, { color: colors.error }]}>Delete Account</Text>
+        )}
+      </Pressable>
+      <Text style={[styles.deleteAccountCaption, { color: colors.onSurfaceVariant }]}>
+        Permanently deletes your account and all your data.
+      </Text>
     </ScrollView>
   );
 }
@@ -106,5 +153,21 @@ const styles = StyleSheet.create({
     ...typeScale.titleSmall,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+
+  deleteAccountButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.base,
+    marginTop: spacing.xl,
+  },
+  deleteAccountLabel: {
+    ...typeScale.titleSmall,
+    fontWeight: '600',
+  },
+  deleteAccountCaption: {
+    ...typeScale.bodySmall,
+    textAlign: 'center',
+    marginTop: -spacing.sm,
   },
 });

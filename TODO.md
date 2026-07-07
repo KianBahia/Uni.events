@@ -4,16 +4,27 @@ Items that have been identified and need to be built. Add detail here as new req
 
 ---
 
+## ✅ Recently Completed
+
+- **Friends System Overhaul** — friend requests (send/accept/decline/remove), Friends screen (grid + search + incoming requests banner), 4-state friend button on public profiles, friends-only attendee visibility on event pages.
+- **Profile tab redesign** — BeReal-style stretchy square photo banner (grows on pull-down, no gap), Friends/Clubs/Events-Attended stat row, Add Friends + Edit-pencil row, horizontal friends carousel, separate Settings screen reached via the gear icon.
+- **In-app password change** — Edit Profile → Password, with re-authentication before updating.
+- **Admin section rework** — Admin Console, club detail, Edit Club, Manage Events, and Add/Edit Event now use the app's shared native header (consistent back arrow/title with the rest of the app instead of a hand-rolled one), refresh-on-focus bugs fixed (edits now show up immediately instead of requiring a full re-entry), and full dark mode support.
+- **"Association" → "Club" rename** across all user-facing text (screen titles, buttons, alerts, empty states). Internal identifiers (the `Association` model, `associationRepository`, route segments) intentionally left as-is.
+- **Account deletion** — Settings now has a Delete Account button, backed by a new `delete-account` Supabase edge function. Deleting the auth user cascades through all app data (friends, enrollments, subscriptions, admin roles) via the existing `on delete cascade` foreign keys — no extra cleanup code needed.
+- **Renamed app from EPFLLife to OnCampus everywhere** — `app.json` (name/slug/scheme/bundleIdentifier/package: `ch.oncampus.app`), all 6 locale files, and the Nominatim API User-Agent string. Confirmed via repo-wide search: nothing named EPFLLife remains.
+
+---
+
 ## 🔴 High Priority
 
 ### Forgot Password — Deep Link Fix
 **Problem:** Supabase sends a reset-password email with a URL that currently redirects to `localhost`, which does nothing on a real device. The app needs a custom URL scheme so the link opens the app directly.
 
+**Status:** the URL scheme itself is now in place — `app.json`'s `scheme` is `"oncampus"` (set during the EPFLLife→OnCampus rename), so step 1 below is already done. Steps 2–4 still need doing.
+
 **Implementation steps:**
-1. Add a URL scheme to `app.json`:
-   ```json
-   "scheme": "oncampus"
-   ```
+1. ~~Add a URL scheme to `app.json`~~ — done, already `"oncampus"`.
 2. In Supabase Dashboard → Authentication → URL Configuration → **Redirect URLs**, add:
    ```
    oncampus://reset-password
@@ -26,59 +37,7 @@ Items that have been identified and need to be built. Add detail here as new req
    - Redirects to `/(tabs)` on success
 4. In `app/_layout.tsx`, handle incoming deep links on launch using `Linking.getInitialURL()` and `Linking.addEventListener` so that if the app is already open, it navigates to `/reset-password` with the token.
 
-**Files to touch:** `app.json`, `app/_layout.tsx`, `app/reset-password.tsx` (new), Supabase Dashboard.
-
----
-
-### Friends System Overhaul
-**Problem:** Current system is a one-way follow with no privacy. Anyone can follow anyone and see their events. No friend requests.
-
-**Step 0 — run first in Supabase SQL editor before any code:**
-```sql
-create table friend_requests (
-  id uuid primary key default gen_random_uuid(),
-  requester_id uuid not null references users(id) on delete cascade,
-  addressee_id uuid not null references users(id) on delete cascade,
-  status text not null default 'pending'
-    check (status in ('pending', 'accepted', 'declined')),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (requester_id, addressee_id),
-  check (requester_id <> addressee_id)
-);
-alter table friend_requests enable row level security;
-create policy "friend_requests_read" on friend_requests
-  for select to authenticated using (requester_id = auth.uid() or addressee_id = auth.uid());
-create policy "friend_requests_insert" on friend_requests
-  for insert to authenticated with check (requester_id = auth.uid());
-create policy "friend_requests_update" on friend_requests
-  for update to authenticated using (addressee_id = auth.uid());
-create policy "friend_requests_delete" on friend_requests
-  for delete to authenticated using (requester_id = auth.uid() or addressee_id = auth.uid());
-```
-
-**Files to change (in order):**
-1. `supabase/migrations/005_friend_requests.sql` — save the SQL above as a migration file
-2. `src/model/user/userRepository.ts` — add FriendshipStatus type + 10 new method signatures
-3. `src/model/user/userRepositorySupabase.ts` — implement: sendFriendRequest, acceptFriendRequest, declineFriendRequest, removeFriend, getFriendshipStatus, getFriends, getPendingIncomingRequests, searchUsers, getMutualFriendsCount, getUpcomingEnrolledEvents
-4. `src/model/user/userRepositoryLocal.ts` — stub all 10 new methods
-5. `src/ui/hooks/useManageFriendsViewModel.ts` — complete rewrite (friends grid + search results + incoming requests banner)
-6. `src/ui/hooks/usePublicProfileViewModel.ts` — replace isFollowing with FriendshipStatus
-7. `app/settings/manage-friends.tsx` — complete rewrite (2-col grid + horizontal search rows + incoming requests)
-8. `app/profile/[userId].tsx` — 4 button states + upcoming events section (friends-only)
-9. `app/event-details/[id]/attendees.tsx` — friends-only names, count visible to all
-10. `app/(tabs)/settings.tsx` — rename nav label to "Friends"
-
-**UX decisions confirmed:**
-- Screen name: "Friends"
-- Current friends: 2-column square grid
-- Search results: horizontal Instagram-style rows
-- Friend count: "X Friends" section header
-- Remove friend: explicit "Friends ▾" pill button → confirmation sheet "Remove [Name] as friend? · Remove · Cancel"
-- Decline: silent (sender sees button revert to "Add Friend", no notification)
-- Pending sent: "Requested" button (greyed, untappable)
-- Profile page: avatar + name + mutual friends count + 4-state button + upcoming events (friends-only, locked placeholder for non-friends)
-- Attendees: count to all, names to friends only
+**Files to touch:** `app/_layout.tsx`, `app/reset-password.tsx` (new), Supabase Dashboard.
 
 ---
 
@@ -98,10 +57,12 @@ create policy "friend_requests_delete" on friend_requests
 ### Push Notifications — Friends Enrolling
 **Problem:** Not implemented at all. There is no edge function or webhook for this.
 
+**Note:** now that the Friends system replaced the old one-way follow model, this should key off **friends**, not followers — use `userRepository.getFriends(userId)` (accepted friend requests), not the old `user_follows` table concept, which no longer has any code path.
+
 **Steps:**
 1. Create `supabase/functions/notify-friend-enrolled/index.ts`
-2. Create a Supabase database webhook: table `enrolments`, event `INSERT`, target the new function
-3. Function logic: given the new enrolment (user_id, event_id), find all users who follow that user, filter to those with `friendsEnrolling: true` preference, send push to their tokens.
+2. Create a Supabase database webhook: table `event_attendees`, event `INSERT`, target the new function
+3. Function logic: given the new enrolment (user_id, event_id), find that user's friends (accepted `friend_requests` in either direction), filter to those with `friendsEnrolling: true` preference, send push to their tokens.
 
 ---
 
@@ -122,13 +83,32 @@ create policy "friend_requests_delete" on friend_requests
 ### Calendar Connection
 Currently a disabled stub in Settings. Needs `expo-calendar` integration to let users export enrolled events to their device calendar.
 
-### Admin Screens Dark Mode
-Admin console screens (`src/ui/screens/admin/`) still use hardcoded `light.*` colors. Low priority since only association admins see them.
-
 ### Event Attendee Count / Visibility Toggle for Admins
 Allow association admins to mark an event's attendee list as hidden. Even when hidden, attendees can still see which of their own friends are going.
 
-### App Store Submission
-- Ensure website (onCampusWebsite) is deployed to a public URL for the App Store listing
-- Privacy policy and Terms of Service URLs must be live
-- App icon, screenshots, and metadata needed
+---
+
+## 📱 App Store Submission Checklist
+
+Ordered roughly by how likely each is to actually block review — see conversation history for the full reasoning.
+
+**Will get the app rejected without these:**
+- [ ] **Permission usage strings.** `app.json`'s `plugins` array only lists `expo-router` and `expo-notifications` — no `expo-image-picker` (used for profile/event photos) or location/maps plugin entry with custom permission text. Without `NSPhotoLibraryUsageDescription`/`NSCameraUsageDescription`/location strings actually present in the built Info.plist, the app can crash on that permission prompt in production.
+- [ ] **Real Google Maps API key.** `app.json`'s `android.config.googleMaps.apiKey` is still the literal placeholder `"REPLACE_WITH_GOOGLE_MAPS_API_KEY"` — maps won't work on Android until replaced.
+- [x] ~~Account deletion~~ — done, see Recently Completed above.
+
+**Should resolve before submitting:**
+- [ ] Create `eas.json` for EAS Build/Submit — doesn't exist yet.
+- [x] ~~App naming consistency (EPFLLife → OnCampus)~~ — done, see Recently Completed above.
+- [ ] Custom Email Sender (see Medium Priority above) — a review build coming from Supabase's default address looks unpolished.
+- [ ] Finish the two Push Notifications backlog items above, or explicitly decide to ship without them for v1.
+
+**Store listing basics (not code):**
+- [ ] Privacy Policy + Terms of Service URLs live and reachable.
+- [ ] Website (onCampusWebsite) deployed to a public URL for the App Store listing.
+- [ ] App icon, screenshots (all required device sizes), description, keywords, support URL.
+- [ ] Age rating questionnaire.
+- [ ] Export compliance answer in App Store Connect (should be "no"/exempt — standard HTTPS/TLS only, no custom encryption).
+
+**Lower priority / a reviewer might flag:**
+- [ ] Consider a "block user" option alongside the existing decline/remove-friend actions — the Friends system lets students search for and add each other by name, and Apple's user-generated-content guidelines sometimes expect a block/report mechanism even without in-app chat.
