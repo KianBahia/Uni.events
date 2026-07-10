@@ -74,7 +74,7 @@ export default function CalendarTab() {
 
       {/* ── Fixed: brand header ── */}
       <View style={[styles.header, { paddingTop: topPadding }]}>
-        <Text style={styles.brandTitle}>OnCampus</Text>
+        <Text style={styles.brandTitle}>Uni.Events</Text>
       </View>
 
       {/* ── Fixed: month calendar card ── */}

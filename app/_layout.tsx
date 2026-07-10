@@ -9,7 +9,7 @@ import { useThemeStore } from '../src/model/store/themeStore';
 import { prefetchProfile } from '../src/ui/hooks/useProfileViewModel';
 import {
   getExpoPushToken,
-  OnCampusNotificationData,
+  UniEventsNotificationData,
 } from '../src/model/notifications/notificationService';
 import '../src/i18n';
 import '../global.css';
@@ -70,7 +70,7 @@ export default function RootLayout() {
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(
       (response) => {
-        const data = response.notification.request.content.data as OnCampusNotificationData;
+        const data = response.notification.request.content.data as UniEventsNotificationData;
         if (data?.eventId) {
           router.push(`/event-details/${data.eventId}`);
         } else if (data?.associationId) {
@@ -97,8 +97,8 @@ export default function RootLayout() {
     }
   }, [session, segments]);
 
-  const onCampusTitleOptions = {
-    title: 'OnCampus',
+  const uniEventsTitleOptions = {
+    title: 'Uni.Events',
     headerTitleStyle: { color: brand.lifeRed, fontWeight: '700' as const },
   };
 
@@ -114,10 +114,10 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-        <Stack.Screen name="event-details/[id]/index" options={onCampusTitleOptions} />
+        <Stack.Screen name="event-details/[id]/index" options={uniEventsTitleOptions} />
         <Stack.Screen name="event-details/[id]/attendees" options={{ title: 'Event Attendees' }} />
         <Stack.Screen name="event-details/[id]/map" options={{ title: 'Map', headerTransparent: true }} />
-        <Stack.Screen name="association/[id]" options={onCampusTitleOptions} />
+        <Stack.Screen name="association/[id]" options={uniEventsTitleOptions} />
         <Stack.Screen name="calendar/grid" options={{ title: 'Calendar' }} />
         <Stack.Screen name="profile/[userId]" options={{ title: 'Profile' }} />
         <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />

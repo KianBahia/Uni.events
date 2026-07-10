@@ -11,9 +11,9 @@ describe('AssociationsScreen', () => {
 
   // ── Static structure ──────────────────────────────────────────────
 
-  it('renders the OnCampus brand title', () => {
+  it('renders the Uni.Events brand title', () => {
     const { getByText } = render(<AssociationsTab />);
-    expect(getByText('OnCampus')).toBeTruthy();
+    expect(getByText('Uni.Events')).toBeTruthy();
   });
 
   it('renders the search bar', () => {

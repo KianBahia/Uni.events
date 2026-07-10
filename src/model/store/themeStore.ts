@@ -9,7 +9,7 @@ interface ThemeState {
   loadPreference: () => Promise<void>
 }
 
-const KEY = '@oncampus_theme'
+const KEY = '@uni-events_theme'
 
 export const useThemeStore = create<ThemeState>((set) => ({
   preference: 'system',

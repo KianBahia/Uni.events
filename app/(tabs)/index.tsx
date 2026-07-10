@@ -62,7 +62,7 @@ export default function HomeTab() {
     <View style={[styles.root, { backgroundColor: pageBg }]}>
       {/* Fixed header — never scrolls */}
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm, backgroundColor: pageBg }]}>
-        <Text style={styles.brandTitle}>OnCampus</Text>
+        <Text style={styles.brandTitle}>Uni.Events</Text>
         <View style={styles.headerRow}>
           <SearchBar value={query} onChangeText={setQuery} onClear={() => setQuery('')} placeholder="Search…" />
         </View>

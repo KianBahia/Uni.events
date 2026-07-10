@@ -11,9 +11,9 @@ describe('CalendarScreen', () => {
 
   // ── Static structure ──────────────────────────────────────────────
 
-  it('renders the OnCampus brand title', () => {
+  it('renders the Uni.Events brand title', () => {
     const { getByText } = render(<CalendarTab />);
-    expect(getByText('OnCampus')).toBeTruthy();
+    expect(getByText('Uni.Events')).toBeTruthy();
   });
 
   it('renders the current month name', () => {

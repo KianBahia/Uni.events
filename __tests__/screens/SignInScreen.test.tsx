@@ -10,7 +10,7 @@ describe('SignInScreen', () => {
 
   it('renders the brand name', () => {
     const { getByText } = render(<SignInScreen />);
-    expect(getByText('OnCampus')).toBeTruthy();
+    expect(getByText('Uni.Events')).toBeTruthy();
   });
 
   it('renders the tagline', () => {

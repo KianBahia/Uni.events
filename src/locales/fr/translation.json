@@ -1,9 +1,9 @@
 {
-  "app_name": "OnCampus",
+  "app_name": "Uni.Events",
 
   "signin": {
     "welcome": "Welcome",
-    "oncampus_logo_alt": "OnCampus Logo",
+    "uni_events_logo_alt": "Uni.Events Logo",
     "google_logo_alt": "Google Logo",
     "success": "Sign in was successful",
     "failure": "Sign in failed",
@@ -161,7 +161,7 @@
     "show_more": "Show more…",
     "show_less": "Show less",
     "share": "Share",
-    "share_invite": "You have been invited to {{event}} by {{sender}}! Download the OnCampus app to check it out."
+    "share_invite": "You have been invited to {{event}} by {{sender}}! Download the Uni.Events app to check it out."
   },
 
   "friends": {

@@ -11,9 +11,9 @@ describe('HomeScreen', () => {
 
   // ── Static structure ──────────────────────────────────────────────
 
-  it('renders the OnCampus brand title', async () => {
+  it('renders the Uni.Events brand title', async () => {
     const { getByText } = render(<HomeTab />);
-    expect(getByText('OnCampus')).toBeTruthy();
+    expect(getByText('Uni.Events')).toBeTruthy();
   });
 
   it('renders the search bar', async () => {

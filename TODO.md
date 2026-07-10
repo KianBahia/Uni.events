@@ -1,4 +1,4 @@
-# OnCampus — Implementation Backlog
+# Uni.Events — Implementation Backlog
 
 Items that have been identified and need to be built. Add detail here as new requirements come up.
 
@@ -13,6 +13,7 @@ Items that have been identified and need to be built. Add detail here as new req
 - **"Association" → "Club" rename** across all user-facing text (screen titles, buttons, alerts, empty states). Internal identifiers (the `Association` model, `associationRepository`, route segments) intentionally left as-is.
 - **Account deletion** — Settings now has a Delete Account button, backed by a new `delete-account` Supabase edge function. Deleting the auth user cascades through all app data (friends, enrollments, subscriptions, admin roles) via the existing `on delete cascade` foreign keys — no extra cleanup code needed.
 - **Renamed app from EPFLLife to OnCampus everywhere** — `app.json` (name/slug/scheme/bundleIdentifier/package: `ch.oncampus.app`), all 6 locale files, and the Nominatim API User-Agent string. Confirmed via repo-wide search: nothing named EPFLLife remains.
+- **Rebranded from OnCampus to Uni.Events** — the `uni.events` domain was purchased. `app.json` (`name: "Uni.Events"`, `slug: "uni-events"`, `scheme: "uni-events"`, `ios.bundleIdentifier`/`android.package: "events.uni"`), all 6 locale files, every visible brand title (Home/Clubs/Calendar header + sign-in screen), the shared event/club header title, Android notification channel IDs (kept in sync with the `notify-new-event` edge function), AsyncStorage keys (theme preference, notification prefs — existing users' local preferences reset once), and the Nominatim User-Agent. Confirmed via repo-wide search: nothing named OnCampus remains in the codebase. **Not yet renamed** (external, out of code scope): the GitHub repo (`KianBahia/onCampus`) and the Supabase project's display name — both cosmetic and safe to leave, but flagged in case you want them to match.
 
 ---
 
@@ -21,13 +22,13 @@ Items that have been identified and need to be built. Add detail here as new req
 ### Forgot Password — Deep Link Fix
 **Problem:** Supabase sends a reset-password email with a URL that currently redirects to `localhost`, which does nothing on a real device. The app needs a custom URL scheme so the link opens the app directly.
 
-**Status:** the URL scheme itself is now in place — `app.json`'s `scheme` is `"oncampus"` (set during the EPFLLife→OnCampus rename), so step 1 below is already done. Steps 2–4 still need doing.
+**Status:** the URL scheme itself is now in place — `app.json`'s `scheme` is `"uni-events"` (updated during the OnCampus→Uni.Events rebrand), so step 1 below is already done. Steps 2–4 still need doing.
 
 **Implementation steps:**
-1. ~~Add a URL scheme to `app.json`~~ — done, already `"oncampus"`.
+1. ~~Add a URL scheme to `app.json`~~ — done, already `"uni-events"`.
 2. In Supabase Dashboard → Authentication → URL Configuration → **Redirect URLs**, add:
    ```
-   oncampus://reset-password
+   uni-events://reset-password
    ```
    Also update the Site URL if needed.
 3. Create `app/reset-password.tsx` — a screen that:
@@ -67,10 +68,10 @@ Items that have been identified and need to be built. Add detail here as new req
 ---
 
 ### Custom Email Sender
-**Problem:** Auth emails (confirmation, password reset) come from `noreply@mail.app.supabase.io`. Should come from an OnCampus address.
+**Problem:** Auth emails (confirmation, password reset) come from `noreply@mail.app.supabase.io`. Should come from a `@uni.events` address.
 
 **Steps:**
-1. Buy a domain (e.g. `oncampus.app`)
+1. ~~Buy a domain~~ — done, `uni.events` is purchased.
 2. Sign up at resend.com (free tier: 3,000 emails/month)
 3. Verify the domain in Resend and get SMTP credentials
 4. In Supabase Dashboard → Authentication → SMTP Settings, enter the Resend SMTP details
@@ -93,19 +94,19 @@ Allow association admins to mark an event's attendee list as hidden. Even when h
 Ordered roughly by how likely each is to actually block review — see conversation history for the full reasoning.
 
 **Will get the app rejected without these:**
-- [ ] **Permission usage strings.** `app.json`'s `plugins` array only lists `expo-router` and `expo-notifications` — no `expo-image-picker` (used for profile/event photos) or location/maps plugin entry with custom permission text. Without `NSPhotoLibraryUsageDescription`/`NSCameraUsageDescription`/location strings actually present in the built Info.plist, the app can crash on that permission prompt in production.
+- [x] ~~Permission usage strings.~~ — done. `app.json` now has an `expo-image-picker` plugin entry with a custom `NSPhotoLibraryUsageDescription` (camera/microphone permissions explicitly blocked since the app never uses them, only the photo library), plus `NSLocationWhenInUseUsageDescription` for the map's "show my location" feature and matching Android `ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION` permissions.
 - [ ] **Real Google Maps API key.** `app.json`'s `android.config.googleMaps.apiKey` is still the literal placeholder `"REPLACE_WITH_GOOGLE_MAPS_API_KEY"` — maps won't work on Android until replaced.
 - [x] ~~Account deletion~~ — done, see Recently Completed above.
 
 **Should resolve before submitting:**
 - [ ] Create `eas.json` for EAS Build/Submit — doesn't exist yet.
-- [x] ~~App naming consistency (EPFLLife → OnCampus)~~ — done, see Recently Completed above.
-- [ ] Custom Email Sender (see Medium Priority above) — a review build coming from Supabase's default address looks unpolished.
+- [x] ~~App naming consistency (EPFLLife → OnCampus → Uni.Events)~~ — done, see Recently Completed above.
+- [ ] Custom Email Sender (see Medium Priority above) — a review build coming from Supabase's default address looks unpolished. Domain is bought, just needs the Resend setup.
 - [ ] Finish the two Push Notifications backlog items above, or explicitly decide to ship without them for v1.
 
 **Store listing basics (not code):**
-- [ ] Privacy Policy + Terms of Service URLs live and reachable.
-- [ ] Website (onCampusWebsite) deployed to a public URL for the App Store listing.
+- [ ] Privacy Policy + Terms of Service URLs live and reachable at `uni.events`.
+- [ ] Marketing website deployed to `uni.events` for the App Store listing.
 - [ ] App icon, screenshots (all required device sizes), description, keywords, support URL.
 - [ ] Age rating questionnaire.
 - [ ] Export compliance answer in App Store Connect (should be "no"/exempt — standard HTTPS/TLS only, no custom encryption).

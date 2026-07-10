@@ -1,18 +1,21 @@
 {
   "expo": {
-    "name": "OnCampus",
-    "slug": "oncampus",
+    "name": "Uni.Events",
+    "slug": "uni-events",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "oncampus",
+    "scheme": "uni-events",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ch.oncampus.app"
+      "bundleIdentifier": "events.uni",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Uni.Events uses your location to show your position on the event map and help you find your way there."
+      }
     },
     "android": {
-      "package": "ch.oncampus.app",
+      "package": "events.uni",
       "config": {
         "googleMaps": {
           "apiKey": "REPLACE_WITH_GOOGLE_MAPS_API_KEY"
@@ -24,6 +27,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -38,6 +42,14 @@
           "icon": "./assets/icon.png",
           "color": "#E92F31",
           "androidMode": "default"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Uni.Events needs access to your photos so you can set a profile picture or a photo for a club's event.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ]
     ],

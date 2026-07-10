@@ -55,7 +55,7 @@ export default function AssociationsTab() {
     <View style={[styles.root, { backgroundColor: pageBg }]}>
       {/* Fixed header — never scrolls */}
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm, backgroundColor: pageBg }]}>
-        <Text style={styles.brandTitle}>OnCampus</Text>
+        <Text style={styles.brandTitle}>Uni.Events</Text>
         <SearchBar value={query} onChangeText={setQuery} onClear={() => setQuery('')} />
         <SubscriptionFilter
           selected={filter}

@@ -22,8 +22,8 @@ export interface NotificationPreferences {
 
 export type NotificationType = keyof NotificationPreferences
 
-/** Data payload attached to every OnCampus push notification */
-export interface OnCampusNotificationData {
+/** Data payload attached to every Uni.Events push notification */
+export interface UniEventsNotificationData {
   type: NotificationType
   eventId?: string
   associationId?: string
@@ -31,7 +31,7 @@ export interface OnCampusNotificationData {
 
 // ── Defaults ──────────────────────────────────────────────────────
 
-const PREFS_KEY = '@oncampus/notification_prefs'
+const PREFS_KEY = '@uni-events/notification_prefs'
 
 export const defaultNotificationPrefs: NotificationPreferences = {
   newEventsFromSubscriptions: true,
@@ -43,19 +43,19 @@ export const defaultNotificationPrefs: NotificationPreferences = {
 export async function requestNotificationPermission(): Promise<boolean> {
   // Android 13+ requires a notification channel before requesting permission
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('oncampus-default', {
-      name: 'OnCampus',
-      description: 'General OnCampus notifications',
+    await Notifications.setNotificationChannelAsync('uni-events-default', {
+      name: 'Uni.Events',
+      description: 'General Uni.Events notifications',
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#E92F31',
     })
-    await Notifications.setNotificationChannelAsync('oncampus-events', {
+    await Notifications.setNotificationChannelAsync('uni-events-new-events', {
       name: 'New Events',
       description: 'Notifications for new events from clubs you follow',
       importance: Notifications.AndroidImportance.HIGH,
     })
-    await Notifications.setNotificationChannelAsync('oncampus-social', {
+    await Notifications.setNotificationChannelAsync('uni-events-social', {
       name: 'Social',
       description: 'Notifications about your friends\' activity',
       importance: Notifications.AndroidImportance.DEFAULT,

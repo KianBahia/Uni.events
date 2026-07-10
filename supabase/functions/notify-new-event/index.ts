@@ -128,7 +128,7 @@ Deno.serve(async (req: Request) => {
       title: `New ${assocName} event`,
       body: `"${eventTitle}" — would you like to enrol?`,
       data: { type: 'newEventsFromSubscriptions', eventId, associationId },
-      channelId: 'oncampus-events',
+      channelId: 'uni-events-new-events',
     }))
 
     // 6. Send to Expo push service

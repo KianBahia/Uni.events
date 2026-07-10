@@ -40,7 +40,7 @@ export default function SignInScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Brand */}
-        <Text style={styles.brand}>OnCampus</Text>
+        <Text style={styles.brand}>Uni.Events</Text>
         <Text style={[styles.tagline, { color: colors.onSurfaceVariant }]}>Your campus, connected.</Text>
 
         {/* Card */}
