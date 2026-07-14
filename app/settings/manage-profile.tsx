@@ -11,6 +11,7 @@ import {
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useManageProfileViewModel } from '../../src/ui/hooks/useManageProfileViewModel';
@@ -20,6 +21,7 @@ import { typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
 export default function ManageProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { colors, pageBg, cardBg } = useDynamicColors();
   const vm = useManageProfileViewModel();
 
@@ -105,24 +107,26 @@ export default function ManageProfileScreen() {
         </Text>
       </View>
 
-      {/* ── Email (read-only) ── */}
+      {/* ── Email (read-only, managed by Microsoft/university account) ── */}
       <View style={[styles.fieldCard, { backgroundColor: cardBg }]}>
         <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>Email</Text>
         <Text style={[styles.readOnlyValue, { color: colors.onSurfaceVariant }]}>{vm.email}</Text>
+        <Text style={[styles.helperText, { color: colors.onSurfaceVariant }]}>
+          {t('profile.email_read_only')}
+        </Text>
       </View>
 
-      {/* ── Password ── */}
-      <Pressable
-        onPress={() => router.push('/settings/change-password')}
-        style={({ pressed }) => [
-          styles.passwordRow,
-          { backgroundColor: cardBg },
-          pressed && { opacity: 0.85 },
-        ]}
-      >
-        <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>Password</Text>
-        <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceVariant} />
-      </Pressable>
+      {/* ── University (read-only, derived from email domain) ── */}
+      {vm.universityName ? (
+        <View style={[styles.fieldCard, { backgroundColor: cardBg }]}>
+          <Text style={[styles.fieldLabel, { color: colors.onSurfaceVariant }]}>
+            {t('profile.university')}
+          </Text>
+          <Text style={[styles.readOnlyValue, { color: colors.onSurfaceVariant }]}>
+            {vm.universityName}
+          </Text>
+        </View>
+      ) : null}
 
       {/* ── Save button ── */}
       <ActionButton
@@ -193,17 +197,4 @@ const styles = StyleSheet.create({
   helperText: { ...typeScale.bodySmall, lineHeight: 18 },
 
   readOnlyValue: { ...typeScale.bodyLarge },
-
-  passwordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 14,
-    padding: spacing.base,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
-  },
 });

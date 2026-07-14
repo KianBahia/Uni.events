@@ -36,19 +36,24 @@ export const userRepositorySupabase: UserRepository = {
     const uid = await getAuthUid()
     if (!uid) return null
 
-    // Try to fetch existing user row
-    const { data, error } = await supabase.from('users').select('*').eq('id', uid).single()
+    // Try to fetch existing user row (with the joined university for display)
+    const { data, error } = await supabase
+      .from('users')
+      .select('*, universities(id, name, email_domain)')
+      .eq('id', uid)
+      .single()
     if (!error && data) return data as User
 
-    // Row missing — Edge Function may not have run yet. Create it from auth metadata.
+    // Row missing — first Microsoft sign-in for this account. Create it from the
+    // auth identity: map the email domain to a supported university and insert.
     const { data: authData } = await supabase.auth.getUser()
     const authUser = authData?.user
     if (!authUser?.email) return null
 
-    const domain = authUser.email.split('@')[1] ?? ''
+    const domain = authUser.email.split('@')[1]?.toLowerCase() ?? ''
     const { data: uni } = await supabase
       .from('universities')
-      .select('id')
+      .select('id, name, email_domain')
       .eq('email_domain', domain)
       .single()
     if (!uni) return null // Domain not in supported universities
@@ -58,6 +63,7 @@ export const userRepositorySupabase: UserRepository = {
       university_id: uni.id,
       email: authUser.email,
       display_name: (authUser.user_metadata?.display_name as string | undefined) ??
+        (authUser.user_metadata?.name as string | undefined) ??
         authUser.email.split('@')[0],
       photo_url: null,
       role: 'student',
@@ -67,10 +73,14 @@ export const userRepositorySupabase: UserRepository = {
     const { error: insertErr } = await supabase.from('users').insert(newUser)
     if (insertErr) {
       // Race condition — another call already inserted the row; try fetching again
-      const { data: retry } = await supabase.from('users').select('*').eq('id', uid).single()
+      const { data: retry } = await supabase
+        .from('users')
+        .select('*, universities(id, name, email_domain)')
+        .eq('id', uid)
+        .single()
       return retry as User | null
     }
-    return newUser
+    return { ...newUser, universities: uni as User['universities'] }
   },
 
   async getAllUsers(): Promise<User[]> {

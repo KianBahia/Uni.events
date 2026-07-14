@@ -1,93 +1,46 @@
+// Drives the sign-in screen. Auth is Microsoft Entra ID OAuth only — Microsoft
+// owns account creation, passwords, and resets, so there are no email/password,
+// sign-up, or forgot-password paths here anymore.
 import { useState } from 'react'
-import { supabase } from '../../model/db/supabaseClient'
-
-export type SignInMode = 'sign-in' | 'sign-up'
-
-function friendlyError(message: string): string {
-  if (message.includes('Invalid login credentials')) return 'Incorrect email or password.'
-  if (message.includes('Email not confirmed')) return 'Check your inbox and confirm your email first, then sign in.'
-  if (message.includes('User already registered')) return 'An account with this email already exists. Sign in instead.'
-  if (message.includes('Password should be at least')) return 'Password must be at least 6 characters.'
-  if (message.includes('Unable to validate') || message.includes('domain')) return 'This email domain is not supported. Use your university email.'
-  if (message.includes('rate limit') || message.includes('too many')) return 'Too many attempts. Wait a moment and try again.'
-  return message
-}
+import i18n from 'i18next'
+import { signInWithMicrosoft, signOut } from '../../model/authentication/auth'
+import { userRepository } from '../../model/db/repositoryFactory'
 
 export function useSignInViewModel() {
-  const [mode, setMode] = useState<SignInMode>('sign-in')
-  const [email, setEmail] = useState('')
-  const [displayName, setDisplayName] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [info, setInfo] = useState<string | null>(null)
 
-  function toggleMode() {
-    setMode(m => (m === 'sign-in' ? 'sign-up' : 'sign-in'))
+  async function handleMicrosoftSignIn() {
+    setIsLoading(true)
     setError(null)
-    setInfo(null)
-  }
 
-  async function submit() {
-    setError(null)
-    setInfo(null)
+    const result = await signInWithMicrosoft()
 
-    const trimmedEmail = email.trim().toLowerCase()
-    if (!trimmedEmail) { setError('Please enter your email.'); return }
-    if (!password) { setError('Please enter your password.'); return }
-
-    if (mode === 'sign-up') {
-      if (!displayName.trim()) { setError('Please enter your name.'); return }
-      if (password.length < 6) { setError('Password must be at least 6 characters.'); return }
-      if (password !== confirmPassword) { setError('Passwords do not match.'); return }
+    if (result.type === 'cancelled') {
+      setIsLoading(false)
+      return
+    }
+    if (result.type === 'failure') {
+      setError(i18n.t('signin.error'))
+      setIsLoading(false)
+      return
     }
 
-    setLoading(true)
-    try {
-      if (mode === 'sign-in') {
-        const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password })
-        if (error) setError(friendlyError(error.message))
-        // On success, _layout.tsx auth listener redirects to /(tabs) automatically
-      } else {
-        const { error } = await supabase.auth.signUp({
-          email: trimmedEmail,
-          password,
-          options: { data: { display_name: displayName.trim() } },
-        })
-        if (error) {
-          setError(friendlyError(error.message))
-        } else {
-          setInfo('Account created! If email confirmation is enabled, check your inbox before signing in.')
-          setMode('sign-in')
-          setPassword('')
-          setConfirmPassword('')
-        }
-      }
-    } finally {
-      setLoading(false)
+    // Signed in with Microsoft — now confirm the email domain maps to a supported
+    // university. getCurrentUser() creates the profile row on first login and returns
+    // null when the domain isn't in the universities table, which is our "unsupported"
+    // signal. Reject that account instead of stranding it in a half-set-up state.
+    const user = await userRepository.getCurrentUser()
+    if (!user) {
+      await signOut()
+      setError(i18n.t('signin.university_not_supported'))
+      setIsLoading(false)
+      return
     }
+
+    // Success: the auth-state listener in app/_layout.tsx redirects to the tabs.
+    // Keep isLoading true so the button stays disabled through the navigation.
   }
 
-  async function forgotPassword() {
-    setError(null)
-    setInfo(null)
-    const trimmedEmail = email.trim().toLowerCase()
-    if (!trimmedEmail) { setError('Enter your email first, then tap Forgot Password.'); return }
-    setLoading(true)
-    const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail)
-    setLoading(false)
-    if (error) setError(friendlyError(error.message))
-    else setInfo('Password reset email sent. Check your inbox.')
-  }
-
-  return {
-    mode, toggleMode,
-    email, setEmail,
-    displayName, setDisplayName,
-    password, setPassword,
-    confirmPassword, setConfirmPassword,
-    loading, error, info,
-    submit, forgotPassword,
-  }
+  return { isLoading, error, handleMicrosoftSignIn }
 }

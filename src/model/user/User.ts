@@ -3,6 +3,12 @@
 // junction tables and fetched via UserRepository / AssociationRepository methods.
 export type UserRole = 'student' | 'association_admin' | 'app_admin'
 
+export interface University {
+  id: string
+  name: string
+  email_domain: string
+}
+
 export interface User {
   id: string
   university_id: string
@@ -11,6 +17,9 @@ export interface User {
   photo_url: string | null
   role: UserRole
   created_at: string
+  // Populated when the user is fetched with the universities table joined in
+  // (getCurrentUser). Optional because most queries select the flat users row only.
+  universities?: University
 }
 
 /** Sorts a list of users: followed users first, then alphabetical within each group. */

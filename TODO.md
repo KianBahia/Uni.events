@@ -13,32 +13,24 @@ Items that have been identified and need to be built. Add detail here as new req
 - **"Association" → "Club" rename** across all user-facing text (screen titles, buttons, alerts, empty states). Internal identifiers (the `Association` model, `associationRepository`, route segments) intentionally left as-is.
 - **Account deletion** — Settings now has a Delete Account button, backed by a new `delete-account` Supabase edge function. Deleting the auth user cascades through all app data (friends, enrollments, subscriptions, admin roles) via the existing `on delete cascade` foreign keys — no extra cleanup code needed.
 - **Renamed app from EPFLLife to OnCampus everywhere** — `app.json` (name/slug/scheme/bundleIdentifier/package: `ch.oncampus.app`), all 6 locale files, and the Nominatim API User-Agent string. Confirmed via repo-wide search: nothing named EPFLLife remains.
-- **Rebranded from OnCampus to Uni.Events** — the `uni.events` domain was purchased. `app.json` (`name: "Uni.Events"`, `slug: "uni-events"`, `scheme: "uni-events"`, `ios.bundleIdentifier`/`android.package: "events.uni"`), all 6 locale files, every visible brand title (Home/Clubs/Calendar header + sign-in screen), the shared event/club header title, Android notification channel IDs (kept in sync with the `notify-new-event` edge function), AsyncStorage keys (theme preference, notification prefs — existing users' local preferences reset once), and the Nominatim User-Agent. Confirmed via repo-wide search: nothing named OnCampus remains in the codebase. **Not yet renamed** (external, out of code scope): the GitHub repo (`KianBahia/onCampus`) and the Supabase project's display name — both cosmetic and safe to leave, but flagged in case you want them to match.
+- **Rebranded from OnCampus to Uni.Events** — the `uni.events` domain was purchased. `app.json` (`name: "Uni.Events"`, `slug: "uni-events"`, `scheme: "unievents"`, `ios.bundleIdentifier`/`android.package: "events.uni"`), all 6 locale files, every visible brand title (Home/Clubs/Calendar header + sign-in screen), the shared event/club header title, Android notification channel IDs (kept in sync with the `notify-new-event` edge function), AsyncStorage keys (theme preference, notification prefs — existing users' local preferences reset once), and the Nominatim User-Agent. Confirmed via repo-wide search: nothing named OnCampus remains in the codebase. **Not yet renamed** (external, out of code scope): the GitHub repo (`KianBahia/onCampus`) and the Supabase project's display name — both cosmetic and safe to leave, but flagged in case you want them to match.
+- **Migrated auth to Microsoft Entra ID (Azure AD) OAuth** — replaced the Supabase email/password flow entirely. Students sign in with their existing university Microsoft account; Microsoft owns account creation, passwords, and resets, so the app sends no auth emails. Details: `signInWithMicrosoft()`/`signOut()` in `src/model/authentication/auth.ts` (PKCE flow — `signInWithOAuth({ provider: 'azure', skipBrowserRedirect: true })` → `WebBrowser.openAuthSessionAsync` → `exchangeCodeForSession`), `supabaseClient` now uses `flowType: 'pkce'`, `app.json` scheme changed `uni-events` → **`unievents`** to match the registered Supabase redirect `unievents://`. Sign-in screen rebuilt to a single "Sign in with Microsoft" button (no email/password/sign-up/forgot). University identification reuses the existing `getCurrentUser()` domain→`universities` lookup, and rejects (signs out) accounts whose email domain isn't a supported university. `User` gained an optional `universities` join, surfaced read-only in Edit Profile alongside the read-only email. Change-password screen/hook/route/tests removed (nothing to change — Microsoft owns it). New i18n keys under `signin`/`profile` in all 6 locales. Account deletion kept as-is.
 
 ---
 
 ## 🔴 High Priority
 
-### Forgot Password — Deep Link Fix
-**Problem:** Supabase sends a reset-password email with a URL that currently redirects to `localhost`, which does nothing on a real device. The app needs a custom URL scheme so the link opens the app directly.
+### Update Supabase redirect URLs before App Store submission
+**Problem:** the Microsoft OAuth redirect URLs in Supabase Dashboard → Authentication → URL Configuration are currently set to dev values (`exp://localhost:8081`, `exp://192.168.1.*:8081`) alongside the production `unievents://`. The `exp://` entries are for Expo Go local testing and must be removed/replaced for a standalone build.
 
-**Status:** the URL scheme itself is now in place — `app.json`'s `scheme` is `"uni-events"` (updated during the OnCampus→Uni.Events rebrand), so step 1 below is already done. Steps 2–4 still need doing.
+**Steps:**
+1. Confirm `unievents://` (and `unievents://auth/callback`) are registered — the app's `app.json` scheme is `"unievents"` and the redirect is built via `makeRedirectUri({ scheme: 'unievents', path: 'auth/callback' })`.
+2. Set the Site URL to a production value (e.g. `https://uni.events`).
+3. Remove the `exp://localhost` / `exp://192.168.*` dev entries once no longer testing in Expo Go.
 
-**Implementation steps:**
-1. ~~Add a URL scheme to `app.json`~~ — done, already `"uni-events"`.
-2. In Supabase Dashboard → Authentication → URL Configuration → **Redirect URLs**, add:
-   ```
-   uni-events://reset-password
-   ```
-   Also update the Site URL if needed.
-3. Create `app/reset-password.tsx` — a screen that:
-   - Reads the `access_token` and `type=recovery` params from the deep link URL
-   - Shows a "New Password" + "Confirm Password" form
-   - Calls `supabase.auth.updateUser({ password: newPassword })` on submit
-   - Redirects to `/(tabs)` on success
-4. In `app/_layout.tsx`, handle incoming deep links on launch using `Linking.getInitialURL()` and `Linking.addEventListener` so that if the app is already open, it navigates to `/reset-password` with the token.
+**Files to touch:** Supabase Dashboard only (no code).
 
-**Files to touch:** `app/_layout.tsx`, `app/reset-password.tsx` (new), Supabase Dashboard.
+> ~~Forgot Password deep-link screen~~ — **no longer needed.** Auth moved to Microsoft Entra ID OAuth; Microsoft handles password resets, so there is no in-app reset flow to build.
 
 ---
 
@@ -68,14 +60,7 @@ Items that have been identified and need to be built. Add detail here as new req
 ---
 
 ### Custom Email Sender
-**Problem:** Auth emails (confirmation, password reset) come from `noreply@mail.app.supabase.io`. Should come from a `@uni.events` address.
-
-**Steps:**
-1. ~~Buy a domain~~ — done, `uni.events` is purchased.
-2. Sign up at resend.com (free tier: 3,000 emails/month)
-3. Verify the domain in Resend and get SMTP credentials
-4. In Supabase Dashboard → Authentication → SMTP Settings, enter the Resend SMTP details
-5. Update email templates if desired (Supabase Dashboard → Authentication → Email Templates)
+**Status:** ~~Largely obsolete for auth.~~ The Microsoft Entra ID migration means the app sends **no** confirmation or password-reset emails — Microsoft handles all of that. A custom `@uni.events` sender is only needed if we later add app-originated transactional email (e.g. digests, invites), which doesn't exist yet. Deprioritized; revisit only if such a feature is added.
 
 ---
 
@@ -101,7 +86,8 @@ Ordered roughly by how likely each is to actually block review — see conversat
 **Should resolve before submitting:**
 - [ ] Create `eas.json` for EAS Build/Submit — doesn't exist yet.
 - [x] ~~App naming consistency (EPFLLife → OnCampus → Uni.Events)~~ — done, see Recently Completed above.
-- [ ] Custom Email Sender (see Medium Priority above) — a review build coming from Supabase's default address looks unpolished. Domain is bought, just needs the Resend setup.
+- [x] ~~Custom Email Sender~~ — no longer a blocker; Microsoft Entra ID auth means the app sends no auth emails (see Medium Priority note).
+- [ ] Update Supabase OAuth redirect URLs from the `exp://localhost` dev values to production before submitting (see High Priority above).
 - [ ] Finish the two Push Notifications backlog items above, or explicitly decide to ship without them for v1.
 
 **Store listing basics (not code):**

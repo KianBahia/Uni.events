@@ -8,7 +8,12 @@
     "success": "Sign in was successful",
     "failure": "Sign in failed",
     "cancelled": "Sign in cancelled by the user",
-    "with_google": "Sign in with Google"
+    "with_google": "Sign in with Google",
+    "with_microsoft": "Sign in with Microsoft",
+    "signing_in": "Signing in...",
+    "university_not_supported": "Your university isn't supported yet. Contact hello@uni.events to get your university added.",
+    "error": "Sign in failed. Please try again.",
+    "university_account_hint": "Use your university Microsoft account to sign in."
   },
 
   "home": {
@@ -65,7 +70,9 @@
   "profile": {
     "display_name": "Display name",
     "edit_display_name": "Edit display name",
-    "display_name_helper": "Use your full name so friends can easily find you in event participant lists."
+    "display_name_helper": "Use your full name so friends can easily find you in event participant lists.",
+    "university": "University",
+    "email_read_only": "Your email is managed by your university account and can't be changed here."
   },
 
   "calendar": {

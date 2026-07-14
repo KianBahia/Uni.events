@@ -65,16 +65,22 @@ describe('ManageProfileScreen', () => {
     await findByText(/Not logged in|error/i);
   });
 
-  // ── Email + Password ─────────────────────────────────────────────
+  // ── Email + University (read-only, managed by Microsoft/university) ──
 
   it('shows the current user\'s email, read-only', async () => {
     const { findByText } = render(<ManageProfileScreen />);
     await findByText('alex@epfl.ch');
   });
 
-  it('Password row navigates to the change-password screen', async () => {
+  it('shows the read-only university name from the joined record', async () => {
     const { findByText } = render(<ManageProfileScreen />);
-    fireEvent.press(await findByText('Password'));
-    expect(mockPush).toHaveBeenCalledWith('/settings/change-password');
+    // Local mock joins EPFL as the current user's university.
+    await findByText('EPFL');
+  });
+
+  it('does NOT show a Password row anymore', async () => {
+    const { findByDisplayValue, queryByText } = render(<ManageProfileScreen />);
+    await findByDisplayValue('Alex'); // wait for load
+    expect(queryByText('Password')).toBeNull();
   });
 });

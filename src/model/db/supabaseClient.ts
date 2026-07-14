@@ -22,5 +22,9 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
     // Only relevant for web OAuth redirects; RN has no URL to parse a session from.
     detectSessionInUrl: false,
+    // Microsoft Entra OAuth on mobile uses the PKCE flow: the auth code comes back
+    // in the deep-link redirect and is exchanged for a session via
+    // exchangeCodeForSession(). PKCE is the secure default for public (no-secret) clients.
+    flowType: 'pkce',
   },
 });

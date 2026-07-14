@@ -5,6 +5,8 @@ export const supabase = {
     onAuthStateChange: jest.fn().mockReturnValue({ data: { subscription: { unsubscribe: jest.fn() } } }),
     signInWithPassword: jest.fn().mockResolvedValue({ data: null, error: null }),
     signUp: jest.fn().mockResolvedValue({ data: null, error: null }),
+    signInWithOAuth: jest.fn().mockResolvedValue({ data: { url: 'https://login.microsoftonline.com/authorize?x=1' }, error: null }),
+    exchangeCodeForSession: jest.fn().mockResolvedValue({ data: { session: null }, error: null }),
     signOut: jest.fn().mockResolvedValue({ error: null }),
     updateUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
   },

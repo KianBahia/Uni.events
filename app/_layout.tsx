@@ -3,6 +3,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Session } from '@supabase/supabase-js';
 import * as Notifications from 'expo-notifications';
+import * as Linking from 'expo-linking';
 import { supabase } from '../src/model/db/supabaseClient';
 import { brand, useDynamicColors } from '../src/ui/theme';
 import { useThemeStore } from '../src/model/store/themeStore';
@@ -55,6 +56,27 @@ export default function RootLayout() {
     });
 
     return () => subscription.unsubscribe();
+  }, []);
+
+  // Safety net for the Microsoft OAuth redirect. The in-app button flow exchanges the
+  // code itself (via openAuthSessionAsync), but if the redirect instead reaches us as a
+  // cold-start deep link, finish the exchange here. Guarded on "no current session" so we
+  // never try to consume an already-used code.
+  useEffect(() => {
+    if (USE_LOCAL_DATA) return;
+
+    const completeOAuth = async (url: string | null) => {
+      if (!url || !url.includes('auth/callback')) return;
+      const code = Linking.parse(url).queryParams?.code;
+      if (typeof code !== 'string') return;
+      const { data } = await supabase.auth.getSession();
+      if (data.session) return; // already signed in — the button flow handled it
+      await supabase.auth.exchangeCodeForSession(code);
+    };
+
+    Linking.getInitialURL().then(completeOAuth);
+    const sub = Linking.addEventListener('url', ({ url }) => completeOAuth(url));
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {
@@ -124,7 +146,6 @@ export default function RootLayout() {
         <Stack.Screen name="settings/manage-profile" options={{ title: 'Edit Profile' }} />
         <Stack.Screen name="settings/manage-friends" options={{ title: 'Friends' }} />
         <Stack.Screen name="settings/notifications" options={{ title: 'Notifications & Privacy' }} />
-        <Stack.Screen name="settings/change-password" options={{ title: 'Password' }} />
         <Stack.Screen name="admin/index" options={{ title: 'Admin Console' }} />
         <Stack.Screen name="admin/[associationId]/index" options={{ title: 'Club' }} />
         <Stack.Screen name="admin/[associationId]/edit" options={{ title: 'Edit Club' }} />

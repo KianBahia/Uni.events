@@ -1,10 +1,17 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import SignInScreen from '../../app/sign-in';
+import { supabase } from '../../src/model/db/supabaseClient';
+import * as WebBrowser from 'expo-web-browser';
+import { userRepositoryLocal } from '../../src/model/user/userRepositoryLocal';
 
-// useRouter mock is already wired via expo-router mock
+// Auth is now Microsoft Entra ID OAuth only — no email/password/sign-up/forgot flows.
 
 describe('SignInScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    userRepositoryLocal.simulateLogin('user101');
+  });
 
   // ── Static content ────────────────────────────────────────────────
 
@@ -18,149 +25,59 @@ describe('SignInScreen', () => {
     expect(getByText('Your campus, connected.')).toBeTruthy();
   });
 
-  it('starts in sign-in mode by default', () => {
-    const { getAllByText } = render(<SignInScreen />);
-    // "Sign In" appears as card title and button — both should exist
-    expect(getAllByText('Sign In').length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('renders the email input placeholder', () => {
-    const { getByPlaceholderText } = render(<SignInScreen />);
-    expect(getByPlaceholderText('you@epfl.ch')).toBeTruthy();
-  });
-
-  it('renders the password input', () => {
-    const { getByPlaceholderText } = render(<SignInScreen />);
-    expect(getByPlaceholderText('••••••••')).toBeTruthy();
-  });
-
-  it('renders the sign-in submit button', () => {
-    const { getAllByText } = render(<SignInScreen />);
-    // "Sign In" appears as the card title AND as the button label
-    expect(getAllByText('Sign In').length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('shows a Forgot Password link in sign-in mode', () => {
+  it('renders the Microsoft sign-in button', () => {
     const { getByText } = render(<SignInScreen />);
-    expect(getByText('Forgot Password?')).toBeTruthy();
+    expect(getByText('Sign in with Microsoft')).toBeTruthy();
   });
 
-  it('shows the supported universities hint', () => {
-    const { getByText } = render(<SignInScreen />);
-    expect(getByText(/epfl\.ch/)).toBeTruthy();
-  });
-
-  // ── Mode toggle ───────────────────────────────────────────────────
-
-  it('toggles to sign-up mode when "Sign Up" link is pressed', () => {
-    const { getByText, getAllByText } = render(<SignInScreen />);
-    fireEvent.press(getByText('Sign Up'));
-    // "Create Account" appears as card title and button
-    expect(getAllByText('Create Account').length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('shows the display name field after switching to sign-up mode', () => {
-    const { getByText, getByPlaceholderText } = render(<SignInScreen />);
-    fireEvent.press(getByText('Sign Up'));
-    expect(getByPlaceholderText('First name or display name')).toBeTruthy();
-  });
-
-  it('shows confirm password field in sign-up mode', () => {
-    const { getByText, getAllByPlaceholderText } = render(<SignInScreen />);
-    fireEvent.press(getByText('Sign Up'));
-    // two •••••••• placeholders: password + confirm password
-    expect(getAllByPlaceholderText('••••••••').length).toBe(2);
-  });
-
-  it('toggles back to sign-in mode from sign-up mode', () => {
-    const { getByText } = render(<SignInScreen />);
-    fireEvent.press(getByText('Sign Up'));
-    fireEvent.press(getByText('Sign In'));
-    expect(getByText('Forgot Password?')).toBeTruthy();
-  });
-
-  it('hides Forgot Password in sign-up mode', () => {
-    const { getByText, queryByText } = render(<SignInScreen />);
-    fireEvent.press(getByText('Sign Up'));
+  it('does NOT render email/password fields', () => {
+    const { queryByPlaceholderText, queryByText } = render(<SignInScreen />);
+    expect(queryByPlaceholderText('you@epfl.ch')).toBeNull();
+    expect(queryByPlaceholderText('••••••••')).toBeNull();
     expect(queryByText('Forgot Password?')).toBeNull();
+    expect(queryByText('Sign Up')).toBeNull();
   });
-
-  // ── Input changes ─────────────────────────────────────────────────
-
-  it('updates the email field on input', () => {
-    const { getByPlaceholderText } = render(<SignInScreen />);
-    const input = getByPlaceholderText('you@epfl.ch');
-    fireEvent.changeText(input, 'test@epfl.ch');
-    expect(input.props.value).toBe('test@epfl.ch');
-  });
-
-  it('updates the password field on input', () => {
-    const { getByPlaceholderText } = render(<SignInScreen />);
-    const input = getByPlaceholderText('••••••••');
-    fireEvent.changeText(input, 'secret123');
-    expect(input.props.value).toBe('secret123');
-  });
-
-  // ── Validation errors ─────────────────────────────────────────────
-
-  it('shows error when submitting with empty email', async () => {
-    const { getAllByText, getByText } = render(<SignInScreen />);
-    // Press the submit button (last "Sign In" text)
-    const buttons = getAllByText('Sign In');
-    fireEvent.press(buttons[buttons.length - 1]);
-    await waitFor(() => expect(getByText('Please enter your email.')).toBeTruthy());
-  });
-
-  it('shows error when submitting with email but no password', async () => {
-    const { getAllByText, getByText, getByPlaceholderText } = render(<SignInScreen />);
-    fireEvent.changeText(getByPlaceholderText('you@epfl.ch'), 'test@epfl.ch');
-    const buttons = getAllByText('Sign In');
-    fireEvent.press(buttons[buttons.length - 1]);
-    await waitFor(() => expect(getByText('Please enter your password.')).toBeTruthy());
-  });
-
-  it('shows error when sign-up passwords do not match', async () => {
-    const { getByText, getAllByText, getByPlaceholderText, getAllByPlaceholderText } = render(<SignInScreen />);
-    fireEvent.press(getByText('Sign Up'));
-    fireEvent.changeText(getByPlaceholderText('First name or display name'), 'Alice');
-    fireEvent.changeText(getByPlaceholderText('you@epfl.ch'), 'alice@epfl.ch');
-    const passwords = getAllByPlaceholderText('••••••••');
-    fireEvent.changeText(passwords[0], 'password123');
-    fireEvent.changeText(passwords[1], 'differentpass');
-    const buttons = getAllByText('Create Account');
-    fireEvent.press(buttons[buttons.length - 1]);
-    await waitFor(() => expect(getByText('Passwords do not match.')).toBeTruthy());
-  });
-
-  it('shows error when sign-up password is too short', async () => {
-    const { getByText, getAllByText, getByPlaceholderText, getAllByPlaceholderText } = render(<SignInScreen />);
-    fireEvent.press(getByText('Sign Up'));
-    fireEvent.changeText(getByPlaceholderText('First name or display name'), 'Alice');
-    fireEvent.changeText(getByPlaceholderText('you@epfl.ch'), 'alice@epfl.ch');
-    const passwords = getAllByPlaceholderText('••••••••');
-    fireEvent.changeText(passwords[0], '123');
-    fireEvent.changeText(passwords[1], '123');
-    const buttons = getAllByText('Create Account');
-    fireEvent.press(buttons[buttons.length - 1]);
-    await waitFor(() => expect(getByText('Password must be at least 6 characters.')).toBeTruthy());
-  });
-
-  it('shows error when sign-up has no display name', async () => {
-    const { getByText, getAllByText, getByPlaceholderText, getAllByPlaceholderText } = render(<SignInScreen />);
-    fireEvent.press(getByText('Sign Up'));
-    fireEvent.changeText(getByPlaceholderText('you@epfl.ch'), 'alice@epfl.ch');
-    const passwords = getAllByPlaceholderText('••••••••');
-    fireEvent.changeText(passwords[0], 'password123');
-    fireEvent.changeText(passwords[1], 'password123');
-    const buttons = getAllByText('Create Account');
-    fireEvent.press(buttons[buttons.length - 1]);
-    await waitFor(() => expect(getByText('Please enter your name.')).toBeTruthy());
-  });
-
-  // ── Dev bypass (only in local-data mode) ─────────────────────────
 
   it('renders the dev bypass button', () => {
     const { getByText } = render(<SignInScreen />);
     expect(getByText(/Dev: Skip auth/)).toBeTruthy();
+  });
+
+  // ── OAuth flow ────────────────────────────────────────────────────
+
+  it('starts the Microsoft OAuth flow when the button is pressed', async () => {
+    (WebBrowser.openAuthSessionAsync as jest.Mock).mockResolvedValueOnce({ type: 'cancel' });
+    const { getByText } = render(<SignInScreen />);
+    fireEvent.press(getByText('Sign in with Microsoft'));
+    await waitFor(() => {
+      expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: 'azure' })
+      );
+    });
+  });
+
+  it('exchanges the code and checks the profile after a successful redirect', async () => {
+    (WebBrowser.openAuthSessionAsync as jest.Mock).mockResolvedValueOnce({
+      type: 'success',
+      url: 'unievents://auth/callback?code=abc123',
+    });
+    const { getByText } = render(<SignInScreen />);
+    fireEvent.press(getByText('Sign in with Microsoft'));
+    await waitFor(() => {
+      expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('abc123');
+    });
+  });
+
+  it('shows an error and signs out when the university domain is unsupported', async () => {
+    (WebBrowser.openAuthSessionAsync as jest.Mock).mockResolvedValueOnce({
+      type: 'success',
+      url: 'unievents://auth/callback?code=abc123',
+    });
+    // No current user => getCurrentUser resolves null => treated as unsupported domain.
+    userRepositoryLocal.simulateLogin('nonexistent-user');
+    const { getByText, findByText } = render(<SignInScreen />);
+    fireEvent.press(getByText('Sign in with Microsoft'));
+    await findByText(/supported yet/i);
+    expect(supabase.auth.signOut).toHaveBeenCalled();
   });
 });

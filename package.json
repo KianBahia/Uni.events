@@ -76,6 +76,9 @@
       "^@expo/vector-icons/(.*)$": "<rootDir>/__mocks__/@expo/vector-icons.tsx",
       "^react-native-safe-area-context$": "<rootDir>/__mocks__/react-native-safe-area-context.tsx",
       "^expo-notifications$": "<rootDir>/__mocks__/expo-notifications.ts",
+    "^expo-auth-session$": "<rootDir>/__mocks__/expo-auth-session.ts",
+    "^expo-web-browser$": "<rootDir>/__mocks__/expo-web-browser.ts",
+    "^expo-linking$": "<rootDir>/__mocks__/expo-linking.ts",
       "^@react-native-async-storage/async-storage$": "<rootDir>/__mocks__/@react-native-async-storage/async-storage.ts"
     },
     "testMatch": [

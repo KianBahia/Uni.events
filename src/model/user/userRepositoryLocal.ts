@@ -19,6 +19,11 @@ function requestKey(requesterId: string, addresseeId: string) {
 }
 
 const MOCK_UNIVERSITY_ID = 'uni-epfl'
+const MOCK_UNIVERSITY = {
+  id: MOCK_UNIVERSITY_ID,
+  name: 'EPFL',
+  email_domain: 'epfl.ch',
+}
 
 const initialUsers: User[] = [
   {
@@ -96,7 +101,11 @@ export const userRepositoryLocal: UserRepository & { simulateLogin(userId: strin
     },
 
     async getCurrentUser(): Promise<User | null> {
-      return currentUserId ? (users.get(currentUserId) ?? null) : null
+      if (!currentUserId) return null
+      const user = users.get(currentUserId)
+      if (!user) return null
+      // Mirror the Supabase repo, which joins the universities table for the current user.
+      return { ...user, universities: MOCK_UNIVERSITY }
     },
 
     async getAllUsers(): Promise<User[]> {
