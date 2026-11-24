@@ -1,0 +1,212 @@
+# Test plan
+
+**Version:** v1, 2026-11-24. Derived from [requirements.md](requirements.md) (R1–R18). Related: [coverage-baseline.md](coverage-baseline.md), [ci.md](ci.md).
+
+**Period:** Tue 24 to Sun 29 Nov 2026. The plan is updated as work proceeds; see section 6.
+
+## 1. Strategy
+
+### Approach: test-driven
+- **New behaviour or a bug fix starts with a failing test.** The test is written first and committed while it is red. Then comes the smallest change that makes it green, then refactoring with the tests kept green.
+- **The red commit is kept in history** as evidence. CI runs on PRs and `main` only, so a red commit on a branch does not break `main`.
+- **Existing untested behaviour** (most of R1–R18) gets characterisation tests. A test that fails against current code is a defect, and it is fixed TDD-style.
+
+### Test levels
+
+| Level | Targets | Requirements |
+|---|---|---|
+| Unit | Pure functions, repositories (fakes), and view-model hooks via `renderHook` | R1, R2, R4, R6, R12, R14, R15, R16 |
+| Integration | A screen, its view model and the fake repositories together; external calls mocked at the module boundary | R3, R5, R9, R11, R13 |
+| System | Real Postgres, RLS and edge functions on a local Supabase; manual inspection of the running app | R7, R8, R10, R17, R18 |
+
+### Test environment
+- **Test runner:** Jest 29 (`jest-expo` preset) and React Native Testing Library 13.
+- **Data:** in-memory fake repositories, the default via `src/model/db/repositoryFactory.ts`.
+- **Mocks:**
+  - Native and external modules are mocked in `__mocks__/`: Supabase client, expo-notifications, expo-router, AsyncStorage, maps, image picker and file system.
+  - `fetch` is mocked per test for Nominatim.
+- **Time and timezone:**
+  - Jest fake timers handle debounce and the frozen clock.
+  - The timezone is pinned to UTC for every run (`jest.globalSetup.js`).
+- **Database-level tests:**
+  - These run on a local Supabase (Docker + Supabase CLI, `supabase start`, migrations applied) and live in `__tests__/db/`.
+  - They are excluded from the default Jest run and started with a separate local script.
+  - Docker and the CLI are not installed yet; setup is scheduled for Thu 26.
+- **CI:** GitHub Actions ([ci.md](ci.md)) runs `npm ci`, then `tsc --noEmit`, then `npm run test:coverage -- --ci`, with the coverage threshold enforced.
+
+### Tools per technique
+
+| Technique | Tool | Status |
+|---|---|---|
+| Equivalence partitioning / boundary values, state-transition testing, flow tests | Jest + RNTL, `it.each` tables | In use |
+| Property-based testing | fast-check | To install (Wed 25) |
+| Mutation testing | Stryker (`@stryker-mutator/jest-runner`) | To install (Fri 27) |
+| Performance | Repeated-timing harness: `performance.now()`, 20 warm-up runs, then 200 timed runs, p50/p95 reported | To write (Sat 28) |
+| Static analysis | `tsc --noEmit` (in CI); ESLint with `eslint-plugin-react-native-a11y` and a no-hardcoded-JSX-string rule | `tsc` in use; ESLint to add (Sat 28) |
+| Fault injection | Mocked Supabase client and `fetch` returning errors, rejecting or timing out | In use (mocks exist) |
+
+### Instrumentation and testability changes
+Some code must change before it can be tested well. Each change below is made behind a passing test: the test is written against current behaviour first, the code is restructured, and the same test stays green. Both changes feed the LO2.3 write-up.
+
+1. **R7: injectable Expo push URL.**
+   - **Problem:** `notify-new-event` hardcodes `EXPO_PUSH_URL` (`supabase/functions/notify-new-event/index.ts`), so the DB-level test can't capture outgoing pushes.
+   - **Change:** read it from an environment variable that defaults to the current URL. The test then points it at a local capture server.
+2. **R14: extract the Home filter into a pure function.**
+   - **Problem:** the search and "For You" logic lives inside a component `useMemo` (`app/(tabs)/index.tsx:48-58`), so it can't be timed in isolation.
+   - **Change:** move it into a pure function in `src/`. Lock its behaviour with R3's tests before moving it.
+
+## 2. Plan
+
+Priority order: H, then M, then L. Status values: Planned / In progress / Done / Deferred.
+
+**Where:**
+- **CI:** runs in GitHub Actions on every push and PR.
+- **Local:** needs local Supabase and is run by hand, with results recorded.
+- **Manual:** human inspection.
+
+| ID | Pri | Planned tests | Technique | Level | Where | Adequacy criterion | Day | Status |
+|---|---|---|---|---|---|---|---|---|
+| R2 | H | States: none, pending_sent, pending_received, friends. Events: send, accept, decline, remove, reverse send. Invalid: self-request, accept/decline with no pending request, remove a non-friend, any action while logged out | STT | Unit | CI | Every state × event pair in the STT table has a test (4 × 5 = 20, plus logged-out) | Tue 24 | Planned |
+| R5 | H | Enrol → attendee count +1; enrol twice → still one row; unenrol → removed; event page lists friend attendees only, excluding self, sorted; non-friend attendee not named | Flow (E2E over fakes) | Integration | CI | Each clause of R5 asserted in at least one flow; friend / non-friend / self partitions covered | Tue 24 | Planned |
+| R13 | H | Mocked Supabase error and rejection for `getEvent` (error state), `getAllEvents` (empty list), and Home `load()` (**TDD bug fix**: red test first, then try/catch); Nominatim 500, network reject and timeout → no suggestions, no crash | Fault injection | Integration | CI | Every external call site listed in R13 has an error case and a rejection case; no unhandled rejection in the Jest output | Wed 25 | Planned |
+| R9 | H | Domains: supported, unsupported, upper-case supported (`EPFL.CH`), subdomain (`x.epfl.ch`), missing `@`; assert sign-out + message, and no `users` insert, on reject | EP | Integration | CI | Every domain partition has a case; the case-sensitivity finding (requirements §6.1) is checked against the trigger once local Supabase is up | Wed 25 | Planned |
+| R8 | H | **Scoping decision:** tables `events`, `associations` and `event_attendees` only. Roles: student, admin of another club, club admin, app admin. Operations: select, insert, update, delete. University: own / other | Decision table | System | Local | Every cell of role × operation × university for the 3 tables has a test (4 × 4 × 2 × 3 = 96, generated with `it.each`) | Thu 26 | Planned |
+| R10 | H | Seed one user in `event_attendees`, `user_association_subscriptions`, `association_admins`, `friend_requests` (both directions) and `push_tokens`; invoke `delete-account`; assert 0 rows in each and no auth user. Negative: no `Authorization` header → 401, nothing deleted | Before/after state check | System | Local | Every table the user can appear in is checked, plus the auth user and the no-JWT case | Thu 26 | Planned |
+| R1 | M | EP/BVA: free with amount, paid with null, 0, 0.005, 999999.99, no currency → CHF. PBT: format regex for any finite amount ≥ 0. Stryker on `Event.ts` | EP/BVA, PBT, mutation | Unit | CI (Stryker local) | Every partition and boundary has a case; the property holds for 1000 generated inputs; mutation score ≥ 70% on `Event.ts` | Fri 27 | Planned |
+| R3 | M | Filter (All, For You) × query (empty, title hit, category hit, case variant, no hit); For You ordering: enrolled before subscribed-not-enrolled; unsubscribed club excluded | EP | Integration | CI | Every filter × query cell has a case, plus one ordering case | Fri 27 | Planned |
+| R6 | M | Title/description: empty, whitespace-only, valid. Start date: missing, `2026-02-30`, `2026-13-01`, valid. Time: `24:00`, `23:59`, `00:00`. Save not called on any invalid input | EP/BVA | Unit | CI | Every partition and boundary has a case | Fri 27 | Planned |
+| R7 | M | Users: subscribed + prefs on + token (receives), subscribed + muted, subscribed without token, not subscribed. Assert recipients and payload `{type, eventId, associationId}`. Needs the injectable URL (§1) | EP | System | Local | Every recipient partition has a case; payload fields asserted | Fri 27 | Planned |
+| R11 | M | Add the missing exactly-6-character boundary; existing cases cover <6, mismatch, wrong old password, and success | BVA | Integration | CI | Boundaries 5 and 6 both tested; update never called without a successful re-auth | Fri 27 | Partly done |
+| R12 | M | Render the root layout, fire the mocked notification-response listener with a valid payload (navigates) and with null, an unknown type and a non-object (no `router.push`) | EP | Integration | CI | One valid and at least three invalid partitions through the real listener | Wed 25 | Planned |
+| R14 | M | Seeded 1000-event fixture; time the extracted Home filter (all 4 filter × query modes) and calendar `getGroupedEvents` | Performance (repeated timing) | Unit | CI + local | p95 ≤ 16 ms over 200 runs, on both CI and local | Sat 28 | Planned |
+| R15 | M | Query length 2 → 0 fetches, 3 → 1; typing burst with fake timers at 599 ms → 0 fetches, 600 ms → 1; 5 keystrokes in one burst → 1 fetch | BVA | Unit | CI | Both thresholds tested on each side; fetch count asserted exactly | Sat 28 | Planned |
+| R4 | L | PBT over (year 1970–2100, month 0–11): length % 7 = 0, first cell is Monday, all days of the month present once. BVA: Feb 2028 (leap), a month starting on Monday, a month starting on Sunday. Day list: exact-day events only, enrolled first | PBT, BVA | Unit | CI | Properties hold for 1000 runs; every listed boundary has a case | Sat 28 | Planned |
+| R16 | L | All 6 locale files have identical key sets; lint for hardcoded JSX strings, with the count recorded | Static analysis | Unit (static) | CI | Key parity enforced in CI; hardcoded-string count recorded as baseline (not fixed in this period) | Sun 29 | Planned |
+| R17 | L | Unit: preference persists to and is restored from AsyncStorage, and invalid stored values are ignored. Manual: screenshots of 8 main screens in light and dark; static count of colour literals | Inspection + unit | System | CI (unit) + Manual | Persistence cases pass; every main screen inspected in both themes against a checklist | Sun 29 | Planned |
+| R18 | L | `eslint-plugin-react-native-a11y` over `app/` and `src/ui/`; record the violation count | Static analysis + inspection | System | CI (lint) + Manual | Lint runs in CI with a recorded baseline; manual screen-reader pass of sign-in → enrol flow **if a device is available** | Sun 29 | Planned |
+
+### Planned new requirement (TDD worked example)
+
+| ID | Pri | Planned tests | Technique | Level | Where | Adequacy criterion | Day | Status |
+|---|---|---|---|---|---|---|---|---|
+| R19 | H | Reset-password screen (`TODO.md`): reads the recovery token from the deep link; new and confirm fields (empty, mismatch, < 6, exactly 6); calls `updateUser` on valid input; error message on failure; redirects to tabs on success | TDD (red → green → refactor), EP/BVA | Integration | CI | Every clause has a test committed red before the implementation; all green after | Wed 25 | Planned |
+
+R19 is added to `requirements.md` when the work starts.
+
+### Process tasks (not requirements)
+
+| Task | Day | Done when |
+|---|---|---|
+| Fix the `act(...)` warnings in the test run (46 counted on 24 Nov) | Sat 28 | 0 "not wrapped in act" warnings in a full run |
+| Add ESLint (with the a11y plugin) to CI as a step after the type check | Sat 28 | The CI step runs; a baseline of violations is recorded rather than failing the build |
+| Code review against a checklist built from the 6 inspection findings ([requirements.md §6](requirements.md#6-findings-during-analysis)) | Sun 29 | Each finding is marked fixed, tested, or accepted with a reason |
+
+## 3. Traceability matrix
+
+All paths are under `__tests__/` unless stated.
+
+| ID | Existing tests (24 Nov) | Planned new tests |
+|---|---|---|
+| R1 | `model/eventUtils.test.ts`, `components/EventCard.test.tsx` | `model/eventPrice.property.test.ts`; Stryker config |
+| R2 | `model/userRepositoryLocal.test.ts`, `hooks/useManageFriendsViewModel.test.ts` | `model/friendRequestStateMachine.test.ts` |
+| R3 | `screens/HomeScreen.test.tsx` | `screens/HomeFilter.test.tsx` |
+| R4 | `screens/CalendarScreen.test.tsx` | `hooks/useCalendarGridViewModel.property.test.ts` |
+| R5 | `flows/enrollmentFlow.test.ts`, `screens/EventDetailsScreen.test.tsx` | `flows/friendsAttendeeFlow.test.ts` |
+| R6 | — | `hooks/useAddEditEventViewModel.validation.test.ts` |
+| R7 | — | `db/notifyNewEvent.db.test.ts` |
+| R8 | `model/UserPermissions.test.ts`, `flows/adminFlow.test.ts` (client side only) | `db/rlsPolicies.db.test.ts` |
+| R9 | `screens/SignInScreen.test.tsx` | `model/userRepositorySupabase.domainGate.test.ts` |
+| R10 | `screens/SettingsScreen.test.tsx` (client side only) | `db/deleteAccount.db.test.ts` |
+| R11 | `hooks/useChangePasswordViewModel.test.ts`, `screens/ChangePasswordScreen.test.tsx` | extend `hooks/useChangePasswordViewModel.test.ts` |
+| R12 | `model/notificationPayloadGuard.test.ts` | `screens/RootLayoutNotificationTap.test.tsx` |
+| R13 | `screens/EventDetailsScreen.test.tsx` | `robustness/backendFailures.test.tsx` |
+| R14 | — | `perf/filterAndGroup.perf.test.ts` |
+| R15 | — | `hooks/locationSearchRate.test.ts` |
+| R16 | — | `static/i18nKeyParity.test.ts`; ESLint rule |
+| R17 | `screens/SettingsScreen.test.tsx` | `model/themeStore.test.ts`; `docs/testing/inspection/dark-mode.md` |
+| R18 | — | ESLint a11y; `docs/testing/inspection/accessibility.md` |
+| R19 | — | `screens/ResetPasswordScreen.test.tsx` |
+
+## 4. Targets
+
+These are initial values, to be evaluated against results on Sun 29.
+
+| Target | Today | Initial target | Why this number |
+|---|---|---|---|
+| Line coverage, overall | 48.65% | ≥ 60% | The planned tests reach about 200 currently unexecuted lines, mostly in untested hooks (R6/R15 alone: 83 lines). 60% is reachable in 6 days without testing for coverage's sake. |
+| Branch coverage, overall | 39.05% | ≥ 48% | Branches grow more slowly than lines because UI branches (loading, empty, theme) remain. +9 points matches the EP/BVA work planned on branch-heavy code. |
+| Line / branch coverage, `src/model` | 43.95% / 36.86% | ≥ 70% / ≥ 60% | The model layer holds the logic most requirements trace to. It is low only because the Supabase repositories are near 0%; R9 and R13 exercise them through the mocked client. |
+| Mutation score, `src/model` logic | not measured | ≥ 70% | Scope: `src/model` excluding `*Supabase.ts`, `db/supabaseClient.ts` and type/enum files (those are covered at DB level or have no logic). 70% is a common first bar; equivalent mutants make 100% unrealistic. |
+| R14 timing | not measured | p95 ≤ 16 ms over 200 runs | One frame at 60 fps. p95 rather than mean, because runner timing is noisy and the tail is what users notice. |
+| Flakiness | not measured | 0 failures in 20 consecutive full local runs, plus every CI run this week | Date and timezone flakiness was already found once (Calendar). 20 runs gives reasonable confidence at low cost (about 6 s per run). |
+
+When coverage rises, `coverageThreshold` in `package.json` is ratcheted to the new floor, as done on 24 Nov.
+
+## 5. Entry and exit criteria
+
+**Entry, for any requirement's tests:**
+- the requirement is in `requirements.md`;
+- `main` is green in CI;
+- the tools the technique needs are installed;
+- for System-level tests, the local Supabase is running with all migrations applied.
+
+**Exit, for one requirement:**
+1. The planned tests are written and committed. For new behaviour or bug fixes, the red commit comes before the green one.
+2. The adequacy criterion in section 2 is met.
+3. CI is green, or the local run's result is recorded for Local tests.
+4. The traceability matrix and Status column are updated.
+5. Any defect found is fixed with a regression test, or recorded with its risk.
+
+**Exit, for the plan (by Sun 29 Nov):**
+- Every H requirement, plus R19, meets its adequacy criterion.
+- Every M requirement is Done, or Deferred with a recorded reason and risk.
+- Every L requirement has at least its static or inspection part done.
+- The coverage threshold has been ratcheted to the final floor, and the targets in section 4 are reported as met or missed, with the reason.
+- The flakiness target has been met.
+- Section 7 has been updated with what actually happened.
+
+## 6. Plan history
+
+| Version | Date | Change | Ref |
+|---|---|---|---|
+| v0 | before 24 Nov | No test plan. Tests were written alongside features, and coverage counted only imported files. Tag `st-baseline`. | `f865188` |
+| — | Tue 24 Nov | Two Calendar tests failed outside June 2026. The clock was frozen and the timezone pinned to UTC. | `4885631` |
+| — | Tue 24 Nov | Coverage made honest: 67.87% → 48.56% lines once all `src/` and `app/` files were counted. A global threshold was added as a ratchet. | `33f0eca` |
+| — | Tue 24 Nov | CI added: `npm ci`, then `tsc`, then tests with coverage. The new type check exposed 2 app defects: a notification handler missing required fields, and an unsafe payload cast. Both were fixed, along with the `npm ci` peer conflict. | `9fd9061`, `3657f3c`, `e6839ba` |
+| — | Tue 24 Nov | Actions moved to Node 24. CI evidence recorded: a green run, and a deliberately failing PR #1 whose fault was caught by 8 tests at 3 levels. | `c6619d0`, `65a2ff5` |
+| — | Tue 24 Nov | Partition and boundary tests for the payload guard; the branch threshold was ratcheted from 38 to 39. | `de6a25c` |
+| v1 | Tue 24 Nov | Requirements analysis (R1–R18), and this test plan. | `6708965`, this file |
+| _v1.x_ | _Wed 25 Nov_ | _Planned: TDD worked example, the reset-password screen (`TODO.md`). Adds R19; red test commit, then green commit._ | _tbd_ |
+| _v1.x_ | _Wed 25 Nov_ | _Planned: TDD bug fix of Home `load()` without error handling (R13). Red test commit, then try/catch fix commit._ | _tbd_ |
+| _…_ | | _Next entries added as the plan changes._ | |
+
+## 7. Evaluation of the plan
+
+### Strengths
+- **Traceable and risk-ordered.** Every requirement has a technique chosen to fit it, an adequacy criterion and a planned day, and the H items come first.
+- **Varied techniques**, each matched to the requirement: state transitions for friend requests, a decision table for RLS, properties for the calendar, fault injection for failures, and percentiles for timing.
+- **Criteria beyond coverage.** Partition and transition completeness, mutation score and percentiles are used, not just line coverage.
+- **Enforced, not just promised.** CI blocks on type errors, failing tests and coverage below the threshold, and the threshold only moves up.
+- **TDD evidence is planned early** (Wed 25), so it survives a schedule slip.
+
+### Weaknesses, mitigations and accepted risks
+
+| Weakness | Mitigation, or accepted risk |
+|---|---|
+| DB-level tests (R7, R8, R10) run locally only, not in CI, so a later migration could break RLS unnoticed | **Mitigation:** results recorded per run. **Stretch:** if local DB tests work by Thu 26, add a separate CI job that runs `supabase start` and `__tests__/db` (GitHub runners have Docker). |
+| R8 is scoped to `events`, `associations` and `event_attendees` | **Accepted risk:** the policies on `users`, `user_association_subscriptions`, `friend_requests`, `association_admins` and storage stay unchecked at DB level. They were chosen as lower risk because they are owner-only. Revisit if time allows. |
+| The fake repositories can drift from the Supabase repositories, so a test can pass on the fake while the real one is wrong. The "declined" drift was already found. | **Mitigation:** R9 and R13 test the Supabase repositories directly through the mocked client, and the code review on Sun 29 compares fake and real for R2's transitions. **Accepted:** full contract tests are out of scope. |
+| Performance (R14) is measured in Node, not on a device, and the CI runner is noisy | **Mitigation:** p95 over 200 runs, measured both locally and on CI. **Accepted:** the numbers are relative regression signals, not device frame times. |
+| The qualitative requirements (R16–R18) rely on inspection and linting | **Mitigation:** checklists and recorded counts make the inspection repeatable. **Accepted:** usability itself isn't tested, and the screen-reader pass depends on device access. |
+| Six days is a tight schedule, with about 3 requirements a day | **Mitigation:** priority order; R19 and the Home fix are early; L items need only their static parts to exit. **Accepted:** some M items may end as Deferred. |
+| Supabase/Docker setup risk: neither is installed yet, and the first `supabase start` and migration apply may fail. The migrations were written for the dashboard SQL editor, and `add_push_tokens.sql` doesn't follow the numbered naming. | **Mitigation:** setup comes first on Thu 26, with a fallback to a separate hosted test project (never production) if Docker isn't working by Thu evening. |
+| Stryker with the `jest-expo` preset may be slow or fail to start | **Mitigation:** run it on `src/model` only, outside CI. **Fallback:** record manual fault injection (as in PR #1) for `Event.ts` and `User.ts` if Stryker can't run. |
+| Two testability changes (R7 URL, R14 extraction) modify code | **Mitigation:** each is done behind a passing test (§1), so behaviour is shown to be unchanged. |
+
+### Re-planning triggers
+- Local Supabase isn't running by Thu 26 evening: switch to the hosted test project, and move R7 to Sat.
+- Any H requirement is still not Done one day after its planned day.
+- A defect is found in an H area (security or data loss): fix it first, and push lower-priority work back.
+- Stryker can't run by Fri 27 midday: use the fallback above, and change the mutation target to a recorded manual result.
+- The coverage threshold fails in CI, or a flaky test appears: stop feature tests and fix the cause first.
+- Each re-plan is recorded as a new row in section 6.
