@@ -73,10 +73,12 @@ export default function RootLayout() {
       (response) => {
         const data = response.notification.request.content.data;
         if (!isUniEventsNotificationData(data)) return;
-        // Ids come from an untrusted push payload: encode them so '/' or '..' can't change the route (finding 10).
-        if (data.eventId) {
+        // Ids come from an untrusted push payload: encode them so '/' or '..' can't change the route,
+        // and skip dot-only ids, which encoding leaves unchanged (finding 10).
+        const isRoutableId = (id?: string): id is string => !!id && !/^\.+$/.test(id);
+        if (isRoutableId(data.eventId)) {
           router.push(`/event-details/${encodeURIComponent(data.eventId)}`);
-        } else if (data.associationId) {
+        } else if (isRoutableId(data.associationId)) {
           router.push(`/association/${encodeURIComponent(data.associationId)}`);
         }
       }
