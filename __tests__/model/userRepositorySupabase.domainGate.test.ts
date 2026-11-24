@@ -174,11 +174,10 @@ describe('R9 domain gate: equivalence partitions', () => {
     expect(calls.uniLookups).toEqual([]);
   });
 
-  // KNOWN DEFECT, requirements finding 9: getCurrentUser lower-cases but does not trim the domain,
-  // so 'epfl.ch ' misses the universities row and a supported user is rejected. it.failing keeps
-  // CI green while the defect exists. Once fixed, this test fails, signalling that .failing
-  // should be removed (TDD cycle).
-  it.failing('D7 trailing whitespace on a supported domain: accepted (finding 9)', async () => {
+  // Requirements finding 9 (TDD fix): getCurrentUser must trim the email domain as well as
+  // lower-casing it, so 'epfl.ch ' still matches the supported university. Previously pinned with
+  // it.failing; now a normal test, red until the fix in userRepositorySupabase.ts lands.
+  it('D7 trailing whitespace on a supported domain: accepted (finding 9)', async () => {
     const calls = arrange('alex@epfl.ch ');
     const result = await signIn();
     expectAccepted(result);
