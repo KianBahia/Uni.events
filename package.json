@@ -109,7 +109,7 @@
     "coverageThreshold": {
       "global": {
         "lines": 52,
-        "statements": 49,
+        "statements": 50,
         "branches": 43,
         "functions": 44
       }

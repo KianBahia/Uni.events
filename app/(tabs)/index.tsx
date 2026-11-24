@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { EventCard } from '../../src/ui/components/EventCard';
@@ -20,20 +22,35 @@ export default function HomeTab() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterValue>(FilterValue.All);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const { t } = useTranslation();
 
   const load = useCallback(async () => {
-    const [allEvents, user] = await Promise.all([
-      eventRepository.getAllEvents(),
-      userRepository.getCurrentUser(),
-    ]);
-    setEvents(allEvents);
-    if (user) {
+    // R13: a failed fetch shows an error with Retry instead of an unexplained empty list.
+    let user;
+    try {
+      const [allEvents, currentUser] = await Promise.all([
+        eventRepository.getAllEvents(),
+        userRepository.getCurrentUser(),
+      ]);
+      setEvents(allEvents);
+      setLoadError(false);
+      user = currentUser;
+    } catch {
+      setLoadError(true);
+      return;
+    }
+    if (!user) return;
+    // The per-user data only decorates the list; if it fails, keep the events (degraded, not blank).
+    try {
       const [enrolled, subscribed] = await Promise.all([
         userRepository.getEnrolledEventIds(user.id),
         userRepository.getSubscribedAssociationIds(user.id),
       ]);
       setEnrolledEventIds(enrolled);
       setSubscribedAssociationIds(subscribed);
+    } catch {
+      // keep the previous enrolment and subscription ids
     }
   }, []);
 
@@ -41,8 +58,11 @@ export default function HomeTab() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await load();
-    setRefreshing(false);
+    try {
+      await load();
+    } finally {
+      setRefreshing(false); // R13: the spinner always stops
+    }
   }, [load]);
 
   const displayed = useMemo(() => {
@@ -73,6 +93,18 @@ export default function HomeTab() {
           allLabel="All Events"
         />
       </View>
+
+      {loadError ? (
+        <View style={[styles.errorBanner, { backgroundColor: colors.errorContainer }]}>
+          <Ionicons name="alert-circle-outline" size={16} color={colors.error} />
+          <Text style={[styles.errorText, { color: colors.error }]}>
+            {t('errors.loading_events_generic')}
+          </Text>
+          <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
+            <Text style={[styles.retryText, { color: colors.error }]}>{t('errors.retry')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {/* Scrollable card list with pull-to-refresh */}
       <FlatList
@@ -117,6 +149,17 @@ const styles = StyleSheet.create({
     color: brand.lifeRed,
   },
   headerRow: {},
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderRadius: 10,
+    padding: spacing.md,
+    marginHorizontal: spacing.base,
+    marginBottom: spacing.sm,
+  },
+  errorText: { ...typeScale.bodySmall, flex: 1, lineHeight: 18 },
+  retryText: { ...typeScale.bodySmall, fontWeight: '700' },
   empty: { alignItems: 'center', paddingTop: spacing['3xl'] },
   emptyText: {
     ...typeScale.bodyMedium,
