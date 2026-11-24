@@ -110,7 +110,7 @@
       "global": {
         "lines": 48,
         "statements": 45,
-        "branches": 38,
+        "branches": 39,
         "functions": 42
       }
     }
