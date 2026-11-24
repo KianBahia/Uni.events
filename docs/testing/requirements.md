@@ -244,7 +244,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link Fix").
 
 - **Requirement:** the screen reached through `uni-events://reset-password` lets a user who has requested a reset email set a new password. The link carries the recovery tokens.
-  - **C1:** the link is valid only when the URL carries an access token, a refresh token and `type=recovery`. Otherwise it is invalid.
+  - **C1:** the link is valid only when the URL carries an access token, a refresh token and `type=recovery`. Otherwise it is invalid. The state follows the route params: a link opened while the app is already running must switch the screen from invalid to the form.
   - **C2:** an invalid link shows "This reset link is invalid or has expired." and no form.
   - **C3:** the new and confirm fields are validated in this order, with no Supabase call on invalid input:
     - an empty field gives "Enter and confirm your new password.";
@@ -264,7 +264,11 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
   - **A2:** `detectSessionInUrl` is `false` (`supabaseClient.ts`), so the app must parse the URL itself and call `setSession({ access_token, refresh_token })`.
   - **A3:** a failed or expired link arrives as `#error=access_denied&error_code=otp_expired&error_description=…`, and is treated as invalid.
   - **A4:** parameters are read from the fragment, with the query string as a fallback. A PKCE link (`?code=…`) is treated as invalid, because it would need a PKCE client and `exchangeCodeForSession`.
-  - **A5:** Expo Router's `useLocalSearchParams` does not expose the URL fragment. The screen therefore reads the full URL with `expo-linking`'s `useURL()` and passes it to the view model, which keeps the view model testable without a router.
+  - **A5 (corrected 24 Nov, before green):** the screen reads the link from Expo Router's route params.
+    - **Where the link is:** Expo Router puts the URL fragment under `useLocalSearchParams()['#']` and the query values under their own keys (`node_modules/expo-router/build/fork/getStateFromPath-forks.js:374`). The screen turns these into the view model's input, and the view model stays a pure, URL-based unit.
+    - **The original assumption was wrong:** it said Router doesn't expose the fragment, so the screen should use `expo-linking`'s `useURL()`.
+    - **Why it would have failed:** `useURL()` starts as `null` and only ever reads the launch URL (`node_modules/expo-linking/build/Linking.js:126-137`). So a reset link opened while the app is already running would never reach the screen, which would wrongly show "invalid or expired".
+    - **How it was found:** by reading the library source before the green phase. The screen test was corrected in a separate red commit, and test U6 pins the already-running scenario.
   - **A6:** the session is established on submit, not on opening the link. A token that expires in between (the default lifetime is 1 h) surfaces as the C5 error.
   - **A7:** `uni-events://reset-password` must be added to Supabase's allowed Redirect URLs. This is a dashboard step (TODO.md step 2), outside the code and not testable here.
   - **A8:** the root layout's auth gate currently sends every signed-out user to `/sign-in`, which would make the link unreachable from a cold start. C9 covers this through the extracted pure function `getAuthRedirect`, which `_layout.tsx` will call.
@@ -273,9 +277,9 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
   - Writing the tests first fixes the expected behaviour, including the token-parsing assumptions, before any code exists.
   - Link states and fields are clear input classes with a sharp length boundary.
   - Extracting the gate makes C9 testable without a Supabase session.
-- **Status:** red on 24 Nov: 31 failing tests across 5 files.
+- **Status:** red on 24 Nov: 32 failing tests across 5 files, after the A5 correction added U6.
   - `__tests__/hooks/useResetPasswordViewModel.test.ts`: 17
-  - `__tests__/screens/ResetPasswordScreen.test.tsx`: 5
+  - `__tests__/screens/ResetPasswordScreen.test.tsx`: 6
   - `__tests__/hooks/passwordResetRedirect.test.ts`: 2
   - `__tests__/navigation/authGate.test.ts`: 6 of 8 (the 2 cells whose correct answer is today's `'/sign-in'` pass)
   - the updated assertion in `__tests__/hooks/useChangePasswordViewModel.test.ts`: 1

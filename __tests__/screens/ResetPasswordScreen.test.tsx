@@ -4,33 +4,42 @@
  *
  * Clauses -> tests
  *   C1/C2 valid link shows the form; invalid link shows the invalid state and no form    U1, U2
+ *   C1    link state follows the route params (link opened while the app is running)    U6
  *   C3    validation error is shown on screen                                            U3
  *   C4/C7 valid submit: setSession, then updateUser, then redirect to /(tabs)            U4
  *   C6    updateUser failure is shown on screen                                          U5
  *
- * The screen reads the deep-link URL with expo-linking's useURL() (assumption A5); it is mocked here.
+ * Link source (assumption A5, corrected): the screen reads the deep link from Expo Router's
+ * route params. Expo Router puts the URL fragment under params['#'] and query values under their
+ * own keys. An earlier version of this file mocked expo-linking's useURL(). That hook starts as
+ * null and only ever reads the launch URL, so it misses a link opened while the app is already
+ * running, which U6 now pins.
  */
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import * as Linking from 'expo-linking';
 import ResetPasswordScreen from '../../app/reset-password';
 import { supabase } from '../../src/model/db/supabaseClient';
 import { mockReplace } from '../../__mocks__/expo-router';
 
-jest.mock('expo-linking', () => ({ useURL: jest.fn() }));
-
-const mockUseURL = Linking.useURL as unknown as jest.Mock;
 const mockSetSession = supabase.auth.setSession as unknown as jest.Mock;
 const mockUpdateUser = supabase.auth.updateUser as unknown as jest.Mock;
 
-const VALID_LINK =
-  'uni-events://reset-password#access_token=AT123&expires_in=3600&refresh_token=RT456&token_type=bearer&type=recovery';
+// Route params Expo Router produces for the Supabase implicit-flow recovery link (A1, A5)
+const VALID_PARAMS = {
+  '#': 'access_token=AT123&expires_in=3600&refresh_token=RT456&token_type=bearer&type=recovery',
+};
+
+let mockParams: jest.SpyInstance;
 
 beforeEach(() => {
-  mockUseURL.mockReturnValue(VALID_LINK);
+  mockParams = jest.spyOn(require('expo-router'), 'useLocalSearchParams').mockReturnValue(VALID_PARAMS);
   mockSetSession.mockReset().mockResolvedValue({ data: { session: {}, user: {} }, error: null });
   mockUpdateUser.mockReset().mockResolvedValue({ data: { user: {} }, error: null });
   mockReplace.mockClear();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 describe('R19 ResetPasswordScreen', () => {
@@ -41,8 +50,8 @@ describe('R19 ResetPasswordScreen', () => {
     expect(getByText('Set new password')).toBeTruthy();
   });
 
-  it('U2 invalid link: shows the invalid-link message and no form', async () => {
-    mockUseURL.mockReturnValue(null);
+  it('U2 invalid link (no recovery params): shows the invalid-link message and no form', async () => {
+    mockParams.mockReturnValue({});
     const { findByText, queryByPlaceholderText } = render(<ResetPasswordScreen />);
     await findByText('This reset link is invalid or has expired.');
     expect(queryByPlaceholderText('New password')).toBeNull();
@@ -82,5 +91,16 @@ describe('R19 ResetPasswordScreen', () => {
     fireEvent.press(getByText('Set new password'));
     await findByText('New password should be different from the old password.');
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('U6 link opened while the app is running: the route params arrive after mount and the form appears', async () => {
+    mockParams.mockReturnValue({});
+    const { findByText, findByPlaceholderText, queryByText, rerender } = render(<ResetPasswordScreen />);
+    await findByText('This reset link is invalid or has expired.');
+
+    mockParams.mockReturnValue(VALID_PARAMS);
+    rerender(<ResetPasswordScreen />);
+    await findByPlaceholderText('New password');
+    expect(queryByText('This reset link is invalid or has expired.')).toBeNull();
   });
 });
