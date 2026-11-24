@@ -50,7 +50,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest --watchAll=false",
-    "test:watch": "jest --watchAll"
+    "test:watch": "jest --watchAll",
+    "test:coverage": "jest --watchAll=false --coverage"
   },
   "jest": {
     "preset": "jest-expo",
@@ -60,6 +61,7 @@
     "setupFiles": [
       "<rootDir>/jest.setup.ts"
     ],
+    "globalSetup": "<rootDir>/jest.globalSetup.js",
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|@supabase)"
     ],
@@ -80,7 +82,37 @@
     },
     "testMatch": [
       "**/__tests__/**/*.[jt]s?(x)"
-    ]
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.{ts,tsx}",
+      "app/**/*.{ts,tsx}",
+      "!**/*.d.ts",
+      "!**/__mocks__/**",
+      "!**/__tests__/**",
+      "!src/locales/**",
+      "!src/model/association/Association.ts",
+      "!src/model/association/associationRepository.ts",
+      "!src/model/user/userRepository.ts",
+      "!src/model/map/Location.ts",
+      "!src/model/map/locationRepository.ts",
+      "!src/model/authentication/auth.ts",
+      "!src/model/event/eventRepository.ts"
+    ],
+    "coverageReporters": [
+      "text",
+      "text-summary",
+      "html",
+      "json-summary",
+      "lcov"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 48,
+        "statements": 45,
+        "branches": 38,
+        "functions": 42
+      }
+    }
   },
   "private": true
 }
