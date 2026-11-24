@@ -54,7 +54,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Covered |
 | R6 | Admin event form validation | Functional | Unit | M | EP/BVA | Untested |
 | R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Untested |
-| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Untested |
+| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Partial: 87/96 cells pass; 9 fail (findings 11, 12) |
 | R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth | Partial |
 | R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Partial |
 | R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
@@ -153,7 +153,18 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `supabase/migrations/002_rls_policies.sql:36,45,55,74-91`, `supabase/migrations/004_app_admin_policies.sql:28-38`
 - **Approach:** a local Supabase with one JWT per role, driven by a decision table of role (student / other club's admin / club admin / app admin) × operation (select / insert / update / delete) × own or other university.
 - **Justification:** RLS is enforced inside Postgres. Mocks would only test our assumptions about it, while a decision table makes every role/operation combination explicit.
-- **Status:** untested at the database level. Only the client-side permission check is tested, in `__tests__/model/UserPermissions.test.ts` and `__tests__/flows/adminFlow.test.ts`.
+- **Status:** partial: tested at DB level on 24 Nov; 9 cells fail.
+  - **Where:** `__tests__/db/rlsPolicies.db.test.ts` on the local Supabase, with the decision table in [rls-decision-table.md](rls-decision-table.md).
+  - **Result:** 87 of 96 cells behave as R8 requires. The 9 that don't run as `it.failing`:
+    - finding 11: any university member can create clubs, and events for any club;
+    - finding 12: an app admin can read and delete other universities' clubs and events.
+  - **Supplementary blocks:**
+    - X2 (finding 13): self-enrolment in another university's event is allowed;
+    - push_tokens (findings 14 and 15): confirms drift observations O2 and O1;
+    - F1–F3: finding 1 is downgraded;
+    - anon (N1–N12): passes.
+  - **Run 1:** [evidence/r8-rls-run1.txt](evidence/r8-rls-run1.txt).
+  - **Client-side checks:** also tested in `__tests__/model/UserPermissions.test.ts` and `__tests__/flows/adminFlow.test.ts`.
 
 **R9: Unsupported email domain rejected.**
 - **Requirement:** a user whose email domain is not in `universities` is signed out on sign-in and shown "Your university is not yet supported…". No profile row is created.
@@ -328,8 +339,8 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 | Status | Count | IDs |
 |---|---|---|
 | Covered | 5 | R1, R2 (against the fake), R5, R11, R19 |
-| Partial | 7 | R3, R4, R9, R10, R12, R13, R17 |
-| Untested | 7 | R6, R7, R8, R14, R15, R16, R18 |
+| Partial | 8 | R3, R4, R8, R9, R10, R12, R13, R17 |
+| Untested | 6 | R6, R7, R14, R15, R16, R18 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
 
@@ -359,6 +370,7 @@ These issues were found by reading the code. They are inspection results to reus
    - The `handle_new_user` trigger compares `split_part(email, '@', 2)` case-sensitively (`003_auth_trigger.sql:21`).
    - So a mixed-case email can be treated differently by the two paths. This affects R9.
    - **Evidence (24 Nov):** R9's case property P1, run against a case-sensitive model of the trigger, fails. fast-check shrinks the counterexample to `epfl.cH` ([evidence/r9-property-vs-case-sensitive-model.txt](evidence/r9-property-vs-case-sensitive-model.txt)). The same property holds for the client gate.
+   - **Downgraded to latent (24 Nov, R8 block F1–F3 on the local Supabase).** Creating users through the auth admin API with `…@EPFL.CH` and `…@Epfl.Ch` stores the email as `…@epfl.ch`, because Supabase Auth (GoTrue) lower-cases emails, so `handle_new_user` matched EPFL in all three cases. The trigger is still case-sensitive, but it can only be hit by rows written to `auth.users` without going through Auth. No fix is needed for sign-up; it is recorded for completeness.
 2. **The Home screen has no error handling.**
    - `load()` in `app/(tabs)/index.tsx:24` awaits several repository calls with no `try/catch`.
    - A rejected promise there is unhandled, rather than shown as an error state. This affects R13.
@@ -408,6 +420,35 @@ These issues were found by reading the code. They are inspection results to reus
      - **Green:** `app/_layout.tsx` now wraps both ids in `encodeURIComponent`, giving `/event-details/..%2Fadmin`, `/event-details/1%2Fattendees` and `/association/..%2Fadmin`. Each stays a single route segment.
    - **Residual gap: fixed 24 Nov**, test-first, in the same PR. `encodeURIComponent` leaves `.` and `..` unchanged, so B7 (`eventId: '..'`) and B8 (`eventId: '.'`) were added red; they pushed `/event-details/..` and `/event-details/.`. In green, the layout skips any dot-only id, the same way it already skips an empty id, so these cases no longer navigate.
    - **Finding 10 is fully fixed.**
+
+11. **Any member of a university can create clubs, and create events for any club (a defect against R8).** Found 24 Nov by the R8 decision table ([rls-decision-table.md](rls-decision-table.md)).
+   - **Cause:** `associations_write_if_admin` and `events_write_if_association_admin` (`004_app_admin_policies.sql:28-38`) are `FOR ALL` policies. On INSERT, Postgres evaluates only their `WITH CHECK (university_id = get_my_university_id())`, so `is_association_admin`/`is_app_admin` are never checked on insert.
+   - **Cells:**
+     - associations INSERT own by a student, a club admin and another club's admin (R8 and D2: app admin only);
+     - events INSERT own by a student and by another club's admin.
+   - **Threat model and severity: medium-high.**
+     - **Who:** any signed-in user. They need only the public anon key shipped in the app and their own session, calling the REST API directly; the UI hides these actions, but the API doesn't.
+     - **What they gain:** they can create fake clubs in their university and post events under **any** club, impersonating it. Once push delivery works (finding 15), `notify-new-event` sends those events to the club's subscribers.
+     - **Limit:** they can't write to other universities.
+12. **An app admin can read and delete other universities' clubs and events (a defect against R8 isolation).** Found 24 Nov by the R8 decision table.
+   - **Cause:** the same `FOR ALL` policies have `USING (… OR is_app_admin())`. `USING` governs SELECT and DELETE (and the read side of UPDATE) with no university condition. `WITH CHECK` blocks only the new row of INSERT and UPDATE, so cross-university UPDATE is denied (`42501`), but SELECT and DELETE are not.
+   - **Cells:** associations SELECT and DELETE other by the app admin; events SELECT and DELETE other by the app admin.
+   - **Threat model and severity: medium.** This needs an `app_admin` account, a small trusted group. But a compromised or mistaken app admin of one university can delete another university's clubs, and through the cascade their events and attendance. That breaks the per-university separation the rest of the schema enforces.
+13. **A user can enrol in an event of another university (a defect against R8 isolation).** Found 24 Nov by case X2.
+   - **Cause:** `attendees_insert_own` (`002_rls_policies.sql:74-76`) checks only `user_id = auth.uid()`, and the foreign key to `events` is checked without RLS, so an invisible event can be referenced.
+   - **Threat model and severity: low.**
+     - **Who and what it takes:** the user needs the event's UUID, which isn't readable across universities.
+     - **Effect:** an extra attendee row on a foreign event, which inflates counts. The user can still delete their own row.
+14. **Push tokens are readable by every user, and anonymously (a defect; drift observation O2 confirmed).** Found 24 Nov by cases P1 and P2.
+   - **Cause:** the `push_tokens` policy "Service role reads all tokens" (`006_add_push_tokens.sql`) is `FOR SELECT USING (true)` with no `TO` role, so it applies to `anon` and `authenticated`. The service role bypasses RLS anyway, so the policy isn't needed for the edge function.
+   - **Threat model and severity: high.**
+     - **Who:** anyone holding the public anon key, which ships in every app bundle.
+     - **What they get:** every user's Expo push token, together with its `user_id`.
+     - **What they can do with it:** send arbitrary pushes to all users through Expo's push API, unless Expo push security (access tokens) is enabled. That satisfies finding 10's precondition, "can send to the user's push token", for everyone.
+     - **Note:** today the table holds no app-written tokens, because of finding 15. So the exposure only becomes real once finding 15 is fixed, and the two must be fixed together.
+15. **The app never stores a push token: the save is rejected and the error is ignored (a defect; drift observation O1 confirmed).** Found 24 Nov by case P3.
+   - **Cause:** `app/_layout.tsx:64` upserts `{ token, platform, updated_at }` without `user_id`. RLS (`auth.uid() = user_id`) rejects it with `42501 new row violates row-level security policy for table "push_tokens"`, and the app doesn't check the result.
+   - **Severity: high, but functional rather than security.** Push notifications can't reach any user, because `notify-new-event` finds no tokens. This explains TODO.md's "check that `push_tokens` table has rows". It is the same silent-failure pattern as finding 7.
 
 **Open questions** (unverified; these are not findings until checked):
 - **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:

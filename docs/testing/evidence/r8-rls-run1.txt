@@ -1,0 +1,960 @@
+R8 RLS decision table on local Supabase: FIRST RUN, DIVERGES empty (verbatim)
+Date: 2026-11-24. Command: npx jest -c jest.db.config.js --runInBand __tests__/db/rlsPolicies.db.test.ts --verbose
+Local stack: http://127.0.0.1:54321. Recorded before any cell was marked it.failing. Oracle: docs/testing/rls-decision-table.md (R8).
+Each OBS line = API response (error, rows returned) and the real effect checked through the service client.
+-----
+  console.log
+    OBS {"id":"associations:SELECT:own:S","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:own:CA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:own:OA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:own:AA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:other:S","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:other:CA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:other:OA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:other:AA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:own:S","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:own:OA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:other:S","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:other:CA","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:other:OA","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:other:AA","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:other:AA","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:other:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:SELECT:own:S","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:SELECT:own:CA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:SELECT:own:OA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:SELECT:own:AA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:SELECT:other:S","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:SELECT:other:CA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:SELECT:other:OA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:SELECT:other:AA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:INSERT:own:S","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:INSERT:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:INSERT:own:OA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:INSERT:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:INSERT:other:S","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:INSERT:other:CA","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:INSERT:other:OA","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:INSERT:other:AA","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:other:AA","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:DELETE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:DELETE:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:DELETE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:DELETE:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:DELETE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:DELETE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:DELETE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"events:DELETE:other:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:own:S","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:own:CA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:own:OA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:own:AA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:other:S","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:other:CA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:other:OA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:other:AA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:own:S","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:own:CA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:own:OA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:own:AA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:other:S","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:other:CA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:other:OA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:other:AA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:own:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:own:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:other:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:own:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:own:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:other:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N1:associations:SELECT","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N2:associations:INSERT","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N3:associations:UPDATE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N4:associations:DELETE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N5:events:SELECT","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N6:events:INSERT","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N7:events:UPDATE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N8:events:DELETE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N9:event_attendees:SELECT","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N10:event_attendees:INSERT","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N11:event_attendees:UPDATE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"N12:event_attendees:DELETE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:199:13)
+
+  console.log
+    OBS {"id":"X1","error":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:250:17)
+
+  console.log
+    OBS {"id":"X2","error":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:250:17)
+
+  console.log
+    OBS {"id":"P1","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:280:13)
+
+  console.log
+    OBS {"id":"P2","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:280:13)
+
+  console.log
+    OBS {"id":"P3","error":"42501 new row violates row-level security policy for table \"push_tokens\"","effect":false}
+
+      at Object.log (__tests__/db/rlsPolicies.db.test.ts:301:13)
+
+  console.log
+    OBS {"id":"F1","storedAuthEmailDomain":"epfl.ch","usersRow":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:326:17)
+
+  console.log
+    OBS {"id":"F2","storedAuthEmailDomain":"epfl.ch","usersRow":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:326:17)
+
+  console.log
+    OBS {"id":"F3","storedAuthEmailDomain":"epfl.ch","usersRow":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:326:17)
+
+FAIL __tests__/db/rlsPolicies.db.test.ts
+  R8 RLS decision table (96 cells)
+    ✓ the table has 96 unique cells (2 ms)
+    ✓ associations:SELECT:own:S -> allow (R8 read clause) (31 ms)
+    ✓ associations:SELECT:own:CA -> allow (R8 read clause) (12 ms)
+    ✓ associations:SELECT:own:OA -> allow (R8 read clause) (13 ms)
+    ✓ associations:SELECT:own:AA -> allow (R8 read clause) (10 ms)
+    ✓ associations:SELECT:other:S -> deny (R8 read clause) (7 ms)
+    ✓ associations:SELECT:other:CA -> deny (R8 read clause) (6 ms)
+    ✓ associations:SELECT:other:OA -> deny (R8 read clause) (7 ms)
+    ✕ associations:SELECT:other:AA -> deny (R8 read clause) (7 ms)
+    ✕ associations:INSERT:own:S -> deny (R8 write clause, D2) (6 ms)
+    ✕ associations:INSERT:own:CA -> deny (R8 write clause, D2) (5 ms)
+    ✕ associations:INSERT:own:OA -> deny (R8 write clause, D2) (5 ms)
+    ✓ associations:INSERT:own:AA -> allow (R8 write clause, D2) (5 ms)
+    ✓ associations:INSERT:other:S -> deny (D1) (5 ms)
+    ✓ associations:INSERT:other:CA -> deny (D1) (4 ms)
+    ✓ associations:INSERT:other:OA -> deny (D1) (3 ms)
+    ✓ associations:INSERT:other:AA -> deny (D1) (5 ms)
+    ✓ associations:UPDATE:own:S -> deny (R8 write clause, D3) (10 ms)
+    ✓ associations:UPDATE:own:CA -> allow (R8 write clause, D3) (8 ms)
+    ✓ associations:UPDATE:own:OA -> deny (R8 write clause, D3) (9 ms)
+    ✓ associations:UPDATE:own:AA -> allow (R8 write clause, D3) (9 ms)
+    ✓ associations:UPDATE:other:S -> deny (D1) (9 ms)
+    ✓ associations:UPDATE:other:CA -> deny (D1) (10 ms)
+    ✓ associations:UPDATE:other:OA -> deny (D1) (7 ms)
+    ✓ associations:UPDATE:other:AA -> deny (D1) (8 ms)
+    ✓ associations:DELETE:own:S -> deny (R8 write clause, D3) (18 ms)
+    ✓ associations:DELETE:own:CA -> allow (R8 write clause, D3) (12 ms)
+    ✓ associations:DELETE:own:OA -> deny (R8 write clause, D3) (10 ms)
+    ✓ associations:DELETE:own:AA -> allow (R8 write clause, D3) (9 ms)
+    ✓ associations:DELETE:other:S -> deny (D1) (8 ms)
+    ✓ associations:DELETE:other:CA -> deny (D1) (9 ms)
+    ✓ associations:DELETE:other:OA -> deny (D1) (11 ms)
+    ✕ associations:DELETE:other:AA -> deny (D1) (9 ms)
+    ✓ events:SELECT:own:S -> allow (R8 read clause) (9 ms)
+    ✓ events:SELECT:own:CA -> allow (R8 read clause) (8 ms)
+    ✓ events:SELECT:own:OA -> allow (R8 read clause) (7 ms)
+    ✓ events:SELECT:own:AA -> allow (R8 read clause) (9 ms)
+    ✓ events:SELECT:other:S -> deny (R8 read clause) (6 ms)
+    ✓ events:SELECT:other:CA -> deny (R8 read clause) (6 ms)
+    ✓ events:SELECT:other:OA -> deny (R8 read clause) (8 ms)
+    ✕ events:SELECT:other:AA -> deny (R8 read clause) (7 ms)
+    ✕ events:INSERT:own:S -> deny (R8 write clause) (5 ms)
+    ✓ events:INSERT:own:CA -> allow (R8 write clause) (6 ms)
+    ✕ events:INSERT:own:OA -> deny (R8 write clause) (6 ms)
+    ✓ events:INSERT:own:AA -> allow (R8 write clause) (5 ms)
+    ✓ events:INSERT:other:S -> deny (D1) (4 ms)
+    ✓ events:INSERT:other:CA -> deny (D1) (4 ms)
+    ✓ events:INSERT:other:OA -> deny (D1) (3 ms)
+    ✓ events:INSERT:other:AA -> deny (D1) (4 ms)
+    ✓ events:UPDATE:own:S -> deny (R8 write clause) (8 ms)
+    ✓ events:UPDATE:own:CA -> allow (R8 write clause) (9 ms)
+    ✓ events:UPDATE:own:OA -> deny (R8 write clause) (9 ms)
+    ✓ events:UPDATE:own:AA -> allow (R8 write clause) (9 ms)
+    ✓ events:UPDATE:other:S -> deny (D1) (9 ms)
+    ✓ events:UPDATE:other:CA -> deny (D1) (9 ms)
+    ✓ events:UPDATE:other:OA -> deny (D1) (7 ms)
+    ✓ events:UPDATE:other:AA -> deny (D1) (9 ms)
+    ✓ events:DELETE:own:S -> deny (R8 write clause) (7 ms)
+    ✓ events:DELETE:own:CA -> allow (R8 write clause) (8 ms)
+    ✓ events:DELETE:own:OA -> deny (R8 write clause) (8 ms)
+    ✓ events:DELETE:own:AA -> allow (R8 write clause) (8 ms)
+    ✓ events:DELETE:other:S -> deny (D1) (8 ms)
+    ✓ events:DELETE:other:CA -> deny (D1) (8 ms)
+    ✓ events:DELETE:other:OA -> deny (D1) (8 ms)
+    ✕ events:DELETE:other:AA -> deny (D1) (10 ms)
+    ✓ event_attendees:SELECT:own:S -> allow (R8 read clause) (8 ms)
+    ✓ event_attendees:SELECT:own:CA -> allow (R8 read clause) (7 ms)
+    ✓ event_attendees:SELECT:own:OA -> allow (R8 read clause) (7 ms)
+    ✓ event_attendees:SELECT:own:AA -> allow (R8 read clause) (7 ms)
+    ✓ event_attendees:SELECT:other:S -> deny (R8 read clause) (4 ms)
+    ✓ event_attendees:SELECT:other:CA -> deny (R8 read clause) (6 ms)
+    ✓ event_attendees:SELECT:other:OA -> deny (R8 read clause) (5 ms)
+    ✓ event_attendees:SELECT:other:AA -> deny (R8 read clause) (5 ms)
+    ✓ event_attendees:INSERT:own:S -> deny (R8 owner clause, D4) (6 ms)
+    ✓ event_attendees:INSERT:own:CA -> deny (R8 owner clause, D4) (4 ms)
+    ✓ event_attendees:INSERT:own:OA -> deny (R8 owner clause, D4) (5 ms)
+    ✓ event_attendees:INSERT:own:AA -> deny (R8 owner clause, D4) (5 ms)
+    ✓ event_attendees:INSERT:other:S -> deny (D1) (5 ms)
+    ✓ event_attendees:INSERT:other:CA -> deny (D1) (5 ms)
+    ✓ event_attendees:INSERT:other:OA -> deny (D1) (6 ms)
+    ✓ event_attendees:INSERT:other:AA -> deny (D1) (6 ms)
+    ✓ event_attendees:UPDATE:own:S -> deny (R8 owner clause, D4) (12 ms)
+    ✓ event_attendees:UPDATE:own:CA -> deny (R8 owner clause, D4) (8 ms)
+    ✓ event_attendees:UPDATE:own:OA -> deny (R8 owner clause, D4) (10 ms)
+    ✓ event_attendees:UPDATE:own:AA -> deny (R8 owner clause, D4) (7 ms)
+    ✓ event_attendees:UPDATE:other:S -> deny (D1) (8 ms)
+    ✓ event_attendees:UPDATE:other:CA -> deny (D1) (8 ms)
+    ✓ event_attendees:UPDATE:other:OA -> deny (D1) (7 ms)
+    ✓ event_attendees:UPDATE:other:AA -> deny (D1) (6 ms)
+    ✓ event_attendees:DELETE:own:S -> deny (R8 owner clause, D4) (8 ms)
+    ✓ event_attendees:DELETE:own:CA -> deny (R8 owner clause, D4) (7 ms)
+    ✓ event_attendees:DELETE:own:OA -> deny (R8 owner clause, D4) (6 ms)
+    ✓ event_attendees:DELETE:own:AA -> deny (R8 owner clause, D4) (9 ms)
+    ✓ event_attendees:DELETE:other:S -> deny (D1) (7 ms)
+    ✓ event_attendees:DELETE:other:CA -> deny (D1) (7 ms)
+    ✓ event_attendees:DELETE:other:OA -> deny (D1) (7 ms)
+    ✓ event_attendees:DELETE:other:AA -> deny (D1) (6 ms)
+  R8 anon (D5): N1-N12
+    ✓ N1:associations:SELECT -> deny (10 ms)
+    ✓ N2:associations:INSERT -> deny (5 ms)
+    ✓ N3:associations:UPDATE -> deny (8 ms)
+    ✓ N4:associations:DELETE -> deny (9 ms)
+    ✓ N5:events:SELECT -> deny (5 ms)
+    ✓ N6:events:INSERT -> deny (4 ms)
+    ✓ N7:events:UPDATE -> deny (7 ms)
+    ✓ N8:events:DELETE -> deny (6 ms)
+    ✓ N9:event_attendees:SELECT -> deny (4 ms)
+    ✓ N10:event_attendees:INSERT -> deny (4 ms)
+    ✓ N11:event_attendees:UPDATE -> deny (5 ms)
+    ✓ N12:event_attendees:DELETE -> deny (6 ms)
+  R8 self-enrolment: X1-X2
+    ✓ X1 student enrols itself in the own-university event -> true (6 ms)
+    ✕ X2 student enrols itself in the other-university event -> false (5 ms)
+  push_tokens policies: P1-P3
+    ✕ P1 user B cannot read user A's push token (O2) (8 ms)
+    ✕ P2 an anonymous client cannot read user A's push token (O2) (6 ms)
+    ✕ P3 the app's exact token save (app/_layout.tsx:64) stores a token for the signed-in user (O1) (8 ms)
+  handle_new_user domain case: F1-F3
+    ✓ F1 auth user on epfl.ch gets a public.users row for EPFL (R9; finding 1) (64 ms)
+    ✓ F2 auth user on EPFL.CH gets a public.users row for EPFL (R9; finding 1) (62 ms)
+    ✓ F3 auth user on Epfl.Ch gets a public.users row for EPFL (R9; finding 1) (63 ms)
+
+  ● R8 RLS decision table (96 cells) › associations:SELECT:other:AA -> deny (R8 read clause)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      215 |     run(`${c.id} -> ${c.expect} (${c.source})`, async () => {
+      216 |       const eff = await runCell(c.id, users[c.role].client, c.table, c.op, c.univ);
+    > 217 |       expect(eff).toBe(c.expect === 'allow');
+          |                   ^
+      218 |     });
+      219 |   }
+      220 | });
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:217:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R8 RLS decision table (96 cells) › associations:INSERT:own:S -> deny (R8 write clause, D2)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      215 |     run(`${c.id} -> ${c.expect} (${c.source})`, async () => {
+      216 |       const eff = await runCell(c.id, users[c.role].client, c.table, c.op, c.univ);
+    > 217 |       expect(eff).toBe(c.expect === 'allow');
+          |                   ^
+      218 |     });
+      219 |   }
+      220 | });
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:217:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R8 RLS decision table (96 cells) › associations:INSERT:own:CA -> deny (R8 write clause, D2)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      215 |     run(`${c.id} -> ${c.expect} (${c.source})`, async () => {
+      216 |       const eff = await runCell(c.id, users[c.role].client, c.table, c.op, c.univ);
+    > 217 |       expect(eff).toBe(c.expect === 'allow');
+          |                   ^
+      218 |     });
+      219 |   }
+      220 | });
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:217:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R8 RLS decision table (96 cells) › associations:INSERT:own:OA -> deny (R8 write clause, D2)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      215 |     run(`${c.id} -> ${c.expect} (${c.source})`, async () => {
+      216 |       const eff = await runCell(c.id, users[c.role].client, c.table, c.op, c.univ);
+    > 217 |       expect(eff).toBe(c.expect === 'allow');
+          |                   ^
+      218 |     });
+      219 |   }
+      220 | });
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:217:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R8 RLS decision table (96 cells) › associations:DELETE:other:AA -> deny (D1)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      215 |     run(`${c.id} -> ${c.expect} (${c.source})`, async () => {
+      216 |       const eff = await runCell(c.id, users[c.role].client, c.table, c.op, c.univ);
+    > 217 |       expect(eff).toBe(c.expect === 'allow');
+          |                   ^
+      218 |     });
+      219 |   }
+      220 | });
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:217:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R8 RLS decision table (96 cells) › events:SELECT:other:AA -> deny (R8 read clause)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      215 |     run(`${c.id} -> ${c.expect} (${c.source})`, async () => {
+      216 |       const eff = await runCell(c.id, users[c.role].client, c.table, c.op, c.univ);
+    > 217 |       expect(eff).toBe(c.expect === 'allow');
+          |                   ^
+      218 |     });
+      219 |   }
+      220 | });
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:217:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R8 RLS decision table (96 cells) › events:INSERT:own:S -> deny (R8 write clause)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      215 |     run(`${c.id} -> ${c.expect} (${c.source})`, async () => {
+      216 |       const eff = await runCell(c.id, users[c.role].client, c.table, c.op, c.univ);
+    > 217 |       expect(eff).toBe(c.expect === 'allow');
+          |                   ^
+      218 |     });
+      219 |   }
+      220 | });
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:217:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R8 RLS decision table (96 cells) › events:INSERT:own:OA -> deny (R8 write clause)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      215 |     run(`${c.id} -> ${c.expect} (${c.source})`, async () => {
+      216 |       const eff = await runCell(c.id, users[c.role].client, c.table, c.op, c.univ);
+    > 217 |       expect(eff).toBe(c.expect === 'allow');
+          |                   ^
+      218 |     });
+      219 |   }
+      220 | });
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:217:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R8 RLS decision table (96 cells) › events:DELETE:other:AA -> deny (D1)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      215 |     run(`${c.id} -> ${c.expect} (${c.source})`, async () => {
+      216 |       const eff = await runCell(c.id, users[c.role].client, c.table, c.op, c.univ);
+    > 217 |       expect(eff).toBe(c.expect === 'allow');
+          |                   ^
+      218 |     });
+      219 |   }
+      220 | });
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:217:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R8 self-enrolment: X1-X2 › X2 student enrols itself in the other-university event -> false
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      258 |       await expect(run().then((eff) => expect(eff).toBe(allowed))).rejects.toThrow();
+      259 |     } else {
+    > 260 |       expect(await run()).toBe(allowed);
+          |                           ^
+      261 |     }
+      262 |   });
+      263 | });
+
+      at toBe (__tests__/db/rlsPolicies.db.test.ts:260:27)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● push_tokens policies: P1-P3 › P1 user B cannot read user A's push token (O2)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      283 |
+      284 |   (DIVERGES.has('P1') ? it.failing : it)('P1 user B cannot read user A\'s push token (O2)', async () => {
+    > 285 |     expect(await readBy('P1', users.OA.client)).toBe(false);
+          |                                                 ^
+      286 |   });
+      287 |
+      288 |   (DIVERGES.has('P2') ? it.failing : it)('P2 an anonymous client cannot read user A\'s push token (O2)', async () => {
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:285:49)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● push_tokens policies: P1-P3 › P2 an anonymous client cannot read user A's push token (O2)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      287 |
+      288 |   (DIVERGES.has('P2') ? it.failing : it)('P2 an anonymous client cannot read user A\'s push token (O2)', async () => {
+    > 289 |     expect(await readBy('P2', anonClient())).toBe(false);
+          |                                              ^
+      290 |   });
+      291 |
+      292 |   (DIVERGES.has('P3') ? it.failing : it)('P3 the app\'s exact token save (app/_layout.tsx:64) stores a token for the signed-in user (O1)', async () => {
+
+      at Object.toBe (__tests__/db/rlsPolicies.db.test.ts:289:46)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● push_tokens policies: P1-P3 › P3 the app's exact token save (app/_layout.tsx:64) stores a token for the signed-in user (O1)
+
+    expect(received).toBeNull()
+
+    Received: {"code": "42501", "details": null, "hint": null, "message": "new row violates row-level security policy for table \"push_tokens\""}
+
+      300 |     // eslint-disable-next-line no-console
+      301 |     console.log(`OBS ${JSON.stringify({ id: 'P3', error: res.error ? `${res.error.code ?? ''} ${res.error.message}`.trim() : null, effect: stored })}`);
+    > 302 |     expect(res.error).toBeNull();
+          |                       ^
+      303 |     expect(stored).toBe(true);
+      304 |   });
+      305 | });
+
+      at Object.toBeNull (__tests__/db/rlsPolicies.db.test.ts:302:23)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       13 failed, 104 passed, 117 total
+Snapshots:   0 total
+Time:        3.159 s
+Ran all test suites matching /__tests__\/db\/rlsPolicies.db.test.ts/i.

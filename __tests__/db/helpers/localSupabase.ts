@@ -94,12 +94,13 @@ export interface TestUser {
 }
 
 /**
- * Creates a fresh, confirmed auth user on a supported domain (epfl.ch), so the handle_new_user
- * trigger creates its public.users row, and returns a client signed in as that user.
+ * Creates a fresh, confirmed auth user and returns a client signed in as that user.
+ * The domain defaults to epfl.ch. Pass another supported domain (one with a universities row) to
+ * place the user in that university: the handle_new_user trigger maps the domain to its university.
  */
-export async function createTestUser(displayName = 'DB Test User'): Promise<TestUser> {
+export async function createTestUser(displayName = 'DB Test User', domain = 'epfl.ch'): Promise<TestUser> {
   const admin = serviceClient();
-  const email = `test-${randomUUID()}@epfl.ch`;
+  const email = `test-${randomUUID()}@${domain}`;
   const password = `pw-${randomUUID()}`;
 
   const { data, error } = await admin.auth.admin.createUser({
