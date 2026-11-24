@@ -193,7 +193,14 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `src/model/notifications/notificationService.ts:37-46`, `app/_layout.tsx:73-74`
 - **Approach:** EP/BVA on payload shape: null, non-objects, arrays, a missing or unknown type, and wrongly typed fields.
 - **Justification:** the payload is untrusted external input, so the class boundaries of "valid payload" are what must be pinned down.
-- **Status:** partial. The guard is covered by `__tests__/model/notificationPayloadGuard.test.ts`. The wiring in `_layout.tsx` is untested.
+- **Status:** partial: covered, apart from one known defect.
+  - **The guard:** covered by `__tests__/model/notificationPayloadGuard.test.ts`.
+  - **The wiring** (24 Nov): `__tests__/screens/RootLayoutNotificationTap.test.tsx` renders the root layout and fires the captured tap listener.
+    - Partitions N1–N10 and boundaries B1–B3 are green: eventId wins over associationId, and an empty eventId falls through.
+    - L1 is green: both listeners are removed on unmount.
+    - One oracle checks every push: a single, safe route segment.
+  - **B4–B6** (an id containing `..` or `/`) use `it.failing`, because of finding 10.
+  - **Open question:** the cold-start tap, below.
 
 **R13: Backend and geocoder failure handled gracefully.**
 - **Requirement:** if a Supabase query or a Nominatim lookup fails (HTTP error, network rejection or timeout), the affected screen shows an error or empty state and the app keeps running.
@@ -377,3 +384,26 @@ These issues were found by reading the code. They are inspection results to reus
    - **Effect:** an auth email with surrounding whitespace (`alex@epfl.ch `) misses the `universities` row, and a supported user is rejected and signed out.
    - **Severity:** low. The sign-in view model trims the typed email, and Supabase Auth validates email format, so it needs a stored auth email with whitespace.
    - **Fixed 24 Nov**, test-first: D7 was first pinned with `it.failing`, then the red commit made it a normal failing test, then the green commit fixed it. `getCurrentUser` now trims the auth email once, before deriving the domain, the stored profile email and the display-name fallback. D7 passes.
+10. **A push-notification payload can steer navigation to unintended routes (path injection; a defect against R12).** Found 24 Nov by boundary cases B4–B6.
+   - **Cause:** `app/_layout.tsx:75-80` puts `eventId` and `associationId` into the route unencoded: `router.push(`/event-details/${data.eventId}`)`.
+   - **What is pushed today:**
+     - `eventId: '../admin'` → `/event-details/../admin`
+     - `eventId: '1/attendees'` → `/event-details/1/attendees`
+     - `associationId: '../admin'` → `/association/../admin`
+
+     The payload guard only checks that the ids are strings.
+   - **Threat model and severity: low to medium.** Exploiting this needs the ability to send a push to the user's Expo push token, which means our own `notify-new-event` function, or anyone who has obtained the token. It doesn't need app access.
+     - **Impact:** after tapping, the user is navigated to a different screen inside the app.
+     - **Client-side permission checks:** only the admin console's club list is filtered by role (`useSelectAssociationViewModel`). Deeper admin routes don't check permissions on the client, so a crafted path could open one.
+     - **Writes:** these still rely on Supabase RLS (R8), which isn't yet verified at the database level.
+     - **Not verified:** how Expo Router resolves `..` on a device.
+   - **Suggested fix (for a TDD cycle):** `encodeURIComponent` the id, or reject ids that don't match the id format.
+   - **Test status:** pinned by `it.failing` B4–B6, which flip to failures once fixed.
+
+**Open questions** (unverified; these are not findings until checked):
+- **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:
+  1. Install a build and sign in with a test account subscribed to a club.
+  2. Force-quit the app (swipe it away).
+  3. Send a push with `{ type: 'newEventsFromSubscriptions', eventId }` to that device's token. Either insert an event for the subscribed club so `notify-new-event` sends it, or use the Expo push notification tool.
+  4. Tap the notification.
+  5. Record whether the event-details screen for that id opens (OK) or the app lands on Home (defect, which then becomes a numbered finding).
