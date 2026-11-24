@@ -54,7 +54,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Covered |
 | R6 | Admin event form validation | Functional | Unit | M | EP/BVA | Untested |
 | R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Untested |
-| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Partial: 87/96 cells pass; 9 fail (findings 11, 12) |
+| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed locally); finding 13 open |
 | R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth | Partial |
 | R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Partial |
 | R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
@@ -153,7 +153,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `supabase/migrations/002_rls_policies.sql:36,45,55,74-91`, `supabase/migrations/004_app_admin_policies.sql:28-38`
 - **Approach:** a local Supabase with one JWT per role, driven by a decision table of role (student / other club's admin / club admin / app admin) × operation (select / insert / update / delete) × own or other university.
 - **Justification:** RLS is enforced inside Postgres. Mocks would only test our assumptions about it, while a decision table makes every role/operation combination explicit.
-- **Status:** partial: tested at DB level on 24 Nov; 9 cells fail.
+- **Status:** covered: **96 of 96 cells pass** after findings 11 and 12 were fixed locally (migration 008, 24 Nov). Finding 13 (X2) is still open. The history follows.
   - **Where:** `__tests__/db/rlsPolicies.db.test.ts` on the local Supabase, with the decision table in [rls-decision-table.md](rls-decision-table.md).
   - **Result:** 87 of 96 cells behave as R8 requires. The 9 that don't run as `it.failing`:
     - finding 11: any university member can create clubs, and events for any club;
@@ -338,8 +338,8 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 5 | R1, R2 (against the fake), R5, R11, R19 |
-| Partial | 8 | R3, R4, R8, R9, R10, R12, R13, R17 |
+| Covered | 6 | R1, R2 (against the fake), R5, R8, R11, R19 |
+| Partial | 7 | R3, R4, R9, R10, R12, R13, R17 |
 | Untested | 6 | R6, R7, R14, R15, R16, R18 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
@@ -430,9 +430,16 @@ These issues were found by reading the code. They are inspection results to reus
      - **Who:** any signed-in user. They need only the public anon key shipped in the app and their own session, calling the REST API directly; the UI hides these actions, but the API doesn't.
      - **What they gain:** they can create fake clubs in their university and post events under **any** club, impersonating it. Once push delivery works (finding 15), `notify-new-event` sends those events to the club's subscribers.
      - **Limit:** they can't write to other universities.
+   - **Fixed locally on 24 Nov**, together with finding 12 (TDD on branch `fix/admin-write-policies`).
+     - **The fix:** migration `supabase/migrations/008_fix_admin_write_policies.sql` replaces the `FOR ALL` write policies with separate INSERT, UPDATE and DELETE policies, all `TO authenticated`. Every one is pinned to the actor's own university and requires club admin or app admin; creating a club is app-admin only; and an event's club must belong to the event's university.
+     - **Verified:** the 9 cells pass. A per-cell comparison with run 1 shows that no other cell, anon case or X1 changed (evidence: [f11-12-red.txt](evidence/f11-12-red.txt) → [f11-12-green.txt](evidence/f11-12-green.txt)).
+     - **App regression check:** every club and event write in the app still passes 008. Club create is reached only by app admins (`canAddAssociation`); club edit and delete, and event create, edit and delete, are reached by the club's admin or an app admin; and payloads set `university_id` from the current user.
+     - **Drift:** the local fake repositories (`associationRepositoryLocal`, `eventRepositoryLocal`) enforce **no** permissions at all, so tests on the fakes can't catch permission bugs. That is covered by these DB tests.
+     - **Production pending:** the project owner must apply migration 008 to the real project.
 12. **An app admin can read and delete other universities' clubs and events (a defect against R8 isolation).** Found 24 Nov by the R8 decision table.
    - **Cause:** the same `FOR ALL` policies have `USING (… OR is_app_admin())`. `USING` governs SELECT and DELETE (and the read side of UPDATE) with no university condition. `WITH CHECK` blocks only the new row of INSERT and UPDATE, so cross-university UPDATE is denied (`42501`), but SELECT and DELETE are not.
    - **Cells:** associations SELECT and DELETE other by the app admin; events SELECT and DELETE other by the app admin.
+   - **Fixed locally on 24 Nov** by migration 008, together with finding 11 (see above): the write policies no longer grant SELECT, and DELETE is pinned to the own university. Production pending.
    - **Threat model and severity: medium.** This needs an `app_admin` account, a small trusted group. But a compromised or mistaken app admin of one university can delete another university's clubs, and through the cascade their events and attendance. That breaks the per-university separation the rest of the schema enforces.
 13. **A user can enrol in an event of another university (a defect against R8 isolation).** Found 24 Nov by case X2.
    - **Cause:** `attendees_insert_own` (`002_rls_policies.sql:74-76`) checks only `user_id = auth.uid()`, and the foreign key to `events` is checked without RLS, so an invisible event can be referenced.

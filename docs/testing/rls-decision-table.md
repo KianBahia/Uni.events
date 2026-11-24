@@ -88,7 +88,15 @@ The matrix has 23 allow cells (associations 9, events 10, attendees 4) and 73 de
 ### O5: R5's friends-only attendee names (an observation)
 R5 shows attendee *names* to friends only. R8 allows any same-university user to read attendee rows, so the event_attendees SELECT own-university cells expect ✓, and R8 is what this table tests. If those cells return other users' attendee rows to S, OA and so on, then R5's friends-only rule is enforced only in the client (`useEventDetailsViewModel`). This is recorded as observation **O5**, not a finding. The evidence is in the results below.
 
-## Results (local Supabase, 24 Nov)
+## Results after the fix (migration 008, 24 Nov)
+
+Findings 11 and 12 were fixed locally with TDD: a red commit, then migration `008_fix_admin_write_policies.sql`, which uses separate INSERT, UPDATE and DELETE policies, each `TO authenticated` and pinned to the own university.
+- **Now:** **all 96 cells behave as R8 requires.**
+- **Unchanged elsewhere:** a per-cell comparison of effects with run 1 shows only the 9 finding-11/12 cells changed, all now denied. The other 87 cells, N1–N12 and X1 are unchanged.
+- **Still open:** X2 (finding 13).
+- **Evidence:** [f11-12-red.txt](evidence/f11-12-red.txt), [f11-12-green.txt](evidence/f11-12-green.txt).
+
+## Results of the first run (local Supabase, 24 Nov)
 
 Run 1 (no cell marked as expected-to-fail) is saved verbatim in [evidence/r8-rls-run1.txt](evidence/r8-rls-run1.txt). Each cell's `OBS` line there shows the API response and the effect.
 
