@@ -2,12 +2,13 @@
 // The link arrives through Expo Router's route params: the URL fragment is under params['#'] and
 // query values under their own keys (assumption A5). Spec: docs/testing/requirements.md (R19).
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useResetPasswordViewModel } from '../src/ui/hooks/useResetPasswordViewModel';
 import { ActionButton } from '../src/ui/components/SubmitButton';
+import { PasswordField } from '../src/ui/components/PasswordField';
 import { typeScale, spacing, useDynamicColors } from '../src/ui/theme';
 
 type Params = Record<string, string | string[] | undefined>;
@@ -59,30 +60,18 @@ export default function ResetPasswordScreen() {
             </View>
           ) : null}
 
-          <View style={[styles.inputBox, { borderColor: colors.outlineVariant, backgroundColor: pageBg }]}>
-            <TextInput
-              style={[styles.input, { color: colors.onSurface }]}
-              value={vm.newPassword}
-              onChangeText={vm.setNewPassword}
-              placeholder={t('reset_password.new_placeholder')}
-              placeholderTextColor={colors.onSurfaceVariant}
-              secureTextEntry
-              autoCapitalize="none"
-              returnKeyType="next"
-            />
-          </View>
-          <View style={[styles.inputBox, { borderColor: colors.outlineVariant, backgroundColor: pageBg }]}>
-            <TextInput
-              style={[styles.input, { color: colors.onSurface }]}
-              value={vm.confirmPassword}
-              onChangeText={vm.setConfirmPassword}
-              placeholder={t('reset_password.confirm_placeholder')}
-              placeholderTextColor={colors.onSurfaceVariant}
-              secureTextEntry
-              autoCapitalize="none"
-              returnKeyType="done"
-            />
-          </View>
+          <PasswordField
+            value={vm.newPassword}
+            onChangeText={vm.setNewPassword}
+            placeholder={t('reset_password.new_placeholder')}
+            returnKeyType="next"
+          />
+          <PasswordField
+            value={vm.confirmPassword}
+            onChangeText={vm.setConfirmPassword}
+            placeholder={t('reset_password.confirm_placeholder')}
+            returnKeyType="done"
+          />
 
           <ActionButton
             label={t('reset_password.submit')}
@@ -112,14 +101,4 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   bannerErrorText: { ...typeScale.bodySmall, flex: 1, lineHeight: 18 },
-
-  inputBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: 1.5,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-  },
-  input: { ...typeScale.bodyMedium, flex: 1, padding: 0 },
 });

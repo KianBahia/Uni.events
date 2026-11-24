@@ -4,6 +4,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'expo-router'
 import { supabase } from '../../model/db/supabaseClient'
+import { MIN_PASSWORD_LENGTH } from '../../model/user/passwordPolicy'
 import i18n from '../../i18n'
 
 export type ResetLinkState = 'checking' | 'valid' | 'invalid'
@@ -60,7 +61,7 @@ export function useResetPasswordViewModel(url: string | null) {
 
     // C3: validation order is empty, then length, then match
     if (!newPassword || !confirmPassword) { setError(i18n.t('reset_password.errors.empty')); return }
-    if (newPassword.length < 6) { setError(i18n.t('reset_password.errors.too_short')); return }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) { setError(i18n.t('reset_password.errors.too_short')); return }
     if (newPassword !== confirmPassword) { setError(i18n.t('reset_password.errors.mismatch')); return }
 
     setLoading(true)

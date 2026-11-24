@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { supabase } from '../../model/db/supabaseClient'
 import { RESET_PASSWORD_DEEP_LINK } from '../../constants/routes'
+import { MIN_PASSWORD_LENGTH } from '../../model/user/passwordPolicy'
 import { userRepository } from '../../model/db/repositoryFactory'
 
 function friendlyError(message: string): string {
@@ -29,7 +30,7 @@ export function useChangePasswordViewModel() {
   async function submit(onSuccess: () => void) {
     setError(null)
     if (!oldPassword) { setError('Enter your current password.'); return }
-    if (newPassword.length < 6) { setError('New password must be at least 6 characters.'); return }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) { setError('New password must be at least 6 characters.'); return }
     if (newPassword !== confirmPassword) { setError('New passwords do not match.'); return }
 
     setLoading(true)
