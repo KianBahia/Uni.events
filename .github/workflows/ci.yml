@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push to the same branch/PR cancels the run that is still in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies (clean, from lockfile)
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Run tests with coverage (threshold enforced)
+        run: npm run test:coverage -- --ci
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Write coverage summary
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            const out = process.env.GITHUB_STEP_SUMMARY;
+            const file = "coverage/coverage-summary.json";
+            if (!fs.existsSync(file)) {
+              fs.appendFileSync(out, "## Coverage\n\nNo coverage produced\n");
+              console.log("No coverage produced");
+              process.exit(0);
+            }
+            const t = JSON.parse(fs.readFileSync(file, "utf8")).total;
+            const row = (name, m) => `| ${name} | ${m.pct}% | ${m.covered} / ${m.total} |`;
+            const md = [
+              "## Coverage",
+              "",
+              "| Metric | % | Covered / Total |",
+              "|---|---|---|",
+              row("Lines", t.lines),
+              row("Statements", t.statements),
+              row("Branches", t.branches),
+              row("Functions", t.functions),
+              "",
+            ].join("\n");
+            fs.appendFileSync(out, md);
+            console.log(md);
+          '
