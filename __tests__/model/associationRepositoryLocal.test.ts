@@ -141,13 +141,15 @@ describe('associationRepositoryLocal', () => {
     it('returns events belonging to a seeded association', async () => {
       const result = await associationRepositoryLocal.getEventsForAssociation('asso-sat');
       expect(result.success).toBe(true);
-      expect(result.data!.every((e) => e.association_id === 'asso-sat')).toBe(true);
+      if (!result.success) throw result.error;
+      expect(result.data.every((e) => e.association_id === 'asso-sat')).toBe(true);
     });
 
     it('returns empty array for a seeded association with no events', async () => {
       // asso-esn has no events in local seed data
       const result = await associationRepositoryLocal.getEventsForAssociation('asso-esn');
       expect(result.success).toBe(true);
+      if (!result.success) throw result.error;
       expect(result.data).toEqual([]);
     });
 

@@ -86,7 +86,8 @@ describe('Association subscription flow', () => {
   it('getEventsForAssociation returns only that associations events', async () => {
     const result = await associationRepositoryLocal.getEventsForAssociation('asso-sat');
     expect(result.success).toBe(true);
-    result.data!.forEach((e) => {
+    if (!result.success) throw result.error;
+    result.data.forEach((e) => {
       expect(e.association_id).toBe('asso-sat');
     });
   });

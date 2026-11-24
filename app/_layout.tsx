@@ -9,7 +9,7 @@ import { useThemeStore } from '../src/model/store/themeStore';
 import { prefetchProfile } from '../src/ui/hooks/useProfileViewModel';
 import {
   getExpoPushToken,
-  UniEventsNotificationData,
+  isUniEventsNotificationData,
 } from '../src/model/notifications/notificationService';
 import '../src/i18n';
 import '../global.css';
@@ -70,10 +70,11 @@ export default function RootLayout() {
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(
       (response) => {
-        const data = response.notification.request.content.data as UniEventsNotificationData;
-        if (data?.eventId) {
+        const data = response.notification.request.content.data;
+        if (!isUniEventsNotificationData(data)) return;
+        if (data.eventId) {
           router.push(`/event-details/${data.eventId}`);
-        } else if (data?.associationId) {
+        } else if (data.associationId) {
           router.push(`/association/${data.associationId}`);
         }
       }

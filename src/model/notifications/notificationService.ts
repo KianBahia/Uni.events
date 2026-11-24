@@ -6,6 +6,8 @@ import { Platform } from 'react-native'
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
   }),
@@ -27,6 +29,20 @@ export interface UniEventsNotificationData {
   type: NotificationType
   eventId?: string
   associationId?: string
+}
+
+const NOTIFICATION_TYPES: readonly NotificationType[] = ['newEventsFromSubscriptions', 'friendsEnrolling']
+
+/** Runtime check for an incoming push payload before treating it as UniEventsNotificationData */
+export function isUniEventsNotificationData(data: unknown): data is UniEventsNotificationData {
+  if (typeof data !== 'object' || data === null) return false
+  const d = data as Record<string, unknown>
+  return (
+    typeof d.type === 'string' &&
+    (NOTIFICATION_TYPES as readonly string[]).includes(d.type) &&
+    (d.eventId === undefined || typeof d.eventId === 'string') &&
+    (d.associationId === undefined || typeof d.associationId === 'string')
+  )
 }
 
 // ── Defaults ──────────────────────────────────────────────────────

@@ -232,7 +232,8 @@ describe('Full user journey — end to end', () => {
 
     const result = await associationRepositoryLocal.getEventsForAssociation(NEW_ASSOCIATION.id);
     expect(result.success).toBe(true);
-    expect(result.data!.some((e) => e.id === NEW_EVENT.id)).toBe(true);
+    if (!result.success) throw result.error;
+    expect(result.data.some((e) => e.id === NEW_EVENT.id)).toBe(true);
   });
 
   // ── Step 6: Subscribe to the association ──────────────────────────
