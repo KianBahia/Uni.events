@@ -1,0 +1,32 @@
+R9 property P1 vs a case-sensitive model of the SQL trigger (requirements finding 1 / §6.1)
+Date: 2026-11-24. fast-check 4.11.0. Generated with a throwaway scratch test (not committed).
+
+Property (same as P1 in __tests__/model/userRepositorySupabase.domainGate.test.ts):
+  for any domain d in oneof(constantFrom('epfl.ch','unknown.edu'), fc.domain()) and any random
+  upper/lower-case mask, accepts(alex@<variant>) === accepts(alex@<lower-case d>)
+  seed 20261124, numRuns 200.
+
+Model under test (supabase/migrations/003_auth_trigger.sql, handle_new_user):
+  v_domain := split_part(NEW.email, '@', 2);
+  SELECT id FROM universities WHERE email_domain = v_domain;   -- no lower(): case-sensitive
+  universities = { 'epfl.ch' }
+
+Result: the property FAILS against the trigger model. Against the client gate
+(userRepositorySupabase.getCurrentUser, which lower-cases) the same property holds (P1 green).
+
+fast-check output:
+Property failed after 13 tests
+{ seed: 20261124, path: "12:0:0:0", endOnFailure: true }
+Counterexample: [{"lower":"epfl.ch","variant":"epfl.cH"}]
+Shrunk 3 time(s)
+
+Encountered failures were:
+- [{"lower":"epfl.ch","variant":"EpFl.CH"}]
+- [{"lower":"epfl.ch","variant":"epFl.CH"}]
+- [{"lower":"epfl.ch","variant":"epfl.CH"}]
+- [{"lower":"epfl.ch","variant":"epfl.cH"}]
+
+Interpretation: a sign-up as alex@epfl.cH (any non-lower-case variant of a supported domain) gets no
+profile row from the trigger, although the client gate and validate-signup would accept it. Minimal
+counterexample after shrinking: variant "epfl.cH" (one upper-case letter). To be confirmed against the
+real trigger on the local Supabase (test-plan, Thu 26).

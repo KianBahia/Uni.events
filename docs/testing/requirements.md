@@ -160,7 +160,14 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `src/model/user/userRepositorySupabase.ts:48-53`, `src/ui/hooks/useSignInViewModel.ts:55-62`, `supabase/functions/validate-signup/index.ts:35-44`
 - **Approach:** EP over domains (supported, unsupported, upper-case variant, subdomain, missing `@`) with mocked Supabase auth.
 - **Justification:** acceptance depends only on which class the domain falls into, and the case and subdomain classes are where matching bugs hide.
-- **Status:** partial. `__tests__/screens/SignInScreen.test.tsx` covers the unsupported domain only.
+- **Status:** partial. The client gate is covered; the DB trigger is pending.
+  - **`__tests__/model/userRepositorySupabase.domainGate.test.ts`** (24 Nov) drives the sign-in view model through the real `userRepositorySupabase` over the mocked client:
+    - partitions D1–D8, with D7 marked `it.failing`;
+    - property P1 (fast-check, seed 20261124, 200 runs): any case variant of a domain gets the same result as its lower-case form. It holds for the client gate.
+  - **D7** (trailing whitespace on a supported domain) is a known defect, finding 9, so it uses `it.failing`.
+  - **D8:** the gate only runs on a user's **first** sign-in, when no `users` row exists yet. An existing profile is returned without a domain check, so removing a university from `universities` does not lock out its existing users.
+  - **Earlier coverage:** `__tests__/screens/SignInScreen.test.tsx` covers the unsupported message.
+  - **Still pending:** the SQL trigger's case-sensitivity (finding 1), which fails P1 against a model of the trigger ([evidence](evidence/r9-property-vs-case-sensitive-model.txt)) and needs the local Supabase.
 
 **R10: Account deletion removes all user data.**
 - **Requirement:**
@@ -343,6 +350,7 @@ These issues were found by reading the code. They are inspection results to reus
    - `getCurrentUser` lowercases the email domain (`userRepositorySupabase.ts:48`), and so does `validate-signup`.
    - The `handle_new_user` trigger compares `split_part(email, '@', 2)` case-sensitively (`003_auth_trigger.sql:21`).
    - So a mixed-case email can be treated differently by the two paths. This affects R9.
+   - **Evidence (24 Nov):** R9's case property P1, run against a case-sensitive model of the trigger, fails. fast-check shrinks the counterexample to `epfl.cH` ([evidence/r9-property-vs-case-sensitive-model.txt](evidence/r9-property-vs-case-sensitive-model.txt)). The same property holds for the client gate.
 2. **The Home screen has no error handling.**
    - `load()` in `app/(tabs)/index.tsx:24` awaits several repository calls with no `try/catch`.
    - A rejected promise there is unhandled, rather than shown as an error state. This affects R13.
@@ -364,3 +372,8 @@ These issues were found by reading the code. They are inspection results to reus
 8. **There is no way to withdraw a sent friend request (a missing feature).**
    - Once A has sent a request (S1), neither `declineFriendRequest`, which only handles incoming requests, nor `removeFriend`, which only handles accepted friendships, removes it. No other API does.
    - R2 doesn't require withdrawal, so this is not a defect against R2. It is a gap in the feature, recorded for the product backlog.
+9. **The sign-in domain gate doesn't trim the domain (a defect against R9).** Found 24 Nov by partition D7.
+   - **Cause:** `getCurrentUser` (`userRepositorySupabase.ts:48`) lower-cases but doesn't trim the email domain.
+   - **Effect:** an auth email with surrounding whitespace (`alex@epfl.ch `) misses the `universities` row, and a supported user is rejected and signed out.
+   - **Severity:** low. The sign-in view model trims the typed email, and Supabase Auth validates email format, so it needs a stored auth email with whitespace.
+   - **Test status:** pinned by `it.failing` D7, which stays green until the fix and then fails, signalling that `.failing` should be removed.
