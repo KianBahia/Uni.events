@@ -1,0 +1,302 @@
+# Requirements analysis
+
+**Date:** 2026-11-24. This analysis is based on reading the code at that date: `app/`, `src/`, `supabase/migrations/`, `supabase/functions/` and `TODO.md`. Every later test is traced back to an ID here (R1–R18).
+
+## 1. System under test
+
+**Scope.** Uni.Events is an Expo / React Native app for university club events. Students can:
+- browse and search events
+- view a calendar
+- enrol in events
+- subscribe to clubs
+- manage friends
+- receive push notifications
+- manage their account
+
+Club admins manage their clubs' events. App admins manage all clubs. Data comes from in-memory fake repositories (the default, `src/model/db/repositoryFactory.ts:14`) or from Supabase (`EXPO_PUBLIC_USE_LOCAL_DATA=false`).
+
+**Actors**
+- **Student:** `users.role = 'student'`.
+- **Club admin:** `role = 'association_admin'`, plus a row in `association_admins` for each club they manage.
+- **App admin:** `role = 'app_admin'`. Can create clubs and edit any club or event.
+
+**External dependencies**
+- **Supabase:**
+  - Auth (email/password)
+  - Postgres with row-level security (RLS)
+  - Storage buckets for images
+  - edge functions `delete-account`, `validate-signup` and `notify-new-event`
+- **Expo push service** (`exp.host`), which delivers to APNs/FCM.
+- **Nominatim** (OpenStreetMap geocoding), used for event locations.
+- **react-native-maps**, used for the event map.
+
+## 2. Requirements
+
+**Priority** is risk: the impact of a failure × the likelihood of a defect.
+- **H:** security, data loss, or core flows with complex logic.
+- **M:** visible but contained failures.
+- **L:** cosmetic issues or low likelihood.
+
+Priority sets the order of the test plan: all H requirements are addressed before M, and M before L.
+
+**Test approach abbreviations:**
+- **EP / BVA:** equivalence partitioning and boundary value analysis.
+- **PBT:** property-based testing.
+- **STT:** state-transition testing.
+- **Local Supabase:** `supabase start` (Postgres, RLS and edge functions in Docker).
+
+| ID | Requirement (short) | Type | Level | Pri | Approach | Current status |
+|---|---|---|---|---|---|---|
+| R1 | Event price formatting | Functional | Unit | M | EP/BVA, PBT, fault injection | Covered |
+| R2 | Friend-request lifecycle | Functional | Unit | H | STT | Partial |
+| R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query | Partial |
+| R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Partial |
+| R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Partial |
+| R6 | Admin event form validation | Functional | Unit | M | EP/BVA | Untested |
+| R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Untested |
+| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Untested |
+| R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth | Partial |
+| R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Partial |
+| R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
+| R12 | Malformed notification payloads ignored | Robustness | Unit | M | EP/BVA | Partial |
+| R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) | Partial |
+| R14 | Filter/group 1000 events ≤ 16 ms p95 | Performance | Unit | M | Repeated timing, percentiles | Untested |
+| R15 | Nominatim request rate bounded | Efficiency (measurable) | Unit | M | BVA with fake timers, call counting | Untested |
+| R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis, inspection | Untested |
+| R17 | Dark mode consistent and persisted | Qualitative | System | L | Inspection, screenshots, persistence test | Partial |
+| R18 | Interactive elements have accessibility labels | Qualitative | System | L | Static analysis (a11y lint), inspection | Untested |
+
+## 3. Requirement details
+
+**R1: Event price formatting.**
+- **Requirement:** `formatEventPrice` returns `"Free"` when `price_type` is `free` or `price_amount` is null. Otherwise it returns `"<currency> <amount>"`, with the amount to exactly 2 decimal places and the currency defaulting to `CHF`.
+- **Source:** `src/model/event/Event.ts:26-30`
+- **Approach:**
+  - EP/BVA: free with an amount, paid with null, 0, 0.005, large values, and a missing currency.
+  - PBT: for any finite amount ≥ 0, the output matches `^[A-Z]{3} \d+\.\d{2}$`.
+  - Manual fault injection: PR #1 changed `toFixed(2)` to `toFixed(1)`, and 8 tests at 3 levels caught it.
+  - Automated mutation testing with Stryker is planned.
+- **Justification:** a pure function with clear input classes suits EP/BVA. The format invariant holds for all inputs, which suits PBT.
+- **Status:** `__tests__/model/eventUtils.test.ts`, `__tests__/components/EventCard.test.tsx`
+
+**R2: Friend-request lifecycle.**
+- **Requirement:** friendship status follows these transitions:
+  - none → pending_sent (for the sender) or pending_received (for the recipient)
+  - pending → friends on accept
+  - pending → none on decline
+  - a request sent to someone who already requested you auto-accepts
+  - friends → none on remove
+  - self-requests, accepting with no pending request, and removing a non-friend are rejected
+- **Source:** `src/model/user/userRepositoryLocal.ts:198-260`, `src/model/user/userRepositorySupabase.ts:190-276`, `supabase/migrations/005_friend_requests.sql`
+- **Approach:** STT. Build a state table and cover every valid transition, plus every invalid event in each state.
+- **Justification:** behaviour depends on the stored request state and on who sent it, which is exactly what a state model makes explicit and lets you exhaust.
+- **Status:** partial.
+  - Valid transitions are covered in `__tests__/model/userRepositoryLocal.test.ts` and `__tests__/hooks/useManageFriendsViewModel.test.ts`.
+  - Invalid events and the self-request are untested.
+
+**R3: Home search and "For You" filter.**
+- **Requirement:**
+  - With "All Events", the list shows the events whose title or category contains the query, case-insensitively.
+  - With "For You", it shows the user's enrolled events first, then non-enrolled events from subscribed clubs.
+- **Source:** `app/(tabs)/index.tsx:48-58`
+- **Approach:** EP over filter (All / For You) × query (empty / title hit / category hit / no hit), using the local fake repositories.
+- **Justification:** the output is determined by a few independent input classes, so a partition cross-product gives systematic coverage with few tests.
+- **Status:** partial. `__tests__/screens/HomeScreen.test.tsx` covers title search and the empty For You list. Category matching and For You ordering are untested.
+
+**R4: Calendar grid and events per day.**
+- **Requirement:**
+  - The month grid starts on Monday, has a length that is a multiple of 7, and contains every day of the month.
+  - A selected day lists exactly the events starting that day, with enrolled events first.
+- **Source:** `src/ui/hooks/useCalendarGridViewModel.ts:68-108`
+- **Approach:**
+  - PBT over arbitrary (year, month).
+  - BVA on February in a leap year, and on months starting on a Monday or a Sunday.
+- **Justification:** the grid invariants must hold for every month, which a generator checks far better than hand-picked months. The edges are where off-by-one errors live.
+- **Status:** partial. Only UI-level checks exist, in `__tests__/screens/CalendarScreen.test.tsx`.
+
+**R5: Enrolment and friends-only attendee names.**
+- **Requirement:**
+  - Enrolling adds the user to the event's attendees exactly once, and unenrolling removes them.
+  - The event page names only attendees who are the viewer's friends, excluding the viewer.
+- **Source:** `src/model/user/userRepositoryLocal.ts:133-152`, `src/ui/hooks/useEventDetailsViewModel.ts:43-47`
+- **Approach:** end-to-end flow tests over the fakes: enrol, view, unenrol, view.
+- **Justification:** the behaviour spans the repository, the view model and the screen. A flow test checks they agree, which unit tests of each part cannot.
+- **Status:** partial. `__tests__/flows/enrollmentFlow.test.ts` and `__tests__/screens/EventDetailsScreen.test.tsx` exist. The friends-only name filter is untested.
+
+**R6: Admin event form validation.**
+- **Requirement:** saving is refused, with a field error, when the title or description is empty or whitespace-only, or when the start date/time is missing or invalid.
+- **Source:** `src/ui/hooks/useAddEditEventViewModel.ts:186-189`
+- **Approach:** EP/BVA with inputs such as `"  "`, `2026-02-30`, `24:00` and `23:59`.
+- **Justification:** this is classic input validation with valid and invalid classes, and the date/time format has sharp boundaries.
+- **Status:** untested. The file has 0% coverage.
+
+**R7: New-event push fan-out.**
+- **Requirement:** inserting an event sends one push to each push token of users who:
+  - subscribe to the posting club, and
+  - have `newEventsFromSubscriptions` enabled.
+
+  The payload is `{ type: 'newEventsFromSubscriptions', eventId, associationId }`. Nobody else receives it.
+- **Source:** `supabase/functions/notify-new-event/index.ts:53-135`
+- **Approach:** run the function with `supabase functions serve` against a local Supabase, stub the Expo push URL to capture requests, and partition users (subscribed or not, muted or not, with or without a token).
+- **Justification:** the logic is a chain of DB queries. Only a real database shows whether the joins and filters select the right recipients.
+- **Status:** untested.
+
+**R8: RLS: university isolation and write rights.**
+- **Requirement:** for an authenticated user:
+  - users, clubs and events can be read only within their own university;
+  - events and clubs can be written only by an admin of that club or an app admin;
+  - attendee and subscription rows can be written only by the user they belong to.
+- **Source:** `supabase/migrations/002_rls_policies.sql:36,45,55,74-91`, `supabase/migrations/004_app_admin_policies.sql:28-38`
+- **Approach:** a local Supabase with one JWT per role, driven by a decision table of role (student / other club's admin / club admin / app admin) × operation (select / insert / update / delete) × own or other university.
+- **Justification:** RLS is enforced inside Postgres. Mocks would only test our assumptions about it, while a decision table makes every role/operation combination explicit.
+- **Status:** untested at the database level. Only the client-side permission check is tested, in `__tests__/model/UserPermissions.test.ts` and `__tests__/flows/adminFlow.test.ts`.
+
+**R9: Unsupported email domain rejected.**
+- **Requirement:** a user whose email domain is not in `universities` is signed out on sign-in and shown "Your university is not yet supported…". No profile row is created.
+- **Source:** `src/model/user/userRepositorySupabase.ts:48-53`, `src/ui/hooks/useSignInViewModel.ts:55-62`, `supabase/functions/validate-signup/index.ts:35-44`
+- **Approach:** EP over domains (supported, unsupported, upper-case variant, subdomain, missing `@`) with mocked Supabase auth.
+- **Justification:** acceptance depends only on which class the domain falls into, and the case and subdomain classes are where matching bugs hide.
+- **Status:** partial. `__tests__/screens/SignInScreen.test.tsx` covers the unsupported domain only.
+
+**R10: Account deletion removes all user data.**
+- **Requirement:**
+  - `delete-account` removes the caller's rows in `event_attendees`, `user_association_subscriptions`, `association_admins`, `friend_requests` (both directions), `users` and `push_tokens` (by cascade), then the auth user.
+  - It refuses a request with no `Authorization` header.
+- **Source:** `supabase/functions/delete-account/index.ts:21-67`, `supabase/migrations/add_push_tokens.sql:7`
+- **Approach:** on a local Supabase, seed a user into every table, invoke the function, and assert 0 rows remain. Add a negative case without a JWT.
+- **Justification:** this is a data-protection requirement about what is left in the database, so the evidence has to come from the real database.
+- **Status:** partial. `__tests__/screens/SettingsScreen.test.tsx` only checks that the client calls a mocked function and signs out.
+
+**R11: Password change re-authenticates.**
+- **Requirement:** a password change requires:
+  - a new password of at least 6 characters;
+  - a matching confirmation;
+  - successful re-authentication with the old password before `updateUser` is called.
+- **Source:** `src/ui/hooks/useChangePasswordViewModel.ts:31-45`
+- **Approach:** BVA on length (5 and 6 characters), with Supabase auth mocked to succeed or fail.
+- **Justification:** the length rule has a single sharp boundary. Mocking auth isolates the ordering rule: no update without a successful re-auth.
+- **Status:** covered by `__tests__/hooks/useChangePasswordViewModel.test.ts` and `__tests__/screens/ChangePasswordScreen.test.tsx`.
+
+**R12: Malformed notification payloads ignored.**
+- **Requirement:** tapping a notification whose data is not a valid `UniEventsNotificationData` causes no navigation.
+- **Source:** `src/model/notifications/notificationService.ts:37-46`, `app/_layout.tsx:73-74`
+- **Approach:** EP/BVA on payload shape: null, non-objects, arrays, a missing or unknown type, and wrongly typed fields.
+- **Justification:** the payload is untrusted external input, so the class boundaries of "valid payload" are what must be pinned down.
+- **Status:** partial. The guard is covered by `__tests__/model/notificationPayloadGuard.test.ts`. The wiring in `_layout.tsx` is untested.
+
+**R13: Backend and geocoder failure handled gracefully.**
+- **Requirement:** if a Supabase query or a Nominatim lookup fails (HTTP error, network rejection or timeout), the affected screen shows an error or empty state and the app keeps running.
+- **Source:** `src/ui/hooks/useEventDetailsViewModel.ts:56-57`, `src/model/event/eventRepositorySupabase.ts:11-20`, `src/model/map/nominatimLocationRepository.ts:11`, `src/ui/hooks/useAddEditEventViewModel.ts:125-127`
+- **Approach:** fault injection, with the mocked Supabase client and `fetch` returning errors or rejecting, at each call site.
+- **Justification:** these failures are rare and hard to trigger for real. Injecting them is the only repeatable way to exercise the error paths.
+- **Status:** partial. Only "event not found" is tested, in `__tests__/screens/EventDetailsScreen.test.tsx`.
+
+**R14: Filter and group 1000 events within one frame.**
+- **Requirement:** with N = 1000 events, each of the following completes in ≤ 16 ms at p95 (one 60 fps frame):
+  - the Home search and "For You" filter
+  - the calendar month grouping
+- **Source:** `app/(tabs)/index.tsx:48-58`, `src/ui/hooks/useCalendarGridViewModel.ts:110`
+- **Approach:** performance measurement:
+  - Generate a seeded data set, warm up, then time 200 repeated runs and report p50 and p95.
+  - The filter currently lives inside a component's `useMemo`, so it has to be extracted into a pure function or measured through `renderHook`.
+- **Justification:** single timings on a shared CI runner are noisy, so the budget is checked on p95 over many runs rather than on one measurement.
+- **Status:** untested.
+
+**R15: Nominatim request rate bounded.**
+- **Requirement:** location search sends no request for queries shorter than 3 characters, and at most one request per 600 ms typing burst. That keeps it within Nominatim's usage limit of 1 request/s.
+- **Source:** `src/ui/hooks/useAddEditEventViewModel.ts:117-131`
+- **Approach:** BVA on query length (2 and 3 characters) and debounce time (599 and 600 ms), using Jest fake timers and a `fetch` spy to count calls.
+- **Justification:** both rules are thresholds, so the interesting cases sit exactly on them. Fake timers make the timing deterministic.
+- **Status:** untested.
+
+**R16: i18n complete across 6 locales.**
+- **Requirement:** `en`, `fr`, `de`, `it`, `es` and `ja` have identical key sets, and user-visible UI text is taken from i18n keys rather than hardcoded.
+- **Source:** `src/i18n.ts:8-22`, `src/locales/*/translation.json`
+- **Approach:** static analysis. Write a key-parity test (all locales have 128 keys today) and inspect, or lint, for hardcoded JSX strings.
+- **Justification:** completeness is a property of the source files, not of runtime behaviour, so static checks are cheaper and more complete than UI tests.
+- **Status:** untested.
+
+**R17: Dark mode consistent and persisted.**
+- **Requirement:**
+  - With the theme set to light, dark or system, every screen uses theme tokens, with no literal colours that break in the other theme.
+  - The choice persists across restarts.
+- **Source:** `src/model/store/themeStore.ts`, `src/ui/theme/useThemeColors.ts:17`
+- **Approach:**
+  - A unit test for persistence through `AsyncStorage`.
+  - Review with screenshots of each screen in both themes.
+  - A static search for colour literals.
+- **Justification:** visual consistency is judged by people, so inspection is the main method. Persistence is behaviour and can be automated.
+- **Status:** partial. `__tests__/screens/SettingsScreen.test.tsx` checks the toggle renders.
+
+**R18: Interactive elements have accessibility labels.**
+- **Requirement:** every pressable element exposes an `accessibilityLabel`, and an `accessibilityRole` where it isn't implied.
+- **Source:** `src/ui/**`, `app/**`
+- **Approach:** static analysis with `eslint-plugin-react-native-a11y`, plus a manual pass with VoiceOver/TalkBack on the main flows.
+- **Justification:** missing labels can be found mechanically. Whether the labels make sense needs a human using a screen reader.
+- **Status:** untested.
+
+## 4. Coverage of the requirement space
+
+**By type**
+
+| Type | Count | IDs |
+|---|---|---|
+| Functional | 7 | R1–R7 |
+| Security | 4 | R8–R11 |
+| Robustness | 2 | R12, R13 |
+| Measurable quality | 2 | R14, R15 |
+| Qualitative | 3 | R16–R18 |
+
+**By level**
+
+| Level | Count | IDs |
+|---|---|---|
+| Unit | 8 | R1, R2, R4, R6, R12, R14, R15, R16 |
+| Integration | 5 | R3, R5, R9, R11, R13 |
+| System | 5 | R7, R8, R10, R17, R18 |
+
+**By status**
+
+| Status | Count | IDs |
+|---|---|---|
+| Covered | 2 | R1, R11 |
+| Partial | 9 | R2, R3, R4, R5, R9, R10, R12, R13, R17 |
+| Untested | 7 | R6, R7, R8, R14, R15, R16, R18 |
+
+The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
+
+## 5. Limitations of this approach
+
+- **Real push delivery.** We can't test APNs/FCM delivery or on-device display. R7 stops at the Expo push API boundary. `TODO.md` also reports that `notify-new-event` drops in production (EarlyDrop), which no test here can reproduce.
+- **Supabase in CI.**
+  - CI runs against the in-memory fakes only. R7, R8 and R10 need a local Supabase (Docker); until that runs in CI, they are checked locally and their evidence is recorded by hand.
+  - The fakes can drift from the Supabase implementations, and a test that passes on a fake proves nothing about the real repository.
+- **Timing.**
+  - R14 is measured in Node/Jest, both locally and on the GitHub Actions runner, not on a phone.
+  - Runner timing is noisy, hence p95 over repeated runs.
+  - Even so, the numbers show relative cost and regressions, not real device frame times.
+- **Subjective qualities.** For R17 and R18, inspection and linting find defects but can't show the app is pleasant or usable. Usability studies with real users are out of scope.
+- **Third-party services.** Nominatim and maps are never called live, to avoid rate limits and flaky tests. A change in Nominatim's response format would go unnoticed.
+- **Deliberately not tested:**
+  - **Image upload/storage and the native share sheet.** They are platform-bound and hard to automate. Risk: an upload regression goes unseen until manual use.
+  - **The password-reset deep link and the "friends enrolling" notification.** Both are unimplemented (`TODO.md`), so there is nothing to test yet. Risk: low now, but they need requirements once they are built.
+
+## 6. Findings during analysis
+
+These issues were found by reading the code. They are inspection results to reuse in the code review.
+
+1. **Domain matching is inconsistent between client and database.**
+   - `getCurrentUser` lowercases the email domain (`userRepositorySupabase.ts:48`), and so does `validate-signup`.
+   - The `handle_new_user` trigger compares `split_part(email, '@', 2)` case-sensitively (`003_auth_trigger.sql:21`).
+   - So a mixed-case email can be treated differently by the two paths. This affects R9.
+2. **The Home screen has no error handling.**
+   - `load()` in `app/(tabs)/index.tsx:24` awaits several repository calls with no `try/catch`.
+   - A rejected promise there is unhandled, rather than shown as an error state. This affects R13.
+3. **Hardcoded strings bypass i18n.** All 6 locale files have the same 128 keys, but only 11 UI files use `t()`. Many visible strings are hardcoded English (e.g. `"Search…"`, `"For You"`, `"All Events"` in `app/(tabs)/index.tsx`). This affects R16.
+4. **Accessibility labels are almost absent.** There is 1 `accessibilityLabel` (`app/(tabs)/profile.tsx:138`) across 63 `Pressable`/`TouchableOpacity` uses, and 0 `accessibilityRole`. This affects R18.
+5. **Literal colours.** There are 58 occurrences of literal white or black colour values (`'#fff'`, `'#000'`, `'#FFFFFF'`, `'white'`, `'black'`) in `src/ui` and `app`. Each is a candidate for a dark-mode inconsistency. This affects R17.
+6. **The "declined" state is unreachable.**
+   - The schema allows `status = 'declined'` (`005_friend_requests.sql`).
+   - `sendFriendRequest` handles a `declined` row in both repositories.
+   - But `declineFriendRequest` deletes the row in both the fake and Supabase repositories, so `declined` is never written.
+   - The branch is dead code, and the state model in R2 has no `declined` state in practice.
