@@ -66,12 +66,13 @@ Priority order: H, then M, then L. Status values: Planned / In progress / Done /
 
 | ID | Pri | Planned tests | Technique | Level | Where | Adequacy criterion | Day | Status |
 |---|---|---|---|---|---|---|---|---|
-| R2 | H | States: none, pending_sent, pending_received, friends. Events: send, accept, decline, remove, reverse send. Invalid: self-request, accept/decline with no pending request, remove a non-friend, any action while logged out | STT | Unit | CI | Every state × event pair in the STT table has a test (4 × 5 = 20, plus logged-out) | Tue 24 | Planned |
+| R2 | H | States: none, pending_sent, pending_received, friends. Events: send, accept, decline, remove, reverse send. Invalid: self-request, accept/decline with no pending request, remove a non-friend, any action while logged out | STT | Unit | CI | Every state × event pair in the STT table has a test (4 × 5 = 20, plus 5 invalid = 25) | Tue 24 | **Done** (24 Nov): 25/25 cells pass against the fake; model in [stt-friend-requests.md](stt-friend-requests.md) |
 | R5 | H | Enrol → attendee count +1; enrol twice → still one row; unenrol → removed; event page lists friend attendees only, excluding self, sorted; non-friend attendee not named | Flow (E2E over fakes) | Integration | CI | Each clause of R5 asserted in at least one flow; friend / non-friend / self partitions covered | Tue 24 | Planned |
 | R13 | H | Mocked Supabase error and rejection for `getEvent` (error state), `getAllEvents` (empty list), and Home `load()` (**TDD bug fix**: red test first, then try/catch); Nominatim 500, network reject and timeout → no suggestions, no crash | Fault injection | Integration | CI | Every external call site listed in R13 has an error case and a rejection case; no unhandled rejection in the Jest output | Wed 25 | Planned |
 | R9 | H | Domains: supported, unsupported, upper-case supported (`EPFL.CH`), subdomain (`x.epfl.ch`), missing `@`; assert sign-out + message, and no `users` insert, on reject | EP | Integration | CI | Every domain partition has a case; the case-sensitivity finding (requirements §6.1) is checked against the trigger once local Supabase is up | Wed 25 | Planned |
 | R8 | H | **Scoping decision:** tables `events`, `associations` and `event_attendees` only. Roles: student, admin of another club, club admin, app admin. Operations: select, insert, update, delete. University: own / other | Decision table | System | Local | Every cell of role × operation × university for the 3 tables has a test (4 × 4 × 2 × 3 = 96, generated with `it.each`) | Thu 26 | Planned |
 | R10 | H | Seed one user in `event_attendees`, `user_association_subscriptions`, `association_admins`, `friend_requests` (both directions) and `push_tokens`; invoke `delete-account`; assert 0 rows in each and no auth user. Negative: no `Authorization` header → 401, nothing deleted | Before/after state check | System | Local | Every table the user can appear in is checked, plus the auth user and the no-JWT case | Thu 26 | Planned |
+| R2 (Supabase) | H | Re-run the identical STT table (`test-utils/friendRequestStt.table.ts`) against `userRepositorySupabase` on the local Supabase, signing in as A and B. Expected: 9 red cells (requirements finding 7), then fixed TDD-style: red commit, then fix | STT, TDD | System | Local | All 25 cells pass against Supabase, with each of the 9 fixes preceded by its red test | Thu 26 | Planned |
 | R1 | M | EP/BVA: free with amount, paid with null, 0, 0.005, 999999.99, no currency → CHF. PBT: format regex for any finite amount ≥ 0. Stryker on `Event.ts` | EP/BVA, PBT, mutation | Unit | CI (Stryker local) | Every partition and boundary has a case; the property holds for 1000 generated inputs; mutation score ≥ 70% on `Event.ts` | Fri 27 | Planned |
 | R3 | M | Filter (All, For You) × query (empty, title hit, category hit, case variant, no hit); For You ordering: enrolled before subscribed-not-enrolled; unsubscribed club excluded | EP | Integration | CI | Every filter × query cell has a case, plus one ordering case | Fri 27 | Planned |
 | R6 | M | Title/description: empty, whitespace-only, valid. Start date: missing, `2026-02-30`, `2026-13-01`, valid. Time: `24:00`, `23:59`, `00:00`. Save not called on any invalid input | EP/BVA | Unit | CI | Every partition and boundary has a case | Fri 27 | Planned |
@@ -99,7 +100,7 @@ R19 is added to `requirements.md` when the work starts.
 |---|---|---|
 | Fix the `act(...)` warnings in the test run (46 counted on 24 Nov) | Sat 28 | 0 "not wrapped in act" warnings in a full run |
 | Add ESLint (with the a11y plugin) to CI as a step after the type check | Sat 28 | The CI step runs; a baseline of violations is recorded rather than failing the build |
-| Code review against a checklist built from the 6 inspection findings ([requirements.md §6](requirements.md#6-findings-during-analysis)) | Sun 29 | Each finding is marked fixed, tested, or accepted with a reason |
+| Code review against a checklist built from the inspection findings (8 as of 24 Nov; [requirements.md §6](requirements.md#6-findings-during-analysis)) | Sun 29 | Each finding is marked fixed, tested, or accepted with a reason |
 
 ## 3. Traceability matrix
 
@@ -108,7 +109,7 @@ All paths are under `__tests__/` unless stated.
 | ID | Existing tests (24 Nov) | Planned new tests |
 |---|---|---|
 | R1 | `model/eventUtils.test.ts`, `components/EventCard.test.tsx` | `model/eventPrice.property.test.ts`; Stryker config |
-| R2 | `model/userRepositoryLocal.test.ts`, `hooks/useManageFriendsViewModel.test.ts` | `model/friendRequestStateMachine.test.ts` |
+| R2 | `model/userRepositoryLocal.test.ts`, `hooks/useManageFriendsViewModel.test.ts`, **`model/friendRequestStateMachine.test.ts`** (done, 25 cells; table in `test-utils/friendRequestStt.table.ts`) | `db/friendRequestStateMachine.db.test.ts` (same table, against Supabase) |
 | R3 | `screens/HomeScreen.test.tsx` | `screens/HomeFilter.test.tsx` |
 | R4 | `screens/CalendarScreen.test.tsx` | `hooks/useCalendarGridViewModel.property.test.ts` |
 | R5 | `flows/enrollmentFlow.test.ts`, `screens/EventDetailsScreen.test.tsx` | `flows/friendsAttendeeFlow.test.ts` |
@@ -176,6 +177,7 @@ When coverage rises, `coverageThreshold` in `package.json` is ratcheted to the n
 | — | Tue 24 Nov | Actions moved to Node 24. CI evidence recorded: a green run, and a deliberately failing PR #1 whose fault was caught by 8 tests at 3 levels. | `c6619d0`, `65a2ff5` |
 | — | Tue 24 Nov | Partition and boundary tests for the payload guard; the branch threshold was ratcheted from 38 to 39. | `de6a25c` |
 | v1 | Tue 24 Nov | Requirements analysis (R1–R18), and this test plan. | `6708965`, this file |
+| v1.1 | Tue 24 Nov | R2 done. State-transition model of friend requests ([stt-friend-requests.md](stt-friend-requests.md)), with 25 cells tested 1:1 from a shared table. All pass against the fake. Comparing with Supabase found a defect against R2: 9 invalid actions report success (requirements finding 7). A missing withdraw feature was also found (finding 8). Added a Thu 26 item to re-run the table against Supabase. No threshold change: coverage rose to 48.76% lines / 39.51% branches, but no floor moved. | this change |
 | _v1.x_ | _Wed 25 Nov_ | _Planned: TDD worked example, the reset-password screen (`TODO.md`). Adds R19; red test commit, then green commit._ | _tbd_ |
 | _v1.x_ | _Wed 25 Nov_ | _Planned: TDD bug fix of Home `load()` without error handling (R13). Red test commit, then try/catch fix commit._ | _tbd_ |
 | _…_ | | _Next entries added as the plan changes._ | |
@@ -195,7 +197,7 @@ When coverage rises, `coverageThreshold` in `package.json` is ratcheted to the n
 |---|---|
 | DB-level tests (R7, R8, R10) run locally only, not in CI, so a later migration could break RLS unnoticed | **Mitigation:** results recorded per run. **Stretch:** if local DB tests work by Thu 26, add a separate CI job that runs `supabase start` and `__tests__/db` (GitHub runners have Docker). |
 | R8 is scoped to `events`, `associations` and `event_attendees` | **Accepted risk:** the policies on `users`, `user_association_subscriptions`, `friend_requests`, `association_admins` and storage stay unchecked at DB level. They were chosen as lower risk because they are owner-only. Revisit if time allows. |
-| The fake repositories can drift from the Supabase repositories, so a test can pass on the fake while the real one is wrong. The "declined" drift was already found. | **Mitigation:** R9 and R13 test the Supabase repositories directly through the mocked client, and the code review on Sun 29 compares fake and real for R2's transitions. **Accepted:** full contract tests are out of scope. |
+| The fake repositories can drift from the Supabase repositories, so a test can pass on the fake while the real one is wrong. The "declined" drift was already found, and the R2 table found 9 cells where Supabase reports success but the fake rejects (finding 7). | **Mitigation:** R9 and R13 test the Supabase repositories directly through the mocked client, and the code review on Sun 29 compares fake and real for R2's transitions. **Accepted:** full contract tests are out of scope. |
 | Performance (R14) is measured in Node, not on a device, and the CI runner is noisy | **Mitigation:** p95 over 200 runs, measured both locally and on CI. **Accepted:** the numbers are relative regression signals, not device frame times. |
 | The qualitative requirements (R16–R18) rely on inspection and linting | **Mitigation:** checklists and recorded counts make the inspection repeatable. **Accepted:** usability itself isn't tested, and the screen-reader pass depends on device access. |
 | Six days is a tight schedule, with about 3 requirements a day | **Mitigation:** priority order; R19 and the Home fix are early; L items need only their static parts to exit. **Accepted:** some M items may end as Deferred. |

@@ -48,7 +48,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | ID | Requirement (short) | Type | Level | Pri | Approach | Current status |
 |---|---|---|---|---|---|---|
 | R1 | Event price formatting | Functional | Unit | M | EP/BVA, PBT, fault injection | Covered |
-| R2 | Friend-request lifecycle | Functional | Unit | H | STT | Partial |
+| R2 | Friend-request lifecycle | Functional | Unit | H | STT | Covered (fake); Supabase pending |
 | R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query | Partial |
 | R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Partial |
 | R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Partial |
@@ -90,9 +90,10 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `src/model/user/userRepositoryLocal.ts:198-260`, `src/model/user/userRepositorySupabase.ts:190-276`, `supabase/migrations/005_friend_requests.sql`
 - **Approach:** STT. Build a state table and cover every valid transition, plus every invalid event in each state.
 - **Justification:** behaviour depends on the stored request state and on who sent it, which is exactly what a state model makes explicit and lets you exhaust.
-- **Status:** partial.
-  - Valid transitions are covered in `__tests__/model/userRepositoryLocal.test.ts` and `__tests__/hooks/useManageFriendsViewModel.test.ts`.
-  - Invalid events and the self-request are untested.
+- **Status:** covered against the fake.
+  - The full STT table (25 cells) is in `__tests__/model/friendRequestStateMachine.test.ts`; the model is in [stt-friend-requests.md](stt-friend-requests.md).
+  - Earlier tests are in `__tests__/model/userRepositoryLocal.test.ts` and `__tests__/hooks/useManageFriendsViewModel.test.ts`.
+  - The Supabase implementation diverges in 9 cells (finding 7). Running the table against it is planned for Thu 26.
 
 **R3: Home search and "For You" filter.**
 - **Requirement:**
@@ -259,8 +260,8 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 2 | R1, R11 |
-| Partial | 9 | R2, R3, R4, R5, R9, R10, R12, R13, R17 |
+| Covered | 3 | R1, R2 (against the fake), R11 |
+| Partial | 8 | R3, R4, R5, R9, R10, R12, R13, R17 |
 | Untested | 7 | R6, R7, R8, R14, R15, R16, R18 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
@@ -280,6 +281,7 @@ The biggest gap is the H-priority security requirements: none of R8, R9 or R10 h
 - **Deliberately not tested:**
   - **Image upload/storage and the native share sheet.** They are platform-bound and hard to automate. Risk: an upload regression goes unseen until manual use.
   - **The password-reset deep link and the "friends enrolling" notification.** Both are unimplemented (`TODO.md`), so there is nothing to test yet. Risk: low now, but they need requirements once they are built.
+  - **Withdrawing a sent friend request.** The app has no such feature (finding 8), so there is no requirement and no test. Risk: users can't undo a mistaken request. This is a product gap rather than a testing gap.
 
 ## 6. Findings during analysis
 
@@ -300,3 +302,12 @@ These issues were found by reading the code. They are inspection results to reus
    - `sendFriendRequest` handles a `declined` row in both repositories.
    - But `declineFriendRequest` deletes the row in both the fake and Supabase repositories, so `declined` is never written.
    - The branch is dead code, and the state model in R2 has no `declined` state in practice.
+7. **The Supabase friend-request repository accepts 9 invalid actions (a defect against R2).** Found during the R2 state-transition analysis, 24 Nov ([stt-friend-requests.md](stt-friend-requests.md)).
+   - **Cause:** `acceptFriendRequest`, `declineFriendRequest` and `removeFriend` in `userRepositorySupabase.ts:228-265` filter with `.eq(...)` and return `{ success: true }` even when 0 rows match.
+   - **Effect:** accepting with no incoming pending request, declining with nothing to decline, and removing a non-friend all report success. There are 9 cells (S0-E3/E4/E5, S1-E3/E4/E5, S2-E5, S3-E3/E4).
+   - **Why it's a defect:** R2 requires these to be rejected, and the local fake does reject them.
+   - **Also:** the logged-out message differs: `'Not authenticated'` in Supabase vs `'No user is currently logged in'` in the fake.
+   - **Effect on testing:** tests that pass against the fake don't show the production behaviour (see the fakes-drift limitation).
+8. **There is no way to withdraw a sent friend request (a missing feature).**
+   - Once A has sent a request (S1), neither `declineFriendRequest`, which only handles incoming requests, nor `removeFriend`, which only handles accepted friendships, removes it. No other API does.
+   - R2 doesn't require withdrawal, so this is not a defect against R2. It is a gap in the feature, recorded for the product backlog.
