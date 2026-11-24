@@ -190,10 +190,10 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 
 **R13: Backend and geocoder failure handled gracefully.**
 - **Requirement:** if a Supabase query or a Nominatim lookup fails (HTTP error, network rejection or timeout), the affected screen shows an error or empty state and the app keeps running.
-- **Source:** `src/ui/hooks/useEventDetailsViewModel.ts:56-57`, `src/model/event/eventRepositorySupabase.ts:11-20`, `src/model/map/nominatimLocationRepository.ts:11`, `src/ui/hooks/useAddEditEventViewModel.ts:125-127`
+- **Source:** `src/ui/hooks/useEventDetailsViewModel.ts:56-57`, `src/model/event/eventRepositorySupabase.ts:11-20`, `src/model/map/nominatimLocationRepository.ts:11`, `src/ui/hooks/useAddEditEventViewModel.ts:125-127`, `app/(tabs)/index.tsx:24-45` (Home `load()` and `onRefresh`, finding 2)
 - **Approach:** fault injection, with the mocked Supabase client and `fetch` returning errors or rejecting, at each call site.
 - **Justification:** these failures are rare and hard to trigger for real. Injecting them is the only repeatable way to exercise the error paths.
-- **Status:** partial. Only "event not found" is tested, in `__tests__/screens/EventDetailsScreen.test.tsx`.
+- **Status:** partial. "Event not found" is tested in `__tests__/screens/EventDetailsScreen.test.tsx`. The Home `load()` call site has red tests, written 24 Nov TDD-style, in `__tests__/robustness/homeLoadFailure.test.tsx`: H1–H5 fail, and H6 is a control that passes.
 
 **R14: Filter and group 1000 events within one frame.**
 - **Requirement:** with N = 1000 events, each of the following completes in ≤ 16 ms at p95 (one 60 fps frame):
