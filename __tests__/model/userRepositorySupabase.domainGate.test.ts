@@ -17,7 +17,7 @@
  * | D4 | subdomain                | alex@x.epfl.ch     | rejected (exact-domain match)              | R9 as written; subdomains = product Q  |
  * | D5 | missing @                | alexepfl.ch        | rejected, no insert                        | R9 (no domain)                         |
  * | D6 | empty                    | ''                 | rejected, no lookup, no insert             | R9 (no domain)                         |
- * | D7 | trailing whitespace      | 'alex@epfl.ch '    | accepted (whitespace is not a domain)      | R9 + code intent; currently FAILS (F9) |
+ * | D7 | trailing whitespace      | 'alex@epfl.ch '    | accepted; finding 9 fixed by trimming the email | R9 + code intent                  |
  * | D8 | profile already exists   | alex@unknown.edu   | accepted, no lookup, no insert, no sign-out| code: gate runs on first sign-in only  |
  * | P1 | any case mask of a domain| fc.domain() + mask | same result as the lower-case form         | R9 (domains are case-insensitive)      |
  */
