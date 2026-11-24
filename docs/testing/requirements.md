@@ -51,7 +51,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R2 | Friend-request lifecycle | Functional | Unit | H | STT | Covered (fake); Supabase pending |
 | R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query | Partial |
 | R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Partial |
-| R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Partial |
+| R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Covered |
 | R6 | Admin event form validation | Functional | Unit | M | EP/BVA | Untested |
 | R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Untested |
 | R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Untested |
@@ -122,7 +122,9 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `src/model/user/userRepositoryLocal.ts:133-152`, `src/ui/hooks/useEventDetailsViewModel.ts:43-47`
 - **Approach:** end-to-end flow tests over the fakes: enrol, view, unenrol, view.
 - **Justification:** the behaviour spans the repository, the view model and the screen. A flow test checks they agree, which unit tests of each part cannot.
-- **Status:** partial. `__tests__/flows/enrollmentFlow.test.ts` and `__tests__/screens/EventDetailsScreen.test.tsx` exist. The friends-only name filter is untested.
+- **Status:** covered by `__tests__/flows/friendsAttendeeFlow.test.tsx` (16 tests, 24 Nov), plus the earlier `__tests__/flows/enrollmentFlow.test.ts` and `__tests__/screens/EventDetailsScreen.test.tsx`.
+  - Partitions covered: friend, non-friend, self, and pending (both directions).
+  - Where R5 is silent, the expected outcome was taken from the code: a second enrol is rejected, unenrolling when not enrolled is rejected, both are rejected when logged out, names are sorted alphabetically, and more than two names are summarised as "A, B +N more".
 
 **R6: Admin event form validation.**
 - **Requirement:** saving is refused, with a field error, when the title or description is empty or whitespace-only, or when the start date/time is missing or invalid.
@@ -260,8 +262,8 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 3 | R1, R2 (against the fake), R11 |
-| Partial | 8 | R3, R4, R5, R9, R10, R12, R13, R17 |
+| Covered | 4 | R1, R2 (against the fake), R5, R11 |
+| Partial | 7 | R3, R4, R9, R10, R12, R13, R17 |
 | Untested | 7 | R6, R7, R8, R14, R15, R16, R18 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.

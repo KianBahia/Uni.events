@@ -67,7 +67,7 @@ Priority order: H, then M, then L. Status values: Planned / In progress / Done /
 | ID | Pri | Planned tests | Technique | Level | Where | Adequacy criterion | Day | Status |
 |---|---|---|---|---|---|---|---|---|
 | R2 | H | States: none, pending_sent, pending_received, friends. Events: send, accept, decline, remove, reverse send. Invalid: self-request, accept/decline with no pending request, remove a non-friend, any action while logged out | STT | Unit | CI | Every state × event pair in the STT table has a test (4 × 5 = 20, plus 5 invalid = 25) | Tue 24 | **Done** (24 Nov): 25/25 cells pass against the fake; model in [stt-friend-requests.md](stt-friend-requests.md) |
-| R5 | H | Enrol → attendee count +1; enrol twice → still one row; unenrol → removed; event page lists friend attendees only, excluding self, sorted; non-friend attendee not named | Flow (E2E over fakes) | Integration | CI | Each clause of R5 asserted in at least one flow; friend / non-friend / self partitions covered | Tue 24 | Planned |
+| R5 | H | Enrol → attendee count +1; enrol twice → still one row; unenrol → removed; event page lists friend attendees only, excluding self, sorted; non-friend attendee not named | Flow (E2E over fakes) | Integration | CI | Each clause of R5 asserted in at least one flow; friend / non-friend / self partitions covered | Tue 24 | **Done** (24 Nov): 16 tests. All 4 clauses are asserted at repository, view-model and screen level; all partitions, including pending in both directions; 0 act warnings |
 | R13 | H | Mocked Supabase error and rejection for `getEvent` (error state), `getAllEvents` (empty list), and Home `load()` (**TDD bug fix**: red test first, then try/catch); Nominatim 500, network reject and timeout → no suggestions, no crash | Fault injection | Integration | CI | Every external call site listed in R13 has an error case and a rejection case; no unhandled rejection in the Jest output | Wed 25 | Planned |
 | R9 | H | Domains: supported, unsupported, upper-case supported (`EPFL.CH`), subdomain (`x.epfl.ch`), missing `@`; assert sign-out + message, and no `users` insert, on reject | EP | Integration | CI | Every domain partition has a case; the case-sensitivity finding (requirements §6.1) is checked against the trigger once local Supabase is up | Wed 25 | Planned |
 | R8 | H | **Scoping decision:** tables `events`, `associations` and `event_attendees` only. Roles: student, admin of another club, club admin, app admin. Operations: select, insert, update, delete. University: own / other | Decision table | System | Local | Every cell of role × operation × university for the 3 tables has a test (4 × 4 × 2 × 3 = 96, generated with `it.each`) | Thu 26 | Planned |
@@ -98,7 +98,7 @@ R19 is added to `requirements.md` when the work starts.
 
 | Task | Day | Done when |
 |---|---|---|
-| Fix the `act(...)` warnings in the test run (46 counted on 24 Nov) | Sat 28 | 0 "not wrapped in act" warnings in a full run |
+| Fix the `act(...)` warnings in the test run (45–48 per full run on 24 Nov; the count varies between runs, which itself points to timing-dependent async loads) | Sat 28 | 0 "not wrapped in act" warnings in a full run |
 | Add ESLint (with the a11y plugin) to CI as a step after the type check | Sat 28 | The CI step runs; a baseline of violations is recorded rather than failing the build |
 | Code review against a checklist built from the inspection findings (8 as of 24 Nov; [requirements.md §6](requirements.md#6-findings-during-analysis)) | Sun 29 | Each finding is marked fixed, tested, or accepted with a reason |
 
@@ -112,7 +112,7 @@ All paths are under `__tests__/` unless stated.
 | R2 | `model/userRepositoryLocal.test.ts`, `hooks/useManageFriendsViewModel.test.ts`, **`model/friendRequestStateMachine.test.ts`** (done, 25 cells; table in `test-utils/friendRequestStt.table.ts`) | `db/friendRequestStateMachine.db.test.ts` (same table, against Supabase) |
 | R3 | `screens/HomeScreen.test.tsx` | `screens/HomeFilter.test.tsx` |
 | R4 | `screens/CalendarScreen.test.tsx` | `hooks/useCalendarGridViewModel.property.test.ts` |
-| R5 | `flows/enrollmentFlow.test.ts`, `screens/EventDetailsScreen.test.tsx` | `flows/friendsAttendeeFlow.test.ts` |
+| R5 | `flows/enrollmentFlow.test.ts`, `screens/EventDetailsScreen.test.tsx`, **`flows/friendsAttendeeFlow.test.tsx`** (done, 16 tests) | — |
 | R6 | — | `hooks/useAddEditEventViewModel.validation.test.ts` |
 | R7 | — | `db/notifyNewEvent.db.test.ts` |
 | R8 | `model/UserPermissions.test.ts`, `flows/adminFlow.test.ts` (client side only) | `db/rlsPolicies.db.test.ts` |
@@ -178,6 +178,7 @@ When coverage rises, `coverageThreshold` in `package.json` is ratcheted to the n
 | — | Tue 24 Nov | Partition and boundary tests for the payload guard; the branch threshold was ratcheted from 38 to 39. | `de6a25c` |
 | v1 | Tue 24 Nov | Requirements analysis (R1–R18), and this test plan. | `6708965`, this file |
 | v1.1 | Tue 24 Nov | R2 done. State-transition model of friend requests ([stt-friend-requests.md](stt-friend-requests.md)), with 25 cells tested 1:1 from a shared table. All pass against the fake. Comparing with Supabase found a defect against R2: 9 invalid actions report success (requirements finding 7). A missing withdraw feature was also found (finding 8). Added a Thu 26 item to re-run the table against Supabase. No threshold change: coverage rose to 48.76% lines / 39.51% branches, but no floor moved. | this change |
+| v1.2 | Tue 24 Nov | R5 done: 16 integration tests in `flows/friendsAttendeeFlow.test.tsx`. Each test is driven through the repository, the view model and the event screen (enrol/unenrol by pressing the button). They cover partitions friend, non-friend, self and pending (both directions). Where R5 is silent, the expected outcome was taken from the code and marked in the test names: double-enrol rejection, unenrol when not enrolled, logged out, alphabetical order, the "+N more" summary. No defects found. Threshold ratcheted to 49 / 46 / 40 / 43 (lines / statements / branches / functions). The act-warning count was found to vary between runs (45–48). | this change |
 | _v1.x_ | _Wed 25 Nov_ | _Planned: TDD worked example, the reset-password screen (`TODO.md`). Adds R19; red test commit, then green commit._ | _tbd_ |
 | _v1.x_ | _Wed 25 Nov_ | _Planned: TDD bug fix of Home `load()` without error handling (R13). Red test commit, then try/catch fix commit._ | _tbd_ |
 | _…_ | | _Next entries added as the plan changes._ | |
