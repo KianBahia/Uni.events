@@ -8,6 +8,7 @@ import { brand, useDynamicColors } from '../src/ui/theme';
 import { useThemeStore } from '../src/model/store/themeStore';
 import { prefetchProfile } from '../src/ui/hooks/useProfileViewModel';
 import { getAuthRedirect } from '../src/ui/navigation/authGate';
+import { savePushToken } from '../src/model/notifications/pushTokens';
 import {
   getExpoPushToken,
   isUniEventsNotificationData,
@@ -61,10 +62,7 @@ export default function RootLayout() {
   useEffect(() => {
     getExpoPushToken().then((token) => {
       if (!token || USE_LOCAL_DATA) return;
-      supabase.from('push_tokens').upsert(
-        { token, platform: 'expo', updated_at: new Date().toISOString() },
-        { onConflict: 'token' }
-      );
+      savePushToken(token);
     });
 
     notificationListener.current = Notifications.addNotificationReceivedListener(() => {});
