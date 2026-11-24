@@ -92,8 +92,6 @@ These are behaviour or policy problems, not missing schema. O1 and O2 will be ch
 
 ## CI
 
-**Not in CI yet; local only.** The reasons:
-1. A Supabase stack in CI needs Docker on the runner, and pulling the images takes about 2–3 minutes per run.
-2. The DB suite is currently a 3-test smoke test.
-
-**When it moves to CI:** once the R8 (RLS) and R10 (account deletion) tests exist, add a separate CI job that runs `supabase start` and `npm run test:db`. That job is the stretch goal already listed in the test plan's evaluation. Until then, DB test runs are recorded by hand in the test plan.
+**In CI since 24 Nov, as the `db-tests` job** ([ci.md](ci.md#db-tests-job-db-tests)).
+- The job starts the local stack on the runner with only Postgres, Auth, PostgREST and Kong, then runs `npm run test:db`. It uses no secrets.
+- The original decision (24 Nov, at setup) was "local only until the R8 tests exist", because of the image pull cost and a suite that was then only a smoke test. The R8 decision table (and the R2 state table on Supabase) made the job worth its run time.

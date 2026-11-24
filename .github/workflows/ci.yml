@@ -77,3 +77,42 @@ jobs:
             fs.appendFileSync(out, md);
             console.log(md);
           '
+
+  # DB integration tests (__tests__/db) against a LOCAL Supabase stack started on the runner.
+  # No secrets: the tests read the runner's own local URL and keys from `supabase status`, and the
+  # helper refuses any non-localhost API URL. See docs/testing/db-environment.md.
+  db-tests:
+    name: db-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      # Only Postgres, Auth (gotrue), PostgREST and the Kong gateway are needed by the DB tests.
+      - name: Start local Supabase (migrations + seed)
+        run: >
+          supabase start
+          -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Install dependencies (clean, from lockfile)
+        run: npm ci
+
+      - name: Run DB tests
+        run: npm run test:db
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup

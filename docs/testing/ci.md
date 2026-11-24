@@ -44,6 +44,28 @@ The steps run cheapest and fastest first, so a broken commit fails as early as p
 
 The two reporting steps never cause a failure on their own.
 
+## DB tests job (`db-tests`)
+
+Added 24 Nov. This is a second job in the same workflow. It runs in parallel with `test` and has a 20-minute timeout. It runs the DB integration tests (`__tests__/db`, via `npm run test:db`) against a **local Supabase started on the runner**. See [db-environment.md](db-environment.md).
+
+| # | Step | What it does |
+|---|---|---|
+| 1 | Check out repository | `actions/checkout@v7` |
+| 2 | Set up Node 22 | `actions/setup-node@v7` with the npm cache |
+| 3 | Set up Supabase CLI | `supabase/setup-cli@v1`, pinned to **3.4.0** (the version used locally) |
+| 4 | Start local Supabase | `supabase start -x …`, which applies all migrations and `supabase/seed.sql` |
+| 5 | Install dependencies | `npm ci` |
+| 6 | Run DB tests | `npm run test:db` (RLS decision table, R2 state table on Supabase, smoke test) |
+| 7 | Stop local Supabase | `supabase stop --no-backup`; runs **always** |
+
+- **Excluded services** (not needed by the tests, skipped to save time): `realtime`, `storage-api`, `imgproxy`, `mailpit`, `postgres-meta`, `studio`, `edge-runtime`, `logflare`, `vector` and `supavisor`.
+  - **What runs:** Postgres, Auth (`gotrue`), PostgREST (`rest`) and the Kong gateway.
+  - **Verified locally** with exactly this list: all migrations apply (the storage schema used by migration 002 ships in the Postgres image), and `test:db` passes 147/147. Start took about 7 s with cached images; first runs pull images, so CI is slower.
+- **No secrets.** The tests read the runner's own local URL and keys from `supabase status`, and the helper refuses any API URL that isn't localhost. The real project is never contacted.
+- **What makes it fail:** a migration error at start-up, or any DB test failing.
+  - Known divergences are marked `it.failing` and keep the job green until they're fixed.
+  - A red TDD commit for a database fix makes this job fail on purpose.
+
 ## Evidence
 
 All screenshots and logs are in [evidence/](evidence/).
