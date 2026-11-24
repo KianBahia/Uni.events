@@ -190,10 +190,10 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 
 **R13: Backend and geocoder failure handled gracefully.**
 - **Requirement:** if a Supabase query or a Nominatim lookup fails (HTTP error, network rejection or timeout), the affected screen shows an error or empty state and the app keeps running.
-- **Source:** `src/ui/hooks/useEventDetailsViewModel.ts:56-57`, `src/model/event/eventRepositorySupabase.ts:11-20`, `src/model/map/nominatimLocationRepository.ts:11`, `src/ui/hooks/useAddEditEventViewModel.ts:125-127`
+- **Source:** `src/ui/hooks/useEventDetailsViewModel.ts:56-57`, `src/model/event/eventRepositorySupabase.ts:11-20`, `src/model/map/nominatimLocationRepository.ts:11`, `src/ui/hooks/useAddEditEventViewModel.ts:125-127`, `app/(tabs)/index.tsx:24-45` (Home `load()` and `onRefresh`, finding 2)
 - **Approach:** fault injection, with the mocked Supabase client and `fetch` returning errors or rejecting, at each call site.
 - **Justification:** these failures are rare and hard to trigger for real. Injecting them is the only repeatable way to exercise the error paths.
-- **Status:** partial. Only "event not found" is tested, in `__tests__/screens/EventDetailsScreen.test.tsx`.
+- **Status:** partial. "Event not found" is tested in `__tests__/screens/EventDetailsScreen.test.tsx`. The Home `load()` call site is fixed and covered: `__tests__/robustness/homeLoadFailure.test.tsx` H1–H6 are green, written red first on 24 Nov. The Supabase repository and Nominatim call sites are still pending, so R13 stays partial.
 
 **R14: Filter and group 1000 events within one frame.**
 - **Requirement:** with N = 1000 events, each of the following completes in ≤ 16 ms at p95 (one 60 fps frame):
@@ -346,6 +346,7 @@ These issues were found by reading the code. They are inspection results to reus
 2. **The Home screen has no error handling.**
    - `load()` in `app/(tabs)/index.tsx:24` awaits several repository calls with no `try/catch`.
    - A rejected promise there is unhandled, rather than shown as an error state. This affects R13.
+   - **Fixed 24 Nov** (R13 Home load, TDD red then green). Failures now show "Failed to load events" with Retry. The refresh spinner always stops. If only the per-user data fails, the events still show.
 3. **Hardcoded strings bypass i18n.** All 6 locale files have the same 128 keys, but only 11 UI files use `t()`. Many visible strings are hardcoded English (e.g. `"Search…"`, `"For You"`, `"All Events"` in `app/(tabs)/index.tsx`). This affects R16.
 4. **Accessibility labels are almost absent.** There is 1 `accessibilityLabel` (`app/(tabs)/profile.tsx:138`) across 63 `Pressable`/`TouchableOpacity` uses, and 0 `accessibilityRole`. This affects R18.
 5. **Literal colours.** There are 58 occurrences of literal white or black colour values (`'#fff'`, `'#000'`, `'#FFFFFF'`, `'white'`, `'black'`) in `src/ui` and `app`. Each is a candidate for a dark-mode inconsistency. This affects R17.
