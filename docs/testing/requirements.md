@@ -65,7 +65,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis, inspection | Untested |
 | R17 | Dark mode consistent and persisted | Qualitative | System | L | Inspection, screenshots, persistence test | Partial |
 | R18 | Interactive elements have accessibility labels | Qualitative | System | L | Static analysis (a11y lint), inspection | Untested |
-| R19 | Reset password from the emailed deep link | Functional | Integration | H | TDD; EP/BVA | Partial (C10 red) |
+| R19 | Reset password from the emailed deep link | Functional | Integration | H | TDD; EP/BVA | Covered |
 
 ## 3. Requirement details
 
@@ -278,7 +278,7 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
   - Writing the tests first fixes the expected behaviour, including the token-parsing assumptions, before any code exists.
   - Link states and fields are clear input classes with a sharp length boundary.
   - Extracting the gate makes C9 testable without a Supabase session.
-- **Status:** partial: C10 is red (24 Nov). U7 fails because there is no "Back to sign in" action yet. U8 passes in red, as expected. C1–C9 are covered (green, 24 Nov).
+- **Status:** covered: C1–C10 are all green (24 Nov). C10 was added after the first green and went through its own red/green cycle: U7 was red, then green; U8 guards against the button showing on a valid link.
   - **Tests:** all 42 tests in the 5 R19 files pass:
     - `__tests__/hooks/useResetPasswordViewModel.test.ts`: 17
     - `__tests__/screens/ResetPasswordScreen.test.tsx`: 6
@@ -312,8 +312,8 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 4 | R1, R2 (against the fake), R5, R11 |
-| Partial | 8 | R3, R4, R9, R10, R12, R13, R17, R19 (C10 red) |
+| Covered | 5 | R1, R2 (against the fake), R5, R11, R19 |
+| Partial | 7 | R3, R4, R9, R10, R12, R13, R17 |
 | Untested | 7 | R6, R7, R8, R14, R15, R16, R18 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.

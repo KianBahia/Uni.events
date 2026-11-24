@@ -177,6 +177,7 @@
     "submit": "Set new password",
     "invalid_link": "This reset link is invalid or has expired.",
     "invalid_link_hint": "Request a new reset email from the sign-in screen.",
+    "back_to_sign_in": "Back to sign in",
     "errors": {
       "empty": "Enter and confirm your new password.",
       "too_short": "Password must be at least 6 characters.",

@@ -3,13 +3,14 @@
 // query values under their own keys (assumption A5). Spec: docs/testing/requirements.md (R19).
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useResetPasswordViewModel } from '../src/ui/hooks/useResetPasswordViewModel';
 import { ActionButton } from '../src/ui/components/SubmitButton';
 import { PasswordField } from '../src/ui/components/PasswordField';
 import { typeScale, spacing, useDynamicColors } from '../src/ui/theme';
+import { Routes } from '../src/constants/routes';
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -30,6 +31,7 @@ export default function ResetPasswordScreen() {
   const params = useLocalSearchParams() as Params;
   const link = useMemo(() => linkFromParams(params), [params]);
   const vm = useResetPasswordViewModel(link);
+  const router = useRouter();
   const { colors, pageBg } = useDynamicColors();
 
   return (
@@ -42,15 +44,23 @@ export default function ResetPasswordScreen() {
       <Stack.Screen options={{ title: t('reset_password.title') }} />
 
       {vm.linkState === 'invalid' ? (
-        <View style={styles.invalidBox}>
-          <Ionicons name="link-outline" size={32} color={colors.onSurfaceVariant} />
-          <Text style={[styles.invalidTitle, { color: colors.onSurface }]}>
-            {t('reset_password.invalid_link')}
-          </Text>
-          <Text style={[styles.invalidHint, { color: colors.onSurfaceVariant }]}>
-            {t('reset_password.invalid_link_hint')}
-          </Text>
-        </View>
+        <>
+          <View style={styles.invalidBox}>
+            <Ionicons name="link-outline" size={32} color={colors.onSurfaceVariant} />
+            <Text style={[styles.invalidTitle, { color: colors.onSurface }]}>
+              {t('reset_password.invalid_link')}
+            </Text>
+            <Text style={[styles.invalidHint, { color: colors.onSurfaceVariant }]}>
+              {t('reset_password.invalid_link_hint')}
+            </Text>
+          </View>
+          {/* C10: a way out. The auth gate exempts this route (C9), so there may be no back stack. */}
+          <ActionButton
+            label={t('reset_password.back_to_sign_in')}
+            variant="primary"
+            onPress={() => router.replace(Routes.SIGN_IN)}
+          />
+        </>
       ) : (
         <>
           {vm.error ? (
