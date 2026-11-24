@@ -125,7 +125,10 @@ describe('useChangePasswordViewModel', () => {
     const { result } = renderHook(() => useChangePasswordViewModel());
     await act(async () => { await result.current.forgotPassword(); });
 
-    expect(mockResetPassword).toHaveBeenCalledWith('alex@epfl.ch');
+    // R19 C8: the reset email must link back to the app's reset-password screen
+    expect(mockResetPassword).toHaveBeenCalledWith('alex@epfl.ch', {
+      redirectTo: 'uni-events://reset-password',
+    });
     expect(result.current.info).toMatch(/alex@epfl\.ch/);
     expect(result.current.error).toBeNull();
   });

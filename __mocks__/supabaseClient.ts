@@ -8,6 +8,7 @@ export const supabase = {
     resetPasswordForEmail: jest.fn().mockResolvedValue({ data: {}, error: null }),
     signOut: jest.fn().mockResolvedValue({ error: null }),
     updateUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
+    setSession: jest.fn().mockResolvedValue({ data: { session: {}, user: {} }, error: null }),
   },
   from: jest.fn().mockReturnValue({
     select: jest.fn().mockReturnThis(),

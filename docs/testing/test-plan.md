@@ -54,6 +54,10 @@ Some code must change before it can be tested well. Each change below is made be
 2. **R14: extract the Home filter into a pure function.**
    - **Problem:** the search and "For You" logic lives inside a component `useMemo` (`app/(tabs)/index.tsx:48-58`), so it can't be timed in isolation.
    - **Change:** move it into a pure function in `src/`. Lock its behaviour with R3's tests before moving it.
+3. **R19 (C9): extract the auth-gate decision from the root layout.**
+   - **Problem:** the redirect logic in `app/_layout.tsx:93-97` returns early under `USE_LOCAL_DATA`, the mode every test runs in. So no test can observe it, including whether a signed-out user can reach `reset-password`.
+   - **Change:** move the decision into a pure function, `getAuthRedirect(segments, hasSession)` in `src/ui/navigation/authGate.ts`, and have `_layout.tsx` call it.
+   - Its 8 route × session cells are tested directly. The 2 cells that describe today's behaviour (a signed-out user on tabs or another route is sent to `/sign-in`) already pass against the stub. They show the existing behaviour is preserved when the layout switches to the function.
 
 ## 2. Plan
 
@@ -90,9 +94,9 @@ Priority order: H, then M, then L. Status values: Planned / In progress / Done /
 
 | ID | Pri | Planned tests | Technique | Level | Where | Adequacy criterion | Day | Status |
 |---|---|---|---|---|---|---|---|---|
-| R19 | H | Reset-password screen (`TODO.md`): reads the recovery token from the deep link; new and confirm fields (empty, mismatch, < 6, exactly 6); calls `updateUser` on valid input; error message on failure; redirects to tabs on success | TDD (red → green → refactor), EP/BVA | Integration | CI | Every clause has a test committed red before the implementation; all green after | Wed 25 | Planned |
+| R19 | H | Reset-password screen (`TODO.md`): reads the recovery token from the deep link; new and confirm fields (empty, mismatch, < 6, exactly 6); calls `updateUser` on valid input; error message on failure; redirects to tabs on success | TDD (red → green → refactor), EP/BVA | Integration | CI | Every clause has a test committed red before the implementation; all green after | Wed 25 | **In progress, red** (24 Nov): 31 failing tests committed before any implementation; green phase next |
 
-R19 is added to `requirements.md` when the work starts.
+R19 was added to `requirements.md` on 24 Nov. It has clauses C1–C9, including C8 (`redirectTo` in both reset-email calls) and C9 (the auth gate), plus the token-handling assumptions A1–A8.
 
 ### Process tasks (not requirements)
 
@@ -126,7 +130,7 @@ All paths are under `__tests__/` unless stated.
 | R16 | — | `static/i18nKeyParity.test.ts`; ESLint rule |
 | R17 | `screens/SettingsScreen.test.tsx` | `model/themeStore.test.ts`; `docs/testing/inspection/dark-mode.md` |
 | R18 | — | ESLint a11y; `docs/testing/inspection/accessibility.md` |
-| R19 | — | `screens/ResetPasswordScreen.test.tsx` |
+| R19 | `hooks/useChangePasswordViewModel.test.ts` (reset-email assertion updated to C8) | **red, written 24 Nov:** `hooks/useResetPasswordViewModel.test.ts`, `screens/ResetPasswordScreen.test.tsx`, `hooks/passwordResetRedirect.test.ts`, `navigation/authGate.test.ts` |
 
 ## 4. Targets
 
@@ -179,7 +183,8 @@ When coverage rises, `coverageThreshold` in `package.json` is ratcheted to the n
 | v1 | Tue 24 Nov | Requirements analysis (R1–R18), and this test plan. | `6708965`, this file |
 | v1.1 | Tue 24 Nov | R2 done. State-transition model of friend requests ([stt-friend-requests.md](stt-friend-requests.md)), with 25 cells tested 1:1 from a shared table. All pass against the fake. Comparing with Supabase found a defect against R2: 9 invalid actions report success (requirements finding 7). A missing withdraw feature was also found (finding 8). Added a Thu 26 item to re-run the table against Supabase. No threshold change: coverage rose to 48.76% lines / 39.51% branches, but no floor moved. | this change |
 | v1.2 | Tue 24 Nov | R5 done: 16 integration tests in `flows/friendsAttendeeFlow.test.tsx`. Each test is driven through the repository, the view model and the event screen (enrol/unenrol by pressing the button). They cover partitions friend, non-friend, self and pending (both directions). Where R5 is silent, the expected outcome was taken from the code and marked in the test names: double-enrol rejection, unenrol when not enrolled, logged out, alphabetical order, the "+N more" summary. No defects found. Threshold ratcheted to 49 / 46 / 40 / 43 (lines / statements / branches / functions). The act-warning count was found to vary between runs (45–48). | this change |
-| _v1.x_ | _Wed 25 Nov_ | _Planned: TDD worked example, the reset-password screen (`TODO.md`). Adds R19; red test commit, then green commit._ | _tbd_ |
+| v1.3 | Tue 24 Nov | **R19 red** (TDD worked example). R19 written with clauses C1–C9 and assumptions A1–A8. Tests written before the implementation: 32 new tests in 4 files, plus 1 updated assertion. Stubs make tsc pass, so all 31 failures are assertion failures. C9 (the auth gate) added as a third testability change. Brought forward from Wed 25. | this change (red commit) |
+| _v1.x_ | _next_ | _Planned: R19 green: implement the view model, the screen, `redirectTo` and the gate; all R19 tests pass; then refactor._ | _tbd_ |
 | _v1.x_ | _Wed 25 Nov_ | _Planned: TDD bug fix of Home `load()` without error handling (R13). Red test commit, then try/catch fix commit._ | _tbd_ |
 | _…_ | | _Next entries added as the plan changes._ | |
 

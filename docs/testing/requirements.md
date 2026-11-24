@@ -65,6 +65,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis, inspection | Untested |
 | R17 | Dark mode consistent and persisted | Qualitative | System | L | Inspection, screenshots, persistence test | Partial |
 | R18 | Interactive elements have accessibility labels | Qualitative | System | L | Static analysis (a11y lint), inspection | Untested |
+| R19 | Reset password from the emailed deep link | Functional | Integration | H | TDD; EP/BVA | Red (failing tests written) |
 
 ## 3. Requirement details
 
@@ -238,13 +239,54 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Justification:** missing labels can be found mechanically. Whether the labels make sense needs a human using a screen reader.
 - **Status:** untested.
 
+**R19: Reset password from the emailed deep link.**
+
+Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link Fix").
+
+- **Requirement:** the screen reached through `uni-events://reset-password` lets a user who has requested a reset email set a new password. The link carries the recovery tokens.
+  - **C1:** the link is valid only when the URL carries an access token, a refresh token and `type=recovery`. Otherwise it is invalid.
+  - **C2:** an invalid link shows "This reset link is invalid or has expired." and no form.
+  - **C3:** the new and confirm fields are validated in this order, with no Supabase call on invalid input:
+    - an empty field gives "Enter and confirm your new password.";
+    - fewer than 6 characters gives "Password must be at least 6 characters." (boundary 5/6, the same rule as R11);
+    - a mismatch gives "Passwords do not match."
+  - **C4:** on valid input, the recovery session is established from the link's tokens (`supabase.auth.setSession`), then `supabase.auth.updateUser({ password })` is called.
+  - **C5:** if establishing the session fails, the screen shows "This reset link is invalid or has expired. Request a new one." No update is attempted and there is no redirect.
+  - **C6:** if the update fails, its error message is shown and there is no redirect.
+  - **C7:** on success, the user is redirected to `/(tabs)`.
+  - **C8:** both reset-email requests (sign-in "Forgot Password?" and Edit Profile → Password) pass `{ redirectTo: 'uni-events://reset-password' }`.
+  - **C9:** a signed-out user opening `reset-password` is not redirected to `/sign-in` by the root auth gate, while other routes still are when signed out.
+- **Source:**
+  - new: `app/reset-password.tsx`, `src/ui/hooks/useResetPasswordViewModel.ts`, `src/ui/navigation/authGate.ts` (gate logic extracted from `app/_layout.tsx:93-97`)
+  - changed: `src/ui/hooks/useSignInViewModel.ts:93`, `src/ui/hooks/useChangePasswordViewModel.ts:65`
+- **Assumptions** (from the code and supabase-js 2.107):
+  - **A1:** the client uses the implicit flow. No `flowType` is set, and auth-js defaults to `'implicit'` (`node_modules/@supabase/auth-js/dist/main/GoTrueClient.js:24`). So after verifying the email link, Supabase redirects to `uni-events://reset-password#access_token=…&refresh_token=…&expires_in=…&token_type=bearer&type=recovery`.
+  - **A2:** `detectSessionInUrl` is `false` (`supabaseClient.ts`), so the app must parse the URL itself and call `setSession({ access_token, refresh_token })`.
+  - **A3:** a failed or expired link arrives as `#error=access_denied&error_code=otp_expired&error_description=…`, and is treated as invalid.
+  - **A4:** parameters are read from the fragment, with the query string as a fallback. A PKCE link (`?code=…`) is treated as invalid, because it would need a PKCE client and `exchangeCodeForSession`.
+  - **A5:** Expo Router's `useLocalSearchParams` does not expose the URL fragment. The screen therefore reads the full URL with `expo-linking`'s `useURL()` and passes it to the view model, which keeps the view model testable without a router.
+  - **A6:** the session is established on submit, not on opening the link. A token that expires in between (the default lifetime is 1 h) surfaces as the C5 error.
+  - **A7:** `uni-events://reset-password` must be added to Supabase's allowed Redirect URLs. This is a dashboard step (TODO.md step 2), outside the code and not testable here.
+  - **A8:** the root layout's auth gate currently sends every signed-out user to `/sign-in`, which would make the link unreachable from a cold start. C9 covers this through the extracted pure function `getAuthRedirect`, which `_layout.tsx` will call.
+- **Approach:** TDD, red then green. EP over link states: valid in the fragment, valid in the query, no URL, no parameters, wrong type, missing refresh token, error redirect, and PKCE code. EP/BVA over the fields: empty, 5 and 6 characters, mismatch, and the order of checks. EP over route × session for the gate. Supabase auth is mocked.
+- **Justification:**
+  - Writing the tests first fixes the expected behaviour, including the token-parsing assumptions, before any code exists.
+  - Link states and fields are clear input classes with a sharp length boundary.
+  - Extracting the gate makes C9 testable without a Supabase session.
+- **Status:** red on 24 Nov: 31 failing tests across 5 files.
+  - `__tests__/hooks/useResetPasswordViewModel.test.ts`: 17
+  - `__tests__/screens/ResetPasswordScreen.test.tsx`: 5
+  - `__tests__/hooks/passwordResetRedirect.test.ts`: 2
+  - `__tests__/navigation/authGate.test.ts`: 6 of 8 (the 2 cells whose correct answer is today's `'/sign-in'` pass)
+  - the updated assertion in `__tests__/hooks/useChangePasswordViewModel.test.ts`: 1
+
 ## 4. Coverage of the requirement space
 
 **By type**
 
 | Type | Count | IDs |
 |---|---|---|
-| Functional | 7 | R1–R7 |
+| Functional | 8 | R1–R7, R19 |
 | Security | 4 | R8–R11 |
 | Robustness | 2 | R12, R13 |
 | Measurable quality | 2 | R14, R15 |
@@ -255,7 +297,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | Level | Count | IDs |
 |---|---|---|
 | Unit | 8 | R1, R2, R4, R6, R12, R14, R15, R16 |
-| Integration | 5 | R3, R5, R9, R11, R13 |
+| Integration | 6 | R3, R5, R9, R11, R13, R19 |
 | System | 5 | R7, R8, R10, R17, R18 |
 
 **By status**
@@ -265,6 +307,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | Covered | 4 | R1, R2 (against the fake), R5, R11 |
 | Partial | 7 | R3, R4, R9, R10, R12, R13, R17 |
 | Untested | 7 | R6, R7, R8, R14, R15, R16, R18 |
+| Red (failing tests written, TDD) | 1 | R19 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
 
