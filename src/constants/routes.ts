@@ -38,3 +38,7 @@ export const Routes = {
 } as const;
 
 export type RouteKey = keyof typeof Routes;
+
+// Deep link the password-reset email sends the user back to (R19 C8). It must also be listed in
+// Supabase Dashboard -> Authentication -> URL Configuration -> Redirect URLs (assumption A7).
+export const RESET_PASSWORD_DEEP_LINK = 'uni-events://reset-password';

@@ -15,31 +15,19 @@ Items that have been identified and need to be built. Add detail here as new req
 - **Renamed app from EPFLLife to OnCampus everywhere** — `app.json` (name/slug/scheme/bundleIdentifier/package: `ch.oncampus.app`), all 6 locale files, and the Nominatim API User-Agent string. Confirmed via repo-wide search: nothing named EPFLLife remains.
 - **Rebranded from OnCampus to Uni.Events** — the `uni.events` domain was purchased. `app.json` (`name: "Uni.Events"`, `slug: "uni-events"`, `scheme: "uni-events"`, `ios.bundleIdentifier`/`android.package: "events.uni"`), all 6 locale files, every visible brand title (Home/Clubs/Calendar header + sign-in screen), the shared event/club header title, Android notification channel IDs (kept in sync with the `notify-new-event` edge function), AsyncStorage keys (theme preference, notification prefs — existing users' local preferences reset once), and the Nominatim User-Agent. Confirmed via repo-wide search: nothing named OnCampus remains in the codebase. **Not yet renamed** (external, out of code scope): the GitHub repo (`KianBahia/onCampus`) and the Supabase project's display name — both cosmetic and safe to leave, but flagged in case you want them to match.
 - **Auth: stayed on Supabase email/password** — a Microsoft Entra ID (Azure AD) OAuth version was trialled and shelved to the **`microsoft-auth`** branch (kept for future SSO work; don't delete). `main` uses email/password: sign in / sign up / forgot-password all on `app/sign-in.tsx` via `useSignInViewModel`. Confirmation + reset emails now send from `noreply@uni.events` (Resend SMTP configured in Supabase). Added the **unsupported-university gate**: on sign-in, `getCurrentUser()` maps the email domain to the `universities` table and creates the profile row; if the domain isn't supported it returns `null`, and the view model signs the user out and shows "Your university is not yet supported. Contact hello@uni.events to get your university added."
+- **Forgot Password — Deep Link Fix** (done 24 Nov, R19, built test-first). The emailed reset link now opens `app/reset-password.tsx`:
+  - **Reading the link:** the screen reads the recovery tokens from the link via Expo Router params. Opening the link from a cold start or while the app is already running both work.
+  - **Form:** new and confirm password, with validation.
+  - **Saving:** calls `supabase.auth.setSession` then `supabase.auth.updateUser({ password })`, then redirects to `/(tabs)`. An invalid or expired link shows an "invalid or expired" state.
+  - **Callers:** both `resetPasswordForEmail` calls (sign-in and Edit Profile → Password) now pass `redirectTo: uni-events://reset-password`.
+  - **Sign-in redirect:** the root layout no longer bounces a signed-out user away from `reset-password`. The redirect logic now lives in `src/ui/navigation/authGate.ts`.
+  - **⚠️ Manual step still needed:** Supabase Dashboard → Authentication → URL Configuration → **Redirect URLs** → add `uni-events://reset-password`. Without it, Supabase falls back to the Site URL.
 
 ---
 
 ## 🔴 High Priority
 
-### Forgot Password — Deep Link Fix
-**Problem:** Supabase sends a reset-password email with a URL that currently redirects to `localhost`, which does nothing on a real device. The app needs a custom URL scheme so the link opens the app directly.
-
-**Status:** the reset-email **trigger** is done in both places it belongs — the "Forgot Password?" link on the sign-in screen and a "Forgot your current password?" link inside Settings → Edit Profile → Password (for a signed-in user who doesn't remember their current password). Both call `supabase.auth.resetPasswordForEmail()` and show a "check your inbox" confirmation. The URL scheme (`app.json`'s `scheme` = `"uni-events"`) is also in place, so step 1 is done. **What remains is completing the reset from the emailed link** — steps 2–4 below — deferred until the website/domain is configured.
-
-**Implementation steps:**
-1. ~~Add a URL scheme to `app.json`~~ — done, already `"uni-events"`.
-2. In Supabase Dashboard → Authentication → URL Configuration → **Redirect URLs**, add:
-   ```
-   uni-events://reset-password
-   ```
-   Also update the Site URL if needed.
-3. Create `app/reset-password.tsx` — a screen that:
-   - Reads the `access_token` and `type=recovery` params from the deep link URL
-   - Shows a "New Password" + "Confirm Password" form
-   - Calls `supabase.auth.updateUser({ password: newPassword })` on submit
-   - Redirects to `/(tabs)` on success
-4. In `app/_layout.tsx`, handle incoming deep links on launch using `Linking.getInitialURL()` and `Linking.addEventListener` so that if the app is already open, it navigates to `/reset-password` with the token.
-
-**Files to touch:** `app/_layout.tsx`, `app/reset-password.tsx` (new), Supabase Dashboard.
+_Nothing open._
 
 ---
 

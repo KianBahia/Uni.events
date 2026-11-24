@@ -65,7 +65,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis, inspection | Untested |
 | R17 | Dark mode consistent and persisted | Qualitative | System | L | Inspection, screenshots, persistence test | Partial |
 | R18 | Interactive elements have accessibility labels | Qualitative | System | L | Static analysis (a11y lint), inspection | Untested |
-| R19 | Reset password from the emailed deep link | Functional | Integration | H | TDD; EP/BVA | Red (failing tests written) |
+| R19 | Reset password from the emailed deep link | Functional | Integration | H | TDD; EP/BVA | Covered |
 
 ## 3. Requirement details
 
@@ -270,19 +270,22 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
     - **Why it would have failed:** `useURL()` starts as `null` and only ever reads the launch URL (`node_modules/expo-linking/build/Linking.js:126-137`). So a reset link opened while the app is already running would never reach the screen, which would wrongly show "invalid or expired".
     - **How it was found:** by reading the library source before the green phase. The screen test was corrected in a separate red commit, and test U6 pins the already-running scenario.
   - **A6:** the session is established on submit, not on opening the link. A token that expires in between (the default lifetime is 1 h) surfaces as the C5 error.
-  - **A7:** `uni-events://reset-password` must be added to Supabase's allowed Redirect URLs. This is a dashboard step (TODO.md step 2), outside the code and not testable here.
+  - **A7:** `uni-events://reset-password` must be added to Supabase's allowed Redirect URLs. This is a dashboard step (TODO.md step 2), outside the code and not testable here. **Manual step, still to do:** Supabase Dashboard → Authentication → URL Configuration → Redirect URLs → add `uni-events://reset-password`. Until then, Supabase falls back to the Site URL and the email link won't open the app.
   - **A8:** the root layout's auth gate currently sends every signed-out user to `/sign-in`, which would make the link unreachable from a cold start. C9 covers this through the extracted pure function `getAuthRedirect`, which `_layout.tsx` will call.
 - **Approach:** TDD, red then green. EP over link states: valid in the fragment, valid in the query, no URL, no parameters, wrong type, missing refresh token, error redirect, and PKCE code. EP/BVA over the fields: empty, 5 and 6 characters, mismatch, and the order of checks. EP over route × session for the gate. Supabase auth is mocked.
 - **Justification:**
   - Writing the tests first fixes the expected behaviour, including the token-parsing assumptions, before any code exists.
   - Link states and fields are clear input classes with a sharp length boundary.
   - Extracting the gate makes C9 testable without a Supabase session.
-- **Status:** red on 24 Nov: 32 failing tests across 5 files, after the A5 correction added U6.
-  - `__tests__/hooks/useResetPasswordViewModel.test.ts`: 17
-  - `__tests__/screens/ResetPasswordScreen.test.tsx`: 6
-  - `__tests__/hooks/passwordResetRedirect.test.ts`: 2
-  - `__tests__/navigation/authGate.test.ts`: 6 of 8 (the 2 cells whose correct answer is today's `'/sign-in'` pass)
-  - the updated assertion in `__tests__/hooks/useChangePasswordViewModel.test.ts`: 1
+- **Status:** covered (green, 24 Nov).
+  - **Tests:** all 42 tests in the 5 R19 files pass:
+    - `__tests__/hooks/useResetPasswordViewModel.test.ts`: 17
+    - `__tests__/screens/ResetPasswordScreen.test.tsx`: 6
+    - `__tests__/hooks/passwordResetRedirect.test.ts`: 2
+    - `__tests__/navigation/authGate.test.ts`: 8
+    - `__tests__/hooks/useChangePasswordViewModel.test.ts`: 9
+  - **History:** the 32 tests that were red before the implementation (red commits, then the A5 correction) are now green.
+  - **Outside automated tests:** A7 (the dashboard redirect URL) is a manual configuration step.
 
 ## 4. Coverage of the requirement space
 
@@ -308,10 +311,9 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 4 | R1, R2 (against the fake), R5, R11 |
+| Covered | 5 | R1, R2 (against the fake), R5, R11, R19 |
 | Partial | 7 | R3, R4, R9, R10, R12, R13, R17 |
 | Untested | 7 | R6, R7, R8, R14, R15, R16, R18 |
-| Red (failing tests written, TDD) | 1 | R19 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
 

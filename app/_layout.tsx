@@ -7,6 +7,7 @@ import { supabase } from '../src/model/db/supabaseClient';
 import { brand, useDynamicColors } from '../src/ui/theme';
 import { useThemeStore } from '../src/model/store/themeStore';
 import { prefetchProfile } from '../src/ui/hooks/useProfileViewModel';
+import { getAuthRedirect } from '../src/ui/navigation/authGate';
 import {
   getExpoPushToken,
   isUniEventsNotificationData,
@@ -90,12 +91,8 @@ export default function RootLayout() {
     if (USE_LOCAL_DATA) return;
     if (session === undefined) return;
 
-    const onSignIn = segments[0] === 'sign-in';
-    if (!session && !onSignIn) {
-      router.replace('/sign-in');
-    } else if (session && onSignIn) {
-      router.replace('/(tabs)');
-    }
+    const target = getAuthRedirect(segments as string[], !!session);
+    if (target) router.replace(target);
   }, [session, segments]);
 
   const uniEventsTitleOptions = {
@@ -115,6 +112,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        <Stack.Screen name="reset-password" options={{ title: 'Reset Password' }} />
         <Stack.Screen name="event-details/[id]/index" options={uniEventsTitleOptions} />
         <Stack.Screen name="event-details/[id]/attendees" options={{ title: 'Event Attendees' }} />
         <Stack.Screen name="event-details/[id]/map" options={{ title: 'Map', headerTransparent: true }} />
