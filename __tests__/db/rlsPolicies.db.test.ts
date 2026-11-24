@@ -61,14 +61,9 @@ const CELLS = TABLES.flatMap((table) =>
  * (docs/testing/evidence/r8-rls-run1.txt). Every one is an EFFECT mismatch; none is a harness error.
  */
 const DIVERGES = new Set<string>([
-  // Finding 11: INSERT on associations/events only checks university_id (the FOR ALL policy's WITH
-  // CHECK), so any member of the university can create clubs, and events for any club.
-  'associations:INSERT:own:S', 'associations:INSERT:own:CA', 'associations:INSERT:own:OA',
-  'events:INSERT:own:S', 'events:INSERT:own:OA',
-  // Finding 12: the FOR ALL policies' USING (... OR is_app_admin()) also governs SELECT and DELETE
-  // without a university check, so an app admin reads and deletes OTHER universities' clubs and events.
-  'associations:SELECT:other:AA', 'associations:DELETE:other:AA',
-  'events:SELECT:other:AA', 'events:DELETE:other:AA',
+  // Findings 11 and 12 (9 cells: associations INSERT own S/CA/OA, events INSERT own S/OA,
+  // associations and events SELECT/DELETE other AA) were here. They were removed for their TDD fix
+  // (fix/admin-write-policies), so they now assert R8 and are red until the fix lands.
   // Finding 13: attendees_insert_own only checks user_id, so a user can enrol in another university's event.
   'X2',
   // P1-P3 (findings 14 and 15) were here; removed for their TDD fix (fix/push-tokens), so they now
