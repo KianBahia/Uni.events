@@ -43,9 +43,12 @@ export const userRepositorySupabase: UserRepository = {
     // Row missing — Edge Function may not have run yet. Create it from auth metadata.
     const { data: authData } = await supabase.auth.getUser()
     const authUser = authData?.user
-    if (!authUser?.email) return null
+    // Normalise once: whitespace is never part of an address (finding 9), and domains are
+    // case-insensitive, so ' alex@EPFL.ch ' must map to the 'epfl.ch' university.
+    const email = authUser?.email?.trim()
+    if (!authUser || !email) return null
 
-    const domain = authUser.email.split('@')[1]?.toLowerCase() ?? ''
+    const domain = email.split('@')[1]?.toLowerCase() ?? ''
     const { data: uni } = await supabase
       .from('universities')
       .select('id')
@@ -56,9 +59,9 @@ export const userRepositorySupabase: UserRepository = {
     const newUser: User = {
       id: uid,
       university_id: uni.id,
-      email: authUser.email,
+      email,
       display_name: (authUser.user_metadata?.display_name as string | undefined) ??
-        authUser.email.split('@')[0],
+        email.split('@')[0],
       photo_url: null,
       role: 'student',
       created_at: new Date().toISOString(),

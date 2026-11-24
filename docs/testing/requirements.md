@@ -162,9 +162,9 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Justification:** acceptance depends only on which class the domain falls into, and the case and subdomain classes are where matching bugs hide.
 - **Status:** partial. The client gate is covered; the DB trigger is pending.
   - **`__tests__/model/userRepositorySupabase.domainGate.test.ts`** (24 Nov) drives the sign-in view model through the real `userRepositorySupabase` over the mocked client:
-    - partitions D1–D8, with D7 marked `it.failing`;
+    - partitions D1–D8;
     - property P1 (fast-check, seed 20261124, 200 runs): any case variant of a domain gets the same result as its lower-case form. It holds for the client gate.
-  - **D7** (trailing whitespace on a supported domain) is a known defect, finding 9, so it uses `it.failing`.
+  - **D7** (trailing whitespace on a supported domain) found finding 9. It was pinned with `it.failing`, then turned into a normal red test and fixed (24 Nov). It is now green.
   - **D8:** the gate only runs on a user's **first** sign-in, when no `users` row exists yet. An existing profile is returned without a domain check, so removing a university from `universities` does not lock out its existing users.
   - **Earlier coverage:** `__tests__/screens/SignInScreen.test.tsx` covers the unsupported message.
   - **Still pending:** the SQL trigger's case-sensitivity (finding 1), which fails P1 against a model of the trigger ([evidence](evidence/r9-property-vs-case-sensitive-model.txt)) and needs the local Supabase.
@@ -376,4 +376,4 @@ These issues were found by reading the code. They are inspection results to reus
    - **Cause:** `getCurrentUser` (`userRepositorySupabase.ts:48`) lower-cases but doesn't trim the email domain.
    - **Effect:** an auth email with surrounding whitespace (`alex@epfl.ch `) misses the `universities` row, and a supported user is rejected and signed out.
    - **Severity:** low. The sign-in view model trims the typed email, and Supabase Auth validates email format, so it needs a stored auth email with whitespace.
-   - **Test status:** pinned by `it.failing` D7, which stays green until the fix and then fails, signalling that `.failing` should be removed.
+   - **Fixed 24 Nov**, test-first: D7 was first pinned with `it.failing`, then the red commit made it a normal failing test, then the green commit fixed it. `getCurrentUser` now trims the auth email once, before deriving the domain, the stored profile email and the display-name fallback. D7 passes.
