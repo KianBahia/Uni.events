@@ -26,5 +26,5 @@ export interface Event {
 export function formatEventPrice(event: Pick<Event, 'price_type' | 'price_amount' | 'price_currency'>): string {
   if (event.price_type === 'free' || event.price_amount === null) return 'Free'
   const currency = event.price_currency ?? 'CHF'
-  return `${currency} ${event.price_amount.toFixed(2)}`
+  return `${currency} ${event.price_amount.toFixed(1)}`
 }
