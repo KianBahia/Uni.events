@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../../model/db/supabaseClient'
+import { RESET_PASSWORD_DEEP_LINK } from '../../constants/routes'
+import { MIN_PASSWORD_LENGTH } from '../../model/user/passwordPolicy'
 import { userRepository } from '../../model/db/repositoryFactory'
 
 export type SignInMode = 'sign-in' | 'sign-up'
@@ -40,7 +42,7 @@ export function useSignInViewModel() {
 
     if (mode === 'sign-up') {
       if (!displayName.trim()) { setError('Please enter your name.'); return }
-      if (password.length < 6) { setError('Password must be at least 6 characters.'); return }
+      if (password.length < MIN_PASSWORD_LENGTH) { setError('Password must be at least 6 characters.'); return }
       if (password !== confirmPassword) { setError('Passwords do not match.'); return }
     }
 
@@ -90,7 +92,9 @@ export function useSignInViewModel() {
     const trimmedEmail = email.trim().toLowerCase()
     if (!trimmedEmail) { setError('Enter your email first, then tap Forgot Password.'); return }
     setLoading(true)
-    const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail)
+    const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+      redirectTo: RESET_PASSWORD_DEEP_LINK,
+    })
     setLoading(false)
     if (error) setError(friendlyError(error.message))
     else setInfo('Password reset email sent. Check your inbox.')

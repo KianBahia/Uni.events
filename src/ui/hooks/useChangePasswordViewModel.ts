@@ -2,6 +2,8 @@
 // since Supabase's client SDK has no direct "verify current password" call.
 import { useState } from 'react'
 import { supabase } from '../../model/db/supabaseClient'
+import { RESET_PASSWORD_DEEP_LINK } from '../../constants/routes'
+import { MIN_PASSWORD_LENGTH } from '../../model/user/passwordPolicy'
 import { userRepository } from '../../model/db/repositoryFactory'
 
 function friendlyError(message: string): string {
@@ -28,7 +30,7 @@ export function useChangePasswordViewModel() {
   async function submit(onSuccess: () => void) {
     setError(null)
     if (!oldPassword) { setError('Enter your current password.'); return }
-    if (newPassword.length < 6) { setError('New password must be at least 6 characters.'); return }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) { setError('New password must be at least 6 characters.'); return }
     if (newPassword !== confirmPassword) { setError('New passwords do not match.'); return }
 
     setLoading(true)
@@ -52,8 +54,8 @@ export function useChangePasswordViewModel() {
   }
 
   // Escape hatch for a signed-in user who has forgotten their current password (which
-  // `submit` requires): email them a reset link instead. Completing the reset from that
-  // link needs the deep-link reset screen, which is deferred until the website is live.
+  // `submit` requires): email them a reset link instead. The link opens the in-app reset
+  // screen (app/reset-password.tsx, R19).
   async function forgotPassword() {
     setError(null)
     setInfo(null)
@@ -62,7 +64,9 @@ export function useChangePasswordViewModel() {
       const currentUser = await userRepository.getCurrentUser()
       if (!currentUser) { setError('Not logged in.'); return }
 
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(currentUser.email)
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(currentUser.email, {
+        redirectTo: RESET_PASSWORD_DEEP_LINK,
+      })
       if (resetError) {
         setError(friendlyError(resetError.message))
       } else {
