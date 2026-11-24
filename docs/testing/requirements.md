@@ -193,13 +193,13 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `src/model/notifications/notificationService.ts:37-46`, `app/_layout.tsx:73-74`
 - **Approach:** EP/BVA on payload shape: null, non-objects, arrays, a missing or unknown type, and wrongly typed fields.
 - **Justification:** the payload is untrusted external input, so the class boundaries of "valid payload" are what must be pinned down.
-- **Status:** partial: covered, apart from one known defect.
+- **Status:** covered, apart from the open question on a cold-start tap (Q1) and one residual gap (finding 10, bare `.`/`..` ids).
   - **The guard:** covered by `__tests__/model/notificationPayloadGuard.test.ts`.
   - **The wiring** (24 Nov): `__tests__/screens/RootLayoutNotificationTap.test.tsx` renders the root layout and fires the captured tap listener.
     - Partitions N1–N10 and boundaries B1–B3 are green: eventId wins over associationId, and an empty eventId falls through.
     - L1 is green: both listeners are removed on unmount.
     - One oracle checks every push: a single, safe route segment.
-  - **B4–B6** (an id containing `..` or `/`) use `it.failing`, because of finding 10.
+  - **B4–B6** (an id containing `..` or `/`) found finding 10. It was fixed test-first on 24 Nov, and they now assert the encoded route, e.g. `/event-details/..%2Fadmin`.
   - **Open question:** the cold-start tap, below.
 
 **R13: Backend and geocoder failure handled gracefully.**
@@ -398,7 +398,10 @@ These issues were found by reading the code. They are inspection results to reus
      - **Writes:** these still rely on Supabase RLS (R8), which isn't yet verified at the database level.
      - **Not verified:** how Expo Router resolves `..` on a device.
    - **Suggested fix (for a TDD cycle):** `encodeURIComponent` the id, or reject ids that don't match the id format.
-   - **Test status:** pinned by `it.failing` B4–B6, which flip to failures once fixed.
+   - **Fixed 24 Nov**, test-first (branch `fix/notification-route-encoding`).
+     - **Red:** B4–B6 were changed from `it.failing` to normal tests asserting the encoded route.
+     - **Green:** `app/_layout.tsx` now wraps both ids in `encodeURIComponent`, giving `/event-details/..%2Fadmin`, `/event-details/1%2Fattendees` and `/association/..%2Fadmin`. Each stays a single route segment.
+   - **Residual gap (untested):** `encodeURIComponent` leaves `.` and `..` unchanged, so an id that is exactly `..` still pushes `/event-details/..`, which the test oracle would reject. Closing it needs a new boundary case (B7: id `..`), plus validation of ids or rejection of dot-only segments, as its own TDD cycle.
 
 **Open questions** (unverified; these are not findings until checked):
 - **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:

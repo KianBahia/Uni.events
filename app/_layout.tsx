@@ -73,10 +73,11 @@ export default function RootLayout() {
       (response) => {
         const data = response.notification.request.content.data;
         if (!isUniEventsNotificationData(data)) return;
+        // Ids come from an untrusted push payload: encode them so '/' or '..' can't change the route (finding 10).
         if (data.eventId) {
-          router.push(`/event-details/${data.eventId}`);
+          router.push(`/event-details/${encodeURIComponent(data.eventId)}`);
         } else if (data.associationId) {
-          router.push(`/association/${data.associationId}`);
+          router.push(`/association/${encodeURIComponent(data.associationId)}`);
         }
       }
     );
