@@ -8,6 +8,7 @@
  *   C3    validation error is shown on screen                                            U3
  *   C4/C7 valid submit: setSession, then updateUser, then redirect to /(tabs)            U4
  *   C6    updateUser failure is shown on screen                                          U5
+ *   C10   invalid link offers "Back to sign in" -> /sign-in; not offered on a valid link U7, U8
  *
  * Link source (assumption A5, corrected): the screen reads the deep link from Expo Router's
  * route params. Expo Router puts the URL fragment under params['#'] and query values under their
@@ -102,5 +103,21 @@ describe('R19 ResetPasswordScreen', () => {
     rerender(<ResetPasswordScreen />);
     await findByPlaceholderText('New password');
     expect(queryByText('This reset link is invalid or has expired.')).toBeNull();
+  });
+
+  // ── C10: a way out of the invalid-link state (the auth gate exempts this route, C9) ──
+
+  it('U7 invalid link: "Back to sign in" navigates to the sign-in screen', async () => {
+    mockParams.mockReturnValue({});
+    const { findByText, getByText } = render(<ResetPasswordScreen />);
+    await findByText('This reset link is invalid or has expired.');
+    fireEvent.press(getByText('Back to sign in'));
+    expect(mockReplace).toHaveBeenCalledWith('/sign-in');
+  });
+
+  it('U8 valid link: "Back to sign in" is not offered', async () => {
+    const { findByPlaceholderText, queryByText } = render(<ResetPasswordScreen />);
+    await findByPlaceholderText('New password');
+    expect(queryByText('Back to sign in')).toBeNull();
   });
 });
