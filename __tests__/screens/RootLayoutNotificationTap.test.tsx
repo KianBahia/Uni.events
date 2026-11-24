@@ -25,9 +25,9 @@
  * | B1  | { type, eventId: '' }                  | no push (empty id is not a target)            |
  * | B2  | { type, eventId: '', associationId }   | push /association/a1 (empty eventId falls through) |
  * | B3  | { type, eventId: 'x' } (1-char id)     | push /event-details/x                         |
- * | B4  | { type, eventId: '../admin' }          | no route outside /event-details/<segment>; FAILS today (finding 10) |
- * | B5  | { type, eventId: '1/attendees' }       | same; FAILS today (finding 10)                |
- * | B6  | { type, associationId: '../admin' }    | no route outside /association/<segment>; FAILS today (finding 10) |
+ * | B4  | { type, eventId: '../admin' }          | push /event-details/..%2Fadmin: id encoded, stays one segment (finding 10 fix) |
+ * | B5  | { type, eventId: '1/attendees' }       | push /event-details/1%2Fattendees: id encoded, stays one segment (finding 10 fix) |
+ * | B6  | { type, associationId: '../admin' }    | push /association/..%2Fadmin: id encoded, stays one segment (finding 10 fix) |
  * | L1  | unmount the layout                     | remove() called once on each listener         |
  *
  * Harness: USE_LOCAL_DATA (the default; no Supabase session flow). getExpoPushToken is mocked, so
@@ -117,17 +117,19 @@ describe('R12 notification tap wiring: payload partitions', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  // KNOWN DEFECT, requirements finding 10 (path injection from a push payload): ids are put into
-  // the route unencoded, so '..' and '/' change which screen opens. it.failing keeps CI green
-  // while the defect exists. Once fixed (e.g. encodeURIComponent or id validation), these fail,
-  // signalling that .failing should be removed (TDD cycle).
-  it.failing.each([
-    ['B4 eventId with ..', { type: TYPE, eventId: '../admin' }],
-    ['B5 eventId with /', { type: TYPE, eventId: '1/attendees' }],
-    ['B6 associationId with ..', { type: TYPE, associationId: '../admin' }],
-  ])('%s -> never leaves its route (finding 10)', async (_label, data) => {
+  // Requirements finding 10 (path injection from a push payload), TDD fix: ids must be URL-encoded
+  // when building the route, so '..' and '/' inside an id can't change which screen opens. These
+  // were pinned with it.failing and are now normal tests: red until the encoding lands in
+  // app/_layout.tsx.
+  it.each([
+    ['B4 eventId with ..', { type: TYPE, eventId: '../admin' }, '/event-details/..%2Fadmin'],
+    ['B5 eventId with /', { type: TYPE, eventId: '1/attendees' }, '/event-details/1%2Fattendees'],
+    ['B6 associationId with ..', { type: TYPE, associationId: '../admin' }, '/association/..%2Fadmin'],
+  ])('%s -> never leaves its route (finding 10)', async (_label, data, href) => {
     const { onTap } = await mountLayout();
     tap(onTap, data);
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(href);
     expectOnlySafePushes();
   });
 });
