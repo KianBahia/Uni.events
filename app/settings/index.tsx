@@ -43,10 +43,29 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             setIsDeletingAccount(true);
-            const { error } = await supabase.functions.invoke('delete-account');
+            const { data, error } = await supabase.functions.invoke('delete-account');
+            // functions.invoke returns a non-2xx response as a FunctionsHttpError whose
+            // real message is the JSON body on error.context — pull it out so a failure
+            // shows the actual reason (e.g. "Function not found", a FK error) instead of
+            // a generic "try again".
+            let failure: string | null = null;
             if (error) {
+              failure = error.message;
+              const ctx = (error as { context?: Response }).context;
+              if (ctx && typeof ctx.json === 'function') {
+                try {
+                  const body = await ctx.json();
+                  if (body?.error) failure = body.error;
+                } catch {
+                  // response body wasn't JSON — fall back to error.message
+                }
+              }
+            } else if (data?.error) {
+              failure = data.error;
+            }
+            if (failure) {
               setIsDeletingAccount(false);
-              Alert.alert('Error', 'Could not delete your account. Please try again.');
+              Alert.alert('Could not delete account', failure);
               return;
             }
             // The auth user is gone server-side; sign out locally to clear the

@@ -14,6 +14,7 @@ Items that have been identified and need to be built. Add detail here as new req
 - **Account deletion** — Settings now has a Delete Account button, backed by a new `delete-account` Supabase edge function. Deleting the auth user cascades through all app data (friends, enrollments, subscriptions, admin roles) via the existing `on delete cascade` foreign keys — no extra cleanup code needed.
 - **Renamed app from EPFLLife to OnCampus everywhere** — `app.json` (name/slug/scheme/bundleIdentifier/package: `ch.oncampus.app`), all 6 locale files, and the Nominatim API User-Agent string. Confirmed via repo-wide search: nothing named EPFLLife remains.
 - **Rebranded from OnCampus to Uni.Events** — the `uni.events` domain was purchased. `app.json` (`name: "Uni.Events"`, `slug: "uni-events"`, `scheme: "uni-events"`, `ios.bundleIdentifier`/`android.package: "events.uni"`), all 6 locale files, every visible brand title (Home/Clubs/Calendar header + sign-in screen), the shared event/club header title, Android notification channel IDs (kept in sync with the `notify-new-event` edge function), AsyncStorage keys (theme preference, notification prefs — existing users' local preferences reset once), and the Nominatim User-Agent. Confirmed via repo-wide search: nothing named OnCampus remains in the codebase. **Not yet renamed** (external, out of code scope): the GitHub repo (`KianBahia/onCampus`) and the Supabase project's display name — both cosmetic and safe to leave, but flagged in case you want them to match.
+- **Auth: stayed on Supabase email/password** — a Microsoft Entra ID (Azure AD) OAuth version was trialled and shelved to the **`microsoft-auth`** branch (kept for future SSO work; don't delete). `main` uses email/password: sign in / sign up / forgot-password all on `app/sign-in.tsx` via `useSignInViewModel`. Confirmation + reset emails now send from `noreply@uni.events` (Resend SMTP configured in Supabase). Added the **unsupported-university gate**: on sign-in, `getCurrentUser()` maps the email domain to the `universities` table and creates the profile row; if the domain isn't supported it returns `null`, and the view model signs the user out and shows "Your university is not yet supported. Contact hello@uni.events to get your university added."
 
 ---
 
@@ -22,7 +23,7 @@ Items that have been identified and need to be built. Add detail here as new req
 ### Forgot Password — Deep Link Fix
 **Problem:** Supabase sends a reset-password email with a URL that currently redirects to `localhost`, which does nothing on a real device. The app needs a custom URL scheme so the link opens the app directly.
 
-**Status:** the URL scheme itself is now in place — `app.json`'s `scheme` is `"uni-events"` (updated during the OnCampus→Uni.Events rebrand), so step 1 below is already done. Steps 2–4 still need doing.
+**Status:** the reset-email **trigger** is done in both places it belongs — the "Forgot Password?" link on the sign-in screen and a "Forgot your current password?" link inside Settings → Edit Profile → Password (for a signed-in user who doesn't remember their current password). Both call `supabase.auth.resetPasswordForEmail()` and show a "check your inbox" confirmation. The URL scheme (`app.json`'s `scheme` = `"uni-events"`) is also in place, so step 1 is done. **What remains is completing the reset from the emailed link** — steps 2–4 below — deferred until the website/domain is configured.
 
 **Implementation steps:**
 1. ~~Add a URL scheme to `app.json`~~ — done, already `"uni-events"`.
@@ -67,15 +68,11 @@ Items that have been identified and need to be built. Add detail here as new req
 
 ---
 
-### Custom Email Sender
-**Problem:** Auth emails (confirmation, password reset) come from `noreply@mail.app.supabase.io`. Should come from a `@uni.events` address.
-
-**Steps:**
-1. ~~Buy a domain~~ — done, `uni.events` is purchased.
-2. Sign up at resend.com (free tier: 3,000 emails/month)
-3. Verify the domain in Resend and get SMTP credentials
-4. In Supabase Dashboard → Authentication → SMTP Settings, enter the Resend SMTP details
-5. Update email templates if desired (Supabase Dashboard → Authentication → Email Templates)
+### ~~Custom Email Sender~~ — ✅ Done
+Auth emails (confirmation, password reset) now send from `noreply@uni.events` via Resend
+SMTP configured in Supabase Dashboard → Authentication → SMTP Settings. Domain purchased
+and verified. (Optional follow-up: customise the email templates' copy/branding in
+Supabase Dashboard → Authentication → Email Templates.)
 
 ---
 
@@ -101,7 +98,7 @@ Ordered roughly by how likely each is to actually block review — see conversat
 **Should resolve before submitting:**
 - [ ] Create `eas.json` for EAS Build/Submit — doesn't exist yet.
 - [x] ~~App naming consistency (EPFLLife → OnCampus → Uni.Events)~~ — done, see Recently Completed above.
-- [ ] Custom Email Sender (see Medium Priority above) — a review build coming from Supabase's default address looks unpolished. Domain is bought, just needs the Resend setup.
+- [x] ~~Custom Email Sender~~ — done, auth emails send from `noreply@uni.events` via Resend SMTP.
 - [ ] Finish the two Push Notifications backlog items above, or explicitly decide to ship without them for v1.
 
 **Store listing basics (not code):**

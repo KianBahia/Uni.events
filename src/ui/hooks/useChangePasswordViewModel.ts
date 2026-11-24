@@ -17,6 +17,7 @@ export function useChangePasswordViewModel() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
 
   const isFormValid =
     oldPassword.length > 0 &&
@@ -50,11 +51,33 @@ export function useChangePasswordViewModel() {
     }
   }
 
+  // Escape hatch for a signed-in user who has forgotten their current password (which
+  // `submit` requires): email them a reset link instead. Completing the reset from that
+  // link needs the deep-link reset screen, which is deferred until the website is live.
+  async function forgotPassword() {
+    setError(null)
+    setInfo(null)
+    setLoading(true)
+    try {
+      const currentUser = await userRepository.getCurrentUser()
+      if (!currentUser) { setError('Not logged in.'); return }
+
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(currentUser.email)
+      if (resetError) {
+        setError(friendlyError(resetError.message))
+      } else {
+        setInfo(`We've emailed a password reset link to ${currentUser.email}. Check your inbox to set a new password.`)
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return {
     oldPassword, setOldPassword,
     newPassword, setNewPassword,
     confirmPassword, setConfirmPassword,
-    isFormValid, loading, error,
-    submit,
+    isFormValid, loading, error, info,
+    submit, forgotPassword,
   }
 }

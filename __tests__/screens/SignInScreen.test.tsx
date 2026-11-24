@@ -1,6 +1,8 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import SignInScreen from '../../app/sign-in';
+import { supabase } from '../../src/model/db/supabaseClient';
+import { userRepositoryLocal } from '../../src/model/user/userRepositoryLocal';
 
 // useRouter mock is already wired via expo-router mock
 
@@ -162,5 +164,22 @@ describe('SignInScreen', () => {
   it('renders the dev bypass button', () => {
     const { getByText } = render(<SignInScreen />);
     expect(getByText(/Dev: Skip auth/)).toBeTruthy();
+  });
+
+  // ── University domain gate ────────────────────────────────────────
+
+  it('signs out and shows an error when the email domain is unsupported', async () => {
+    // signInWithPassword succeeds (mock returns no error), but getCurrentUser() finds
+    // no profile row (simulated logged-out local user) => unsupported university.
+    (supabase.auth.signOut as jest.Mock).mockClear();
+    userRepositoryLocal.simulateLogin('nonexistent-user');
+    const { getByPlaceholderText, getAllByText, findByText } = render(<SignInScreen />);
+    fireEvent.changeText(getByPlaceholderText('you@epfl.ch'), 'someone@unknown.edu');
+    fireEvent.changeText(getByPlaceholderText('••••••••'), 'password123');
+    const buttons = getAllByText('Sign In');
+    fireEvent.press(buttons[buttons.length - 1]);
+    await findByText(/not yet supported/i);
+    expect(supabase.auth.signOut).toHaveBeenCalled();
+    userRepositoryLocal.simulateLogin('user202'); // restore default for other suites
   });
 });

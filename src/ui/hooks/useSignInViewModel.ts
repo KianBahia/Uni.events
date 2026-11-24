@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../model/db/supabaseClient'
+import { userRepository } from '../../model/db/repositoryFactory'
 
 export type SignInMode = 'sign-in' | 'sign-up'
 
@@ -47,8 +48,22 @@ export function useSignInViewModel() {
     try {
       if (mode === 'sign-in') {
         const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password })
-        if (error) setError(friendlyError(error.message))
-        // On success, _layout.tsx auth listener redirects to /(tabs) automatically
+        if (error) {
+          setError(friendlyError(error.message))
+        } else {
+          // Sign-in succeeded. getCurrentUser() creates the profile row on first login,
+          // mapping the confirmed email's domain to a supported university. It returns
+          // null when the domain isn't in the universities table — reject that account
+          // with a clear message instead of stranding it in a session with no profile.
+          const currentUser = await userRepository.getCurrentUser()
+          if (!currentUser) {
+            await supabase.auth.signOut()
+            setError(
+              'Your university is not yet supported. Contact hello@uni.events to get your university added.'
+            )
+          }
+          // Otherwise _layout.tsx's auth listener redirects to /(tabs) automatically.
+        }
       } else {
         const { error } = await supabase.auth.signUp({
           email: trimmedEmail,

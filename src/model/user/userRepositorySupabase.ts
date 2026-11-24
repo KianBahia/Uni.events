@@ -45,7 +45,7 @@ export const userRepositorySupabase: UserRepository = {
     const authUser = authData?.user
     if (!authUser?.email) return null
 
-    const domain = authUser.email.split('@')[1] ?? ''
+    const domain = authUser.email.split('@')[1]?.toLowerCase() ?? ''
     const { data: uni } = await supabase
       .from('universities')
       .select('id')

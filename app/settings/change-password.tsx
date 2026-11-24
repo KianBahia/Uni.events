@@ -5,12 +5,12 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useChangePasswordViewModel } from '../../src/ui/hooks/useChangePasswordViewModel';
 import { ActionButton } from '../../src/ui/components/SubmitButton';
-import { typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
+import { brand, typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
   const vm = useChangePasswordViewModel();
-  const { colors, pageBg } = useDynamicColors();
+  const { isDark, colors, pageBg } = useDynamicColors();
   const [showOld, setShowOld] = useState(false);
   const [showNew, setShowNew] = useState(false);
 
@@ -35,6 +35,13 @@ export default function ChangePasswordScreen() {
         </View>
       ) : null}
 
+      {vm.info ? (
+        <View style={[styles.bannerInfo, { backgroundColor: isDark ? '#0D2E0D' : '#E8F5E9' }]}>
+          <Ionicons name="checkmark-circle-outline" size={16} color={brand.enrolled} />
+          <Text style={[styles.bannerInfoText, { color: isDark ? '#81C784' : '#2E7D32' }]}>{vm.info}</Text>
+        </View>
+      ) : null}
+
       <PasswordField
         label="Old password"
         value={vm.oldPassword}
@@ -56,6 +63,12 @@ export default function ChangePasswordScreen() {
         visible={showNew}
         onToggleVisible={() => setShowNew((v) => !v)}
       />
+
+      <Pressable onPress={vm.forgotPassword} disabled={vm.loading} style={styles.forgotRow} hitSlop={8}>
+        <Text style={[styles.forgotText, { color: colors.primary }]}>
+          Forgot your current password?
+        </Text>
+      </Pressable>
 
       <ActionButton
         label="Save"
@@ -120,6 +133,22 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 18,
   },
+
+  bannerInfo: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.xs,
+    borderRadius: 10,
+    padding: spacing.md,
+  },
+  bannerInfoText: {
+    ...typeScale.bodySmall,
+    flex: 1,
+    lineHeight: 18,
+  },
+
+  forgotRow: { alignSelf: 'flex-start' },
+  forgotText: { ...typeScale.bodySmall, fontWeight: '600' },
 
   fieldGroup: { gap: spacing.xs },
   fieldLabel: { ...typeScale.labelLarge, fontWeight: '500' },

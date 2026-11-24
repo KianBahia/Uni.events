@@ -5,11 +5,13 @@ import { userRepositoryLocal } from '../../src/model/user/userRepositoryLocal';
 
 const mockSignIn = supabase.auth.signInWithPassword as unknown as jest.Mock;
 const mockUpdateUser = supabase.auth.updateUser as unknown as jest.Mock;
+const mockResetPassword = supabase.auth.resetPasswordForEmail as unknown as jest.Mock;
 
 beforeEach(() => {
   userRepositoryLocal.simulateLogin('user101'); // alex@epfl.ch
   mockSignIn.mockClear();
   mockUpdateUser.mockClear();
+  mockResetPassword.mockClear();
 });
 
 describe('useChangePasswordViewModel', () => {
@@ -113,5 +115,28 @@ describe('useChangePasswordViewModel', () => {
     expect(result.current.error).toBe('New password must be at least 6 characters.');
     expect(mockSignIn).not.toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  // ── Forgot password (reset via email) ─────────────────────────────
+
+  it('sends a reset email to the current user and shows a confirmation', async () => {
+    mockResetPassword.mockResolvedValueOnce({ data: {}, error: null });
+
+    const { result } = renderHook(() => useChangePasswordViewModel());
+    await act(async () => { await result.current.forgotPassword(); });
+
+    expect(mockResetPassword).toHaveBeenCalledWith('alex@epfl.ch');
+    expect(result.current.info).toMatch(/alex@epfl\.ch/);
+    expect(result.current.error).toBeNull();
+  });
+
+  it('surfaces an error when the reset email fails to send', async () => {
+    mockResetPassword.mockResolvedValueOnce({ data: null, error: { message: 'rate limit exceeded' } });
+
+    const { result } = renderHook(() => useChangePasswordViewModel());
+    await act(async () => { await result.current.forgotPassword(); });
+
+    expect(result.current.error).toBe('Too many attempts. Wait a moment and try again.');
+    expect(result.current.info).toBeNull();
   });
 });
