@@ -446,9 +446,23 @@ These issues were found by reading the code. They are inspection results to reus
      - **What they get:** every user's Expo push token, together with its `user_id`.
      - **What they can do with it:** send arbitrary pushes to all users through Expo's push API, unless Expo push security (access tokens) is enabled. That satisfies finding 10's precondition, "can send to the user's push token", for everyone.
      - **Note:** today the table holds no app-written tokens, because of finding 15. So the exposure only becomes real once finding 15 is fixed, and the two must be fixed together.
+   - **Fixed locally on 24 Nov, together with finding 15.** TDD on branch `fix/push-tokens`: a refactor, then red, then green.
+     - **The fix:** migration `supabase/migrations/007_fix_push_tokens.sql` drops the policy. The edge function uses the service-role key, which bypasses RLS, so it is unaffected.
+     - **Verified:** DB tests P1 and P2 now pass (evidence: [f14-15-red.txt](evidence/f14-15-red.txt) → [f14-15-green.txt](evidence/f14-15-green.txt)).
+     - **Production is pending:** the project owner must apply migration 007 to the real Supabase project. These tests never touch it.
 15. **The app never stores a push token: the save is rejected and the error is ignored (a defect; drift observation O1 confirmed).** Found 24 Nov by case P3.
    - **Cause:** `app/_layout.tsx:64` upserts `{ token, platform, updated_at }` without `user_id`. RLS (`auth.uid() = user_id`) rejects it with `42501 new row violates row-level security policy for table "push_tokens"`, and the app doesn't check the result.
    - **Severity: high, but functional rather than security.** Push notifications can't reach any user, because `notify-new-event` finds no tokens. This explains TODO.md's "check that `push_tokens` table has rows". It is the same silent-failure pattern as finding 7.
+   - **Fixed locally on 24 Nov** (TDD, branch `fix/push-tokens`).
+     - **Refactor:** the save was extracted to `src/model/notifications/pushTokens.ts` (testability change #4).
+     - **`savePushToken`:** now sends `user_id` from the signed-in user, does nothing when signed out, and returns and logs failures (`console.warn`).
+     - **When it runs:** `app/_layout.tsx` saves on every signed-in user id: on launch with a session, and after a sign-in or account switch. It no longer runs only once on mount.
+     - **Verified:** CI tests T1–T4 and DB test P3 pass.
+     - **Production is pending:** the app change ships with the next build, and needs migration 007 alongside it (finding 14).
+   - **Edge case, the same device with a different user.** The token is unique, and RLS stops user B from updating user A's row, so B's save would fail and A's notifications would keep reaching the device.
+     - **Fix:** the Settings "Sign Out" first calls `removePushToken()`. That deletes the token saved in this app session for the signed-in user, from memory, with no token or permission call. Then B's save owns the token.
+     - **Verified:** CI T4 and T5, and DB test P4.
+     - **Accepted residual risk:** if a user never signs out (for example, the app is reinstalled, or the session expires), the token stays with them. The next user's save then fails, now with a logged warning, and they get no pushes on that device until the old row is removed. Closing this would need a `SECURITY DEFINER` RPC to transfer a token, which is left for later.
 
 **Open questions** (unverified; these are not findings until checked):
 - **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:

@@ -8,6 +8,7 @@ import { brand, useDynamicColors } from '../src/ui/theme';
 import { useThemeStore } from '../src/model/store/themeStore';
 import { prefetchProfile } from '../src/ui/hooks/useProfileViewModel';
 import { getAuthRedirect } from '../src/ui/navigation/authGate';
+import { savePushToken } from '../src/model/notifications/pushTokens';
 import {
   getExpoPushToken,
   isUniEventsNotificationData,
@@ -58,15 +59,17 @@ export default function RootLayout() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Store this device's push token for the signed-in user (findings 14/15). Keyed on the user id,
+  // so it runs on launch with a stored session and again after a fresh sign-in or account switch.
+  const signedInUserId = session?.user.id;
   useEffect(() => {
+    if (USE_LOCAL_DATA || !signedInUserId) return;
     getExpoPushToken().then((token) => {
-      if (!token || USE_LOCAL_DATA) return;
-      supabase.from('push_tokens').upsert(
-        { token, platform: 'expo', updated_at: new Date().toISOString() },
-        { onConflict: 'token' }
-      );
+      if (token) savePushToken(token);
     });
+  }, [signedInUserId]);
 
+  useEffect(() => {
     notificationListener.current = Notifications.addNotificationReceivedListener(() => {});
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(

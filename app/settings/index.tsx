@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { typeScale, spacing, useDynamicColors } from '../../src/ui/theme';
 import { useThemeStore } from '../../src/model/store/themeStore';
 import { supabase } from '../../src/model/db/supabaseClient';
+import { removePushToken } from '../../src/model/notifications/pushTokens';
 import { SettingsRow, SectionCard, Divider, styles as rowStyles } from '../../src/ui/components/SettingsRow';
 import { clearCachedProfile } from '../../src/ui/hooks/useProfileViewModel';
 
@@ -26,6 +27,9 @@ export default function SettingsScreen() {
         style: 'destructive',
         onPress: async () => {
           clearCachedProfile();
+          // Release this device's push token first, while still signed in, so the next user on this
+          // device can own it (findings 14/15). It uses the token saved this session: no permission prompt.
+          await removePushToken();
           await supabase.auth.signOut();
         },
       },

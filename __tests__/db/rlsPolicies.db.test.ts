@@ -4,7 +4,7 @@
  *
  * 96 cells = role (S, CA, OA, AA) × operation (SELECT, INSERT, UPDATE, DELETE)
  *            × table (associations, events, event_attendees) × target university (own, other).
- * Supplementary: X1–X2 (self-enrolment), N1–N12 (anon), P1–P3 (push_tokens, observations O1/O2),
+ * Supplementary: X1–X2 (self-enrolment), N1–N12 (anon), P1–P4 (push_tokens, findings 14/15),
  *                F1–F3 (handle_new_user domain case, finding 1).
  *
  * The oracle is R8, not the policies. RLS denials are often silent ([] or 0 rows with no error), so
@@ -15,6 +15,18 @@
 import { randomUUID } from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { anonClient, createTestUser, serviceClient, TestUser } from './helpers/localSupabase';
+
+// The app's push-token module (findings 14/15) is driven as-is. Its supabase singleton is swapped to
+// the acting user's client (the same pattern as friendRequestStateMachine.supabase.test.ts).
+const mockHolder: { client: SupabaseClient | null } = { client: null };
+jest.mock('../../src/model/db/supabaseClient', () => ({
+  get supabase() {
+    if (!mockHolder.client) throw new Error('test harness: no client selected');
+    return mockHolder.client;
+  },
+}));
+// eslint-disable-next-line import/first
+import { removePushToken, savePushToken } from '../../src/model/notifications/pushTokens';
 
 type Role = 'S' | 'CA' | 'OA' | 'AA';
 type Op = 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE';
@@ -59,12 +71,8 @@ const DIVERGES = new Set<string>([
   'events:SELECT:other:AA', 'events:DELETE:other:AA',
   // Finding 13: attendees_insert_own only checks user_id, so a user can enrol in another university's event.
   'X2',
-  // Finding 14 (was O2): push_tokens "Service role reads all tokens" USING (true) has no role, so any
-  // user (P1) and anon (P2) can read every push token.
-  'P1', 'P2',
-  // Finding 15 (was O1): the app's token save omits user_id and is rejected by RLS (42501), so no
-  // token is ever stored. The app doesn't check the error.
-  'P3',
+  // P1-P3 (findings 14 and 15) were here; removed for their TDD fix (fix/push-tokens), so they now
+  // assert the required behaviour and are red until the fix lands.
 ]);
 
 // ── Fixtures ──────────────────────────────────────────────────────────────
@@ -283,13 +291,14 @@ describe('R8 self-enrolment: X1-X2', () => {
 });
 
 // ── Supplementary: push_tokens (D7; observations O1, O2) ──────────────────────
-describe('push_tokens policies: P1-P3', () => {
+describe('push_tokens policies: P1-P4', () => {
   let token: string;
   beforeEach(async () => {
     token = `ExponentPushToken[rls-${randomUUID()}]`;
     await must(svc().from('push_tokens').insert({ user_id: users.S.user.id, token, platform: 'expo' }), 'push token');
   });
   afterEach(async () => {
+    mockHolder.client = null;
     await svc().from('push_tokens').delete().like('token', 'ExponentPushToken[rls-%');
   });
 
@@ -309,18 +318,30 @@ describe('push_tokens policies: P1-P3', () => {
     expect(await readBy('P2', anonClient())).toBe(false);
   });
 
-  (DIVERGES.has('P3') ? it.failing : it)('P3 the app\'s exact token save (app/_layout.tsx:64) stores a token for the signed-in user (O1)', async () => {
+  (DIVERGES.has('P3') ? it.failing : it)('P3 the app\'s token save (pushTokens.savePushToken) stores the token for the signed-in user (finding 15)', async () => {
     const newToken = `ExponentPushToken[rls-${randomUUID()}]`;
-    // Exactly the payload and options the app sends: no user_id.
-    const res = await users.S.client
-      .from('push_tokens')
-      .upsert({ token: newToken, platform: 'expo', updated_at: new Date().toISOString() }, { onConflict: 'token' });
+    mockHolder.client = users.S.client;
+    const res = await savePushToken(newToken);
     const { data } = await svc().from('push_tokens').select('user_id').eq('token', newToken);
-    const stored = (data ?? []).some((r) => r.user_id === users.S.user.id);
+    const owners = (data ?? []).map((r) => (r.user_id === users.S.user.id ? 'S' : 'other'));
     // eslint-disable-next-line no-console
-    console.log(`OBS ${JSON.stringify({ id: 'P3', error: res.error ? `${res.error.code ?? ''} ${res.error.message}`.trim() : null, effect: stored })}`);
-    expect(res.error).toBeNull();
-    expect(stored).toBe(true);
+    console.log(`OBS ${JSON.stringify({ id: 'P3', result: res, owners })}`);
+    expect(owners).toEqual(['S']);
+    expect(res).toEqual({ success: true });
+  });
+
+  (DIVERGES.has('P4') ? it.failing : it)('P4 same device, new user: after A signs out (removePushToken), B\'s save owns the token (findings 14/15 edge case)', async () => {
+    const shared = `ExponentPushToken[rls-${randomUUID()}]`;
+    mockHolder.client = users.S.client; // user A
+    const saveA = await savePushToken(shared);
+    const removeA = await removePushToken(); // sign-out cleanup: no token or permission lookup
+    mockHolder.client = users.OA.client; // user B, same device and token
+    const saveB = await savePushToken(shared);
+    const { data } = await svc().from('push_tokens').select('user_id').eq('token', shared);
+    const owners = (data ?? []).map((r) => (r.user_id === users.OA.user.id ? 'B' : r.user_id === users.S.user.id ? 'A' : 'other'));
+    // eslint-disable-next-line no-console
+    console.log(`OBS ${JSON.stringify({ id: 'P4', saveA, removeA, saveB, owners })}`);
+    expect(owners).toEqual(['B']);
   });
 });
 

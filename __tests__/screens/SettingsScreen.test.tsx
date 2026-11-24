@@ -3,11 +3,19 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { mockPush } from '../../__mocks__/expo-router';
 import { supabase } from '../../src/model/db/supabaseClient';
 import SettingsScreen from '../../app/settings/index';
+import { removePushToken } from '../../src/model/notifications/pushTokens';
+
+// Findings 14/15: sign-out must remove this device's push token first (T5).
+jest.mock('../../src/model/notifications/pushTokens', () => ({
+  savePushToken: jest.fn().mockResolvedValue({ success: true }),
+  removePushToken: jest.fn().mockResolvedValue({ success: true }),
+}));
 
 beforeEach(() => {
   mockPush.mockClear();
   (supabase.functions.invoke as jest.Mock).mockClear();
   (supabase.auth.signOut as jest.Mock).mockClear();
+  (removePushToken as jest.Mock).mockClear();
 });
 
 describe('SettingsScreen', () => {
@@ -64,6 +72,23 @@ describe('SettingsScreen', () => {
       'Are you sure you want to sign out?',
       expect.any(Array)
     );
+    alertSpy.mockRestore();
+  });
+
+  it('T5 confirming Sign Out removes this device\'s push token BEFORE signing out (findings 14/15)', async () => {
+    const alertSpy = jest.spyOn(require('react-native').Alert, 'alert');
+    const { getByText } = render(<SettingsScreen />);
+    fireEvent.press(getByText('Sign Out'));
+
+    const buttons = alertSpy.mock.calls[0][2] as Array<{ text: string; onPress?: () => Promise<void> | void }>;
+    await buttons.find((b) => b.text === 'Sign Out')?.onPress?.();
+
+    const remove = removePushToken as jest.Mock;
+    const signOut = supabase.auth.signOut as jest.Mock;
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledWith(); // no token or permission lookup at sign-out
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(remove.mock.invocationCallOrder[0]).toBeLessThan(signOut.mock.invocationCallOrder[0]);
     alertSpy.mockRestore();
   });
 

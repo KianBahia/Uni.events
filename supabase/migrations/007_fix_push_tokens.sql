@@ -1,0 +1,12 @@
+-- ============================================================
+-- 007_fix_push_tokens.sql (finding 14)
+--
+-- "Service role reads all tokens" was FOR SELECT USING (true) with no TO role, so it applied to
+-- anon and authenticated: any client could read every user's Expo push token
+-- (docs/testing/requirements.md, finding 14; DB tests P1/P2).
+--
+-- It isn't needed: the notify-new-event edge function creates its client with
+-- SUPABASE_SERVICE_ROLE_KEY, and the service role bypasses RLS. Owners keep full access to their
+-- own rows through "Users manage their own tokens" (auth.uid() = user_id).
+-- ============================================================
+drop policy if exists "Service role reads all tokens" on push_tokens;
