@@ -48,7 +48,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | ID | Requirement (short) | Type | Level | Pri | Approach | Current status |
 |---|---|---|---|---|---|---|
 | R1 | Event price formatting | Functional | Unit | M | EP/BVA, PBT, fault injection | Covered |
-| R2 | Friend-request lifecycle | Functional | Unit | H | STT | Covered (fake); Supabase pending |
+| R2 | Friend-request lifecycle | Functional | Unit | H | STT | Covered (fake); Supabase: 16/25, 9 fail (finding 7) |
 | R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query | Partial |
 | R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Partial |
 | R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Covered |
@@ -94,7 +94,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Status:** covered against the fake.
   - The full STT table (25 cells) is in `__tests__/model/friendRequestStateMachine.test.ts`; the model is in [stt-friend-requests.md](stt-friend-requests.md).
   - Earlier tests are in `__tests__/model/userRepositoryLocal.test.ts` and `__tests__/hooks/useManageFriendsViewModel.test.ts`.
-  - The Supabase implementation diverges in 9 cells (finding 7). Running the table against it is planned for Thu 26.
+  - **Against the real Supabase repository** on the local stack (24 Nov), using the same table in `__tests__/db/friendRequestStateMachine.supabase.test.ts` (`npm run test:db`): 16 of 25 cells pass. The 9 cells predicted by finding 7 fail, all confirmed and none new, and run as `it.failing`. Details are in [stt-friend-requests.md](stt-friend-requests.md); run 1 is in [evidence/r2-supabase-run1.txt](evidence/r2-supabase-run1.txt).
 
 **R3: Home search and "For You" filter.**
 - **Requirement:**
@@ -377,6 +377,10 @@ These issues were found by reading the code. They are inspection results to reus
    - **Why it's a defect:** R2 requires these to be rejected, and the local fake does reject them.
    - **Also:** the logged-out message differs: `'Not authenticated'` in Supabase vs `'No user is currently logged in'` in the fake.
    - **Effect on testing:** tests that pass against the fake don't show the production behaviour (see the fakes-drift limitation).
+   - **Confirmed on the local database, 24 Nov.** The same R2 table, run against the real `userRepositorySupabase`, fails in exactly the 9 predicted cells: S0-E3, S1-E3, S3-E3, S0-E4, S1-E4, S3-E4, S0-E5, S1-E5 and S2-E5. No other cell fails.
+     - **What failed:** in each one, only the result failed (`{ success: true }`). The rows were unchanged, because the update or delete matched 0 rows through the repository's own `.eq` filters, and the repository reports that as success.
+     - **What did not happen:** no RLS denial or database error was hidden.
+     - Evidence: [evidence/r2-supabase-run1.txt](evidence/r2-supabase-run1.txt) and the table in [stt-friend-requests.md](stt-friend-requests.md).
 8. **There is no way to withdraw a sent friend request (a missing feature).**
    - Once A has sent a request (S1), neither `declineFriendRequest`, which only handles incoming requests, nor `removeFriend`, which only handles accepted friendships, removes it. No other API does.
    - R2 doesn't require withdrawal, so this is not a defect against R2. It is a gap in the feature, recorded for the product backlog.
