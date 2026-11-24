@@ -28,6 +28,8 @@
  * | B4  | { type, eventId: '../admin' }          | push /event-details/..%2Fadmin: id encoded, stays one segment (finding 10 fix) |
  * | B5  | { type, eventId: '1/attendees' }       | push /event-details/1%2Fattendees: id encoded, stays one segment (finding 10 fix) |
  * | B6  | { type, associationId: '../admin' }    | push /association/..%2Fadmin: id encoded, stays one segment (finding 10 fix) |
+ * | B7  | { type, eventId: '..' }                | no push: an id made only of dots is not a valid id (finding 10, residual) |
+ * | B8  | { type, eventId: '.' }                 | no push: an id made only of dots is not a valid id (finding 10, residual) |
  * | L1  | unmount the layout                     | remove() called once on each listener         |
  *
  * Harness: USE_LOCAL_DATA (the default; no Supabase session flow). getExpoPushToken is mocked, so
@@ -111,6 +113,10 @@ describe('R12 notification tap wiring: payload partitions', () => {
     ['N9 unknown type', { type: 'unknown', eventId: 'e1' }],
     ['N10 eventId of the wrong type', { type: TYPE, eventId: 123 }],
     ['B1 empty eventId', { type: TYPE, eventId: '' }],
+    // Finding 10 residual: encodeURIComponent leaves '.' and '..' unchanged, so a dot-only id
+    // would still escape its route. A dot-only id is not a valid id, so it must not navigate.
+    ['B7 eventId is ..', { type: TYPE, eventId: '..' }],
+    ['B8 eventId is .', { type: TYPE, eventId: '.' }],
   ])('%s -> no navigation', async (_label, data) => {
     const { onTap } = await mountLayout();
     tap(onTap, data);
