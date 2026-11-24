@@ -16,12 +16,12 @@ The workflow has a single job, `test`, running on `ubuntu-latest`.
 
 | # | Step | What it does |
 |---|---|---|
-| 1 | Check out repository | `actions/checkout@v4` fetches the commit under test. |
-| 2 | Set up Node 22 | `actions/setup-node@v4` installs Node 22 and caches the npm download cache, keyed on `package-lock.json`. |
+| 1 | Check out repository | `actions/checkout@v7` fetches the commit under test. |
+| 2 | Set up Node 22 | `actions/setup-node@v7` installs Node 22 and caches the npm download cache, keyed on `package-lock.json`. |
 | 3 | Install dependencies | `npm ci` deletes any `node_modules` and installs exactly what is in `package-lock.json`. It fails if the lockfile and `package.json` disagree. |
 | 4 | Type check | `npx tsc --noEmit` type-checks the app, tests and mocks under `strict` mode without producing output. Deno edge functions in `supabase/functions` are excluded because they are type-checked by Deno, not Node. |
 | 5 | Tests with coverage | `npm run test:coverage -- --ci` runs all Jest tests once and collects coverage from every file in `src/` and `app/`. `--ci` makes Jest fail on missing snapshots instead of writing them. |
-| 6 | Upload coverage report | Uploads `coverage/` (HTML, lcov, JSON summary) as the `coverage` artifact. Runs **always**, even after a failure. |
+| 6 | Upload coverage report | `actions/upload-artifact@v7` uploads `coverage/` (HTML, lcov, JSON summary) as the `coverage` artifact. Runs **always**, even after a failure. |
 | 7 | Write coverage summary | Writes the line, statement, branch and function totals as a table to the run's summary page. Runs **always**. If no coverage was produced (because an earlier step failed), it prints "No coverage produced" and still passes. |
 
 ## Why this order
@@ -46,5 +46,40 @@ The two reporting steps never cause a failure on their own.
 
 ## Evidence
 
-- Green run: `<link to a passing run on main>`
-- Deliberately failing run: `<link to a run that fails on purpose, e.g. a branch with a broken assertion, a type error, or coverage below threshold>`, which fails at step `<step name>`
+All screenshots and logs are in [evidence/](evidence/).
+
+### 1. Green run on `main`
+
+- **Run:** [CI #1](https://github.com/KianBahia/Uni.events/actions/runs/45312094784) on commit [`e6839ba`](https://github.com/KianBahia/Uni.events/commit/e6839ba), which added this pipeline
+- **Result:** all steps passed, all 356 tests green, coverage summary written to the run page, `coverage` artifact uploaded
+- **Screenshots:**
+  - [01: green run on main with coverage summary](evidence/01-ci1-green-main-coverage.png)
+  - [02: annotations and uploaded coverage artifact](evidence/02-ci1-annotations-artifact.png)
+
+### 2. Deliberately failing run on PR #1
+
+- **Pull request:** [#1](https://github.com/KianBahia/Uni.events/pull/1)
+- **Injected fault:** commit [`35087fa`](https://github.com/KianBahia/Uni.events/commit/35087fa) changed `toFixed(2)` to `toFixed(1)` in `src/model/event/Event.ts`, so prices are formatted with one decimal instead of two.
+- **Run:** [failing run](https://github.com/KianBahia/Uni.events/actions/runs/45313438549)
+  - "Install dependencies" and "Type check" passed. The fault is type-correct, so only the tests can catch it.
+  - It failed at **"Run tests with coverage (threshold enforced)"** with 8 failed, 348 passed (356 total). The PR check turned red.
+- **Failures by test level:**
+
+| Level | Test file | Failed tests |
+|---|---|---|
+| Unit | `__tests__/model/eventUtils.test.ts` | 5 |
+| Component | `__tests__/components/EventCard.test.tsx` | 1 |
+| Flow | `__tests__/flows/fullUserJourney.test.ts` | 2 |
+
+  The same one-character regression was caught at three levels of the test pyramid.
+- **Evidence:**
+  - [03: PR #1 checks failed](evidence/03-pr1-checks-failed.png)
+  - [04: failed steps of the run](evidence/04-ci2-failed-steps.png)
+  - [04b: full log of the failing run](evidence/04b-ci2-failed-log.txt)
+
+### 3. Recovery on the same PR
+
+- **Revert:** commit [`302fb02`](https://github.com/KianBahia/Uni.events/commit/302fb02) restored `toFixed(2)`.
+- **Run:** [green run after revert](https://github.com/KianBahia/Uni.events/actions/runs/45313902396), with all tests passing again on the same PR
+- **Outcome:** PR #1 was closed **without merging**, so the fault never reached `main`.
+- **Screenshot:** [05: PR #1 going from red to green](evidence/05-pr1-red-then-green.png)

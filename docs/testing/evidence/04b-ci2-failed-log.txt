@@ -1,0 +1,1642 @@
+Run npm run test:coverage -- --ci
+
+> uni-events@1.0.0 test:coverage
+> jest --watchAll=false --coverage --ci
+FAIL __tests__/flows/fullUserJourney.test.ts
+  ● Full user journey — end to end › Step 5b — event price is formatted correctly
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "CHF 15.00"
+    Received: "CHF 15.0"
+      212 |   it('Step 5b — event price is formatted correctly', async () => {
+      213 |     const price = formatEventPrice(NEW_EVENT);
+    > 214 |     expect(price).toBe('CHF 15.00');
+          |                   ^
+      215 |   });
+      216 |
+      217 |   it('Step 5c — new event appears in the global event feed', async () => {
+      at Object.toBe (__tests__/flows/fullUserJourney.test.ts:214:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+  ● Full user journey — end to end › COMPLETE JOURNEY — creates account, joins community, enrolls in event, then cleans up
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "CHF 15.00"
+    Received: "CHF 15.0"
+      559 |     const eventResult = await eventRepositoryLocal.createEvent(NEW_EVENT);
+      560 |     expect(eventResult.success).toBe(true);
+    > 561 |     expect(formatEventPrice(NEW_EVENT)).toBe('CHF 15.00');
+          |                                         ^
+      562 |
+      563 |     // 6. Subscribe to association
+      564 |     const subResult = await userRepositoryLocal.subscribeToAssociation(NEW_ASSOCIATION.id);
+      at Object.toBe (__tests__/flows/fullUserJourney.test.ts:561:41)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+PASS __tests__/model/userRepositoryLocal.test.ts
+PASS __tests__/model/associationRepositoryLocal.test.ts
+PASS __tests__/screens/SignInScreen.test.tsx
+PASS __tests__/model/eventRepositoryLocal.test.ts
+PASS __tests__/hooks/useManageFriendsViewModel.test.ts
+  ● Console
+    console.error
+      An update to HookContainer inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      36 |         userRepository.getPendingIncomingRequests(),
+      37 |       ]);
+    > 38 |       setCurrentUser(current);
+         |       ^
+      39 |       setFriends([...friendList].sort(byName));
+      40 |       setIncomingRequests(incoming);
+      41 |       setState({ status: 'ready' });
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setCurrentUser (src/ui/hooks/useManageFriendsViewModel.ts:38:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HookContainer inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      37 |       ]);
+      38 |       setCurrentUser(current);
+    > 39 |       setFriends([...friendList].sort(byName));
+         |       ^
+      40 |       setIncomingRequests(incoming);
+      41 |       setState({ status: 'ready' });
+      42 |     } catch {
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setFriends (src/ui/hooks/useManageFriendsViewModel.ts:39:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HookContainer inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      38 |       setCurrentUser(current);
+      39 |       setFriends([...friendList].sort(byName));
+    > 40 |       setIncomingRequests(incoming);
+         |       ^
+      41 |       setState({ status: 'ready' });
+      42 |     } catch {
+      43 |       setState({ status: 'error', message: 'Failed to load friends' });
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setIncomingRequests (src/ui/hooks/useManageFriendsViewModel.ts:40:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HookContainer inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      39 |       setFriends([...friendList].sort(byName));
+      40 |       setIncomingRequests(incoming);
+    > 41 |       setState({ status: 'ready' });
+         |       ^
+      42 |     } catch {
+      43 |       setState({ status: 'error', message: 'Failed to load friends' });
+      44 |     }
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setState (src/ui/hooks/useManageFriendsViewModel.ts:41:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+PASS __tests__/flows/adminFlow.test.ts
+PASS __tests__/screens/ProfileScreen.test.tsx
+PASS __tests__/hooks/useChangePasswordViewModel.test.ts
+PASS __tests__/screens/CalendarScreen.test.tsx
+  ● Console
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      39 |       userRepository.getCurrentUser(),
+      40 |     ])
+    > 41 |     setEvents(allEvents)
+         |     ^
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+      44 |       setEnrolledEventIds(enrolled)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (src/ui/hooks/useCalendarGridViewModel.ts:41:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+    > 44 |       setEnrolledEventIds(enrolled)
+         |       ^
+      45 |     }
+      46 |   }, [])
+      47 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (src/ui/hooks/useCalendarGridViewModel.ts:44:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      39 |       userRepository.getCurrentUser(),
+      40 |     ])
+    > 41 |     setEvents(allEvents)
+         |     ^
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+      44 |       setEnrolledEventIds(enrolled)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (src/ui/hooks/useCalendarGridViewModel.ts:41:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+    > 44 |       setEnrolledEventIds(enrolled)
+         |       ^
+      45 |     }
+      46 |   }, [])
+      47 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (src/ui/hooks/useCalendarGridViewModel.ts:44:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      39 |       userRepository.getCurrentUser(),
+      40 |     ])
+    > 41 |     setEvents(allEvents)
+         |     ^
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+      44 |       setEnrolledEventIds(enrolled)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (src/ui/hooks/useCalendarGridViewModel.ts:41:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+    > 44 |       setEnrolledEventIds(enrolled)
+         |       ^
+      45 |     }
+      46 |   }, [])
+      47 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (src/ui/hooks/useCalendarGridViewModel.ts:44:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      39 |       userRepository.getCurrentUser(),
+      40 |     ])
+    > 41 |     setEvents(allEvents)
+         |     ^
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+      44 |       setEnrolledEventIds(enrolled)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (src/ui/hooks/useCalendarGridViewModel.ts:41:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+    > 44 |       setEnrolledEventIds(enrolled)
+         |       ^
+      45 |     }
+      46 |   }, [])
+      47 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (src/ui/hooks/useCalendarGridViewModel.ts:44:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      39 |       userRepository.getCurrentUser(),
+      40 |     ])
+    > 41 |     setEvents(allEvents)
+         |     ^
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+      44 |       setEnrolledEventIds(enrolled)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (src/ui/hooks/useCalendarGridViewModel.ts:41:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+    > 44 |       setEnrolledEventIds(enrolled)
+         |       ^
+      45 |     }
+      46 |   }, [])
+      47 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (src/ui/hooks/useCalendarGridViewModel.ts:44:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      39 |       userRepository.getCurrentUser(),
+      40 |     ])
+    > 41 |     setEvents(allEvents)
+         |     ^
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+      44 |       setEnrolledEventIds(enrolled)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (src/ui/hooks/useCalendarGridViewModel.ts:41:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+    > 44 |       setEnrolledEventIds(enrolled)
+         |       ^
+      45 |     }
+      46 |   }, [])
+      47 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (src/ui/hooks/useCalendarGridViewModel.ts:44:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      39 |       userRepository.getCurrentUser(),
+      40 |     ])
+    > 41 |     setEvents(allEvents)
+         |     ^
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+      44 |       setEnrolledEventIds(enrolled)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (src/ui/hooks/useCalendarGridViewModel.ts:41:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+    > 44 |       setEnrolledEventIds(enrolled)
+         |       ^
+      45 |     }
+      46 |   }, [])
+      47 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (src/ui/hooks/useCalendarGridViewModel.ts:44:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      39 |       userRepository.getCurrentUser(),
+      40 |     ])
+    > 41 |     setEvents(allEvents)
+         |     ^
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+      44 |       setEnrolledEventIds(enrolled)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (src/ui/hooks/useCalendarGridViewModel.ts:41:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+    > 44 |       setEnrolledEventIds(enrolled)
+         |       ^
+      45 |     }
+      46 |   }, [])
+      47 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (src/ui/hooks/useCalendarGridViewModel.ts:44:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      39 |       userRepository.getCurrentUser(),
+      40 |     ])
+    > 41 |     setEvents(allEvents)
+         |     ^
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+      44 |       setEnrolledEventIds(enrolled)
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (src/ui/hooks/useCalendarGridViewModel.ts:41:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to CalendarTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      42 |     if (user) {
+      43 |       const enrolled = await userRepository.getEnrolledEventIds(user.id)
+    > 44 |       setEnrolledEventIds(enrolled)
+         |       ^
+      45 |     }
+      46 |   }, [])
+      47 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (src/ui/hooks/useCalendarGridViewModel.ts:44:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+PASS __tests__/hooks/useProfileViewModel.test.ts
+  ● Console
+    console.error
+      An update to HookContainer inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      79 |       loadProfile().then((next) => {
+      80 |         cachedState = next
+    > 81 |         setState(next)
+         |         ^
+      82 |       })
+      83 |     }, [])
+      84 |   )
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setState (src/ui/hooks/useProfileViewModel.ts:81:9)
+PASS __tests__/flows/subscriptionFlow.test.ts
+FAIL __tests__/components/EventCard.test.tsx
+  ● EventCard › shows formatted price for paid events
+    Unable to find an element with text: CHF 25.00
+    <View
+      accessible={true}
+    >
+      <View>
+        <Image
+          testID="expo-image"
+        />
+        <View>
+          <View>
+            <Text>
+              Satellite Symposium
+            </Text>
+            <View>
+              <Text>
+                CHF 25.0
+              </Text>
+              <Text
+                accessibilityLabel="chevron-forward"
+                testID="icon-Ionicons-chevron-forward"
+              >
+                chevron-forward
+              </Text>
+            </View>
+          </View>
+          <View>
+            <View>
+              <Text
+                accessibilityLabel="location-outline"
+                testID="icon-Ionicons-location-outline"
+              >
+                location-outline
+              </Text>
+              <Text>
+                BC Building
+              </Text>
+            </View>
+            <View>
+              <Text
+                accessibilityLabel="calendar-outline"
+                testID="icon-Ionicons-calendar-outline"
+              >
+                calendar-outline
+              </Text>
+              <Text>
+                Wed 1 Jul · 10:00
+              </Text>
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+      104 |       <EventCard event={paidEvent} isEnrolled={false} onPress={() => {}} />
+      105 |     );
+    > 106 |     expect(getByText('CHF 25.00')).toBeTruthy();
+          |            ^
+      107 |   });
+      108 | });
+      109 |
+      at Object.getByText (__tests__/components/EventCard.test.tsx:106:12)
+PASS __tests__/screens/ManageFriendsScreen.test.tsx
+PASS __tests__/screens/AssociationsScreen.test.tsx
+  ● Console
+    console.error
+      An update to AssociationsTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      26 |       userRepository.getCurrentUser(),
+      27 |     ]);
+    > 28 |     setAssociations(allAssociations);
+         |     ^
+      29 |     if (user) {
+      30 |       const subscribed = await userRepository.getSubscribedAssociationIds(user.id);
+      31 |       setSubscribedAssociationIds(subscribed);
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setAssociations (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../associations.tsx:28:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to AssociationsTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      29 |     if (user) {
+      30 |       const subscribed = await userRepository.getSubscribedAssociationIds(user.id);
+    > 31 |       setSubscribedAssociationIds(subscribed);
+         |       ^
+      32 |     }
+      33 |   }, []);
+      34 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setSubscribedAssociationIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../associations.tsx:31:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to AssociationsTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      26 |       userRepository.getCurrentUser(),
+      27 |     ]);
+    > 28 |     setAssociations(allAssociations);
+         |     ^
+      29 |     if (user) {
+      30 |       const subscribed = await userRepository.getSubscribedAssociationIds(user.id);
+      31 |       setSubscribedAssociationIds(subscribed);
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setAssociations (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../associations.tsx:28:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to AssociationsTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      29 |     if (user) {
+      30 |       const subscribed = await userRepository.getSubscribedAssociationIds(user.id);
+    > 31 |       setSubscribedAssociationIds(subscribed);
+         |       ^
+      32 |     }
+      33 |   }, []);
+      34 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setSubscribedAssociationIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../associations.tsx:31:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to AssociationsTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      26 |       userRepository.getCurrentUser(),
+      27 |     ]);
+    > 28 |     setAssociations(allAssociations);
+         |     ^
+      29 |     if (user) {
+      30 |       const subscribed = await userRepository.getSubscribedAssociationIds(user.id);
+      31 |       setSubscribedAssociationIds(subscribed);
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setAssociations (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../associations.tsx:28:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to AssociationsTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      29 |     if (user) {
+      30 |       const subscribed = await userRepository.getSubscribedAssociationIds(user.id);
+    > 31 |       setSubscribedAssociationIds(subscribed);
+         |       ^
+      32 |     }
+      33 |   }, []);
+      34 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setSubscribedAssociationIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../associations.tsx:31:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to AssociationsTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      26 |       userRepository.getCurrentUser(),
+      27 |     ]);
+    > 28 |     setAssociations(allAssociations);
+         |     ^
+      29 |     if (user) {
+      30 |       const subscribed = await userRepository.getSubscribedAssociationIds(user.id);
+      31 |       setSubscribedAssociationIds(subscribed);
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setAssociations (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../associations.tsx:28:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to AssociationsTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      29 |     if (user) {
+      30 |       const subscribed = await userRepository.getSubscribedAssociationIds(user.id);
+    > 31 |       setSubscribedAssociationIds(subscribed);
+         |       ^
+      32 |     }
+      33 |   }, []);
+      34 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setSubscribedAssociationIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../associations.tsx:31:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to VirtualizedList inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at Object.enqueueSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:16926:13)
+      at VirtualizedList.Object.<anonymous>.process.env.NODE_ENV.Component.setState (node_modules/react/cjs/react.development.js:655:20)
+      at node_modules/@babel/runtime/helpers/superPropGet.js:6:14
+      at VirtualizedList.setState (node_modules/@react-native/virtualized-lists/Lists/StateSafePureComponent.js:40:7)
+      at VirtualizedList.setState [as _updateCellsToRender] (node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.js:1909:10)
+      at Timeout._updateCellsToRender [as _onTimeout] (node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.js:1806:16)
+PASS __tests__/screens/HomeScreen.test.tsx
+  ● Console
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      27 |       userRepository.getCurrentUser(),
+      28 |     ]);
+    > 29 |     setEvents(allEvents);
+         |     ^
+      30 |     if (user) {
+      31 |       const [enrolled, subscribed] = await Promise.all([
+      32 |         userRepository.getEnrolledEventIds(user.id),
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:29:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      33 |         userRepository.getSubscribedAssociationIds(user.id),
+      34 |       ]);
+    > 35 |       setEnrolledEventIds(enrolled);
+         |       ^
+      36 |       setSubscribedAssociationIds(subscribed);
+      37 |     }
+      38 |   }, []);
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:35:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      34 |       ]);
+      35 |       setEnrolledEventIds(enrolled);
+    > 36 |       setSubscribedAssociationIds(subscribed);
+         |       ^
+      37 |     }
+      38 |   }, []);
+      39 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setSubscribedAssociationIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:36:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      27 |       userRepository.getCurrentUser(),
+      28 |     ]);
+    > 29 |     setEvents(allEvents);
+         |     ^
+      30 |     if (user) {
+      31 |       const [enrolled, subscribed] = await Promise.all([
+      32 |         userRepository.getEnrolledEventIds(user.id),
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:29:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      33 |         userRepository.getSubscribedAssociationIds(user.id),
+      34 |       ]);
+    > 35 |       setEnrolledEventIds(enrolled);
+         |       ^
+      36 |       setSubscribedAssociationIds(subscribed);
+      37 |     }
+      38 |   }, []);
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:35:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      34 |       ]);
+      35 |       setEnrolledEventIds(enrolled);
+    > 36 |       setSubscribedAssociationIds(subscribed);
+         |       ^
+      37 |     }
+      38 |   }, []);
+      39 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setSubscribedAssociationIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:36:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      27 |       userRepository.getCurrentUser(),
+      28 |     ]);
+    > 29 |     setEvents(allEvents);
+         |     ^
+      30 |     if (user) {
+      31 |       const [enrolled, subscribed] = await Promise.all([
+      32 |         userRepository.getEnrolledEventIds(user.id),
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:29:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      33 |         userRepository.getSubscribedAssociationIds(user.id),
+      34 |       ]);
+    > 35 |       setEnrolledEventIds(enrolled);
+         |       ^
+      36 |       setSubscribedAssociationIds(subscribed);
+      37 |     }
+      38 |   }, []);
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:35:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      34 |       ]);
+      35 |       setEnrolledEventIds(enrolled);
+    > 36 |       setSubscribedAssociationIds(subscribed);
+         |       ^
+      37 |     }
+      38 |   }, []);
+      39 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setSubscribedAssociationIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:36:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      27 |       userRepository.getCurrentUser(),
+      28 |     ]);
+    > 29 |     setEvents(allEvents);
+         |     ^
+      30 |     if (user) {
+      31 |       const [enrolled, subscribed] = await Promise.all([
+      32 |         userRepository.getEnrolledEventIds(user.id),
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEvents (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:29:5)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      33 |         userRepository.getSubscribedAssociationIds(user.id),
+      34 |       ]);
+    > 35 |       setEnrolledEventIds(enrolled);
+         |       ^
+      36 |       setSubscribedAssociationIds(subscribed);
+      37 |     }
+      38 |   }, []);
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setEnrolledEventIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:35:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to HomeTab inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      34 |       ]);
+      35 |       setEnrolledEventIds(enrolled);
+    > 36 |       setSubscribedAssociationIds(subscribed);
+         |       ^
+      37 |     }
+      38 |   }, []);
+      39 |
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at setSubscribedAssociationIds (/home/runner/work/Uni.events/Uni.events/app/(tabs)../../../../../index.tsx:36:7)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+    console.error
+      An update to VirtualizedList inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at Object.enqueueSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:16926:13)
+      at VirtualizedList.Object.<anonymous>.process.env.NODE_ENV.Component.setState (node_modules/react/cjs/react.development.js:655:20)
+      at node_modules/@babel/runtime/helpers/superPropGet.js:6:14
+      at VirtualizedList.setState (node_modules/@react-native/virtualized-lists/Lists/StateSafePureComponent.js:40:7)
+      at VirtualizedList.setState [as _updateCellsToRender] (node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.js:1909:10)
+      at Timeout._updateCellsToRender [as _onTimeout] (node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.js:1806:16)
+    console.error
+      An update to VirtualizedList inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at Object.enqueueSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:16926:13)
+      at VirtualizedList.Object.<anonymous>.process.env.NODE_ENV.Component.setState (node_modules/react/cjs/react.development.js:655:20)
+      at node_modules/@babel/runtime/helpers/superPropGet.js:6:14
+      at VirtualizedList.setState (node_modules/@react-native/virtualized-lists/Lists/StateSafePureComponent.js:40:7)
+      at VirtualizedList.setState [as _updateCellsToRender] (node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.js:1909:10)
+      at Timeout._updateCellsToRender [as _onTimeout] (node_modules/@react-native/virtualized-lists/Lists/VirtualizedList.js:1806:16)
+PASS __tests__/flows/enrollmentFlow.test.ts
+PASS __tests__/screens/SettingsScreen.test.tsx
+  ● Console
+    console.error
+      An update to SettingsScreen inside a test was not wrapped in act(...).
+      When testing, code that causes React state updates should be wrapped into act(...):
+      act(() => {
+        /* fire events that update state */
+      });
+      /* assert on the output */
+      This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+      43 |           style: 'destructive',
+      44 |           onPress: async () => {
+    > 45 |             setIsDeletingAccount(true);
+         |             ^
+      46 |             const { data, error } = await supabase.functions.invoke('delete-account');
+      47 |             // functions.invoke returns a non-2xx response as a FunctionsHttpError whose
+      48 |             // real message is the JSON body on error.context — pull it out so a failure
+      at node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14402:19
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at warnIfUpdatesNotWrappedWithActDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14401:9)
+      at scheduleUpdateOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12086:9)
+      at dispatchSetStateInternal (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6208:13)
+      at dispatchSetState (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6165:7)
+      at Object.setIsDeletingAccount (app/settings/index.tsx:45:13)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+      at Object.apply [as onPress] (app/settings/index.tsx:44:18)
+      at Object.<anonymous> (__tests__/screens/SettingsScreen.test.tsx:96:32)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+PASS __tests__/screens/EventDetailsScreen.test.tsx
+PASS __tests__/components/CalendarCard.test.tsx
+PASS __tests__/screens/ManageProfileScreen.test.tsx
+PASS __tests__/screens/AssociationDetailsScreen.test.tsx
+PASS __tests__/components/AssociationCard.test.tsx
+PASS __tests__/screens/NotificationsScreen.test.tsx
+FAIL __tests__/model/eventUtils.test.ts
+  ● formatEventPrice › formats paid price with default CHF currency
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "CHF 20.00"
+    Received: "CHF 20.0"
+      32 |
+      33 |   it('formats paid price with default CHF currency', () => {
+    > 34 |     expect(formatEventPrice({ price_type: 'paid', price_amount: 20, price_currency: null })).toBe('CHF 20.00');
+         |                                                                                              ^
+      35 |   });
+      36 |
+      37 |   it('formats paid price with specified currency', () => {
+      at Object.toBe (__tests__/model/eventUtils.test.ts:34:94)
+  ● formatEventPrice › formats paid price with specified currency
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "GBP 20.00"
+    Received: "GBP 20.0"
+      36 |
+      37 |   it('formats paid price with specified currency', () => {
+    > 38 |     expect(formatEventPrice({ price_type: 'paid', price_amount: 20, price_currency: 'GBP' })).toBe('GBP 20.00');
+         |                                                                                               ^
+      39 |   });
+      40 |
+      41 |   it('formats price with two decimal places', () => {
+      at Object.toBe (__tests__/model/eventUtils.test.ts:38:95)
+  ● formatEventPrice › formats price with two decimal places
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "EUR 9.50"
+    Received: "EUR 9.5"
+      40 |
+      41 |   it('formats price with two decimal places', () => {
+    > 42 |     expect(formatEventPrice({ price_type: 'paid', price_amount: 9.5, price_currency: 'EUR' })).toBe('EUR 9.50');
+         |                                                                                                ^
+      43 |     expect(formatEventPrice({ price_type: 'paid', price_amount: 100, price_currency: 'CHF' })).toBe('CHF 100.00');
+      44 |   });
+      45 |
+      at Object.toBe (__tests__/model/eventUtils.test.ts:42:96)
+  ● formatEventPrice › handles donation type with an amount
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "CHF 5.00"
+    Received: "CHF 5.0"
+      45 |
+      46 |   it('handles donation type with an amount', () => {
+    > 47 |     expect(formatEventPrice({ price_type: 'donation', price_amount: 5, price_currency: 'CHF' })).toBe('CHF 5.00');
+         |                                                                                                  ^
+      48 |   });
+      49 |
+      50 |   it('handles donation type without an amount', () => {
+      at Object.toBe (__tests__/model/eventUtils.test.ts:47:98)
+  ● formatEventPrice › works directly on an Event object
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "CHF 25.00"
+    Received: "CHF 25.0"
+      54 |   it('works directly on an Event object', () => {
+      55 |     const paidEvent: Event = { ...baseEvent, price_type: 'paid', price_amount: 25.0, price_currency: 'CHF' };
+    > 56 |     expect(formatEventPrice(paidEvent)).toBe('CHF 25.00');
+         |                                         ^
+      57 |   });
+      58 | });
+      59 |
+      at Object.toBe (__tests__/model/eventUtils.test.ts:56:41)
+PASS __tests__/screens/AdminConsoleScreen.test.tsx
+PASS __tests__/model/sortUsers.test.ts
+PASS __tests__/model/UserPermissions.test.ts
+PASS __tests__/screens/ChangePasswordScreen.test.tsx
+--------------------------------------------|---------|----------|---------|---------|-----------------------------------
+File                                        | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+--------------------------------------------|---------|----------|---------|---------|-----------------------------------
+All files                                   |   45.51 |    38.27 |   42.31 |   48.48 |
+ app                                        |   17.39 |    41.42 |   21.05 |   19.67 |
+  _layout.tsx                               |       0 |        0 |       0 |       0 | 17-106
+  sign-in.tsx                               |      75 |    76.31 |   57.14 |      80 | 129,201-202
+ app/(tabs)                                 |   84.96 |    72.82 |   74.19 |   84.02 |
+  _layout.tsx                               |       0 |        0 |       0 |       0 | 12-72
+  associations.tsx                          |   85.29 |    88.88 |   72.72 |   84.37 | 38-40,59,75
+  calendar.tsx                              |   88.88 |    91.66 |   83.33 |   88.37 | 56-62,179
+  index.tsx                                 |    87.5 |     90.9 |      75 |   86.48 | 43-45,67,85
+  profile.tsx                               |   96.29 |       80 |   93.33 |      96 | 122
+ app/admin                                  |     100 |      100 |     100 |     100 |
+  index.tsx                                 |     100 |      100 |     100 |     100 |
+ app/admin/[associationId]                  |       0 |        0 |       0 |       0 |
+  edit.tsx                                  |       0 |        0 |       0 |       0 | 5-8
+  index.tsx                                 |       0 |      100 |       0 |       0 | 5-6
+ app/admin/[associationId]/events           |       0 |      100 |       0 |       0 |
+  add.tsx                                   |       0 |      100 |       0 |       0 | 5-6
+  index.tsx                                 |       0 |      100 |       0 |       0 | 5-6
+ app/admin/[associationId]/events/[eventId] |       0 |      100 |       0 |       0 |
+  edit.tsx                                  |       0 |      100 |       0 |       0 | 5-6
+ app/association                            |   83.33 |    61.76 |   42.85 |   88.88 |
+  [id].tsx                                  |   83.33 |    61.76 |   42.85 |   88.88 | 99-104,134
+ app/calendar                               |       0 |      100 |       0 |       0 |
+  grid.tsx                                  |       0 |      100 |       0 |       0 | 6
+ app/event-details/[id]                     |   32.14 |    35.48 |   13.79 |   35.61 |
+  attendees.tsx                             |       0 |        0 |       0 |       0 | 14-121
+  index.tsx                                 |    67.5 |    58.92 |   36.36 |   78.78 | 44-45,101-171
+  map.tsx                                   |       0 |        0 |       0 |       0 | 11-29
+ app/profile                                |       0 |        0 |       0 |       0 |
+  [userId].tsx                              |       0 |        0 |       0 |       0 | 16-164
+ app/settings                               |    66.9 |    61.03 |    49.2 |   69.85 |
+  change-password.tsx                       |   52.63 |       30 |      20 |    62.5 | 18-20,50-64
+  index.tsx                                 |   61.11 |    42.85 |      70 |   62.85 | 28-29,53-58,64,67-69,101
+  manage-friends.tsx                        |      76 |    79.16 |   55.17 |   77.55 | 35-37,62,75,77-79,110,125-126,254
+  manage-profile.tsx                        |   68.42 |    57.14 |   42.85 |   72.22 | 27-34,98,133
+  notifications.tsx                         |   66.66 |      100 |   42.85 |   66.66 | 31-33,44-79
+ src                                        |       0 |        0 |       0 |       0 |
+  i18n.ts                                   |       0 |        0 |       0 |       0 | 15-45
+ src/constants                              |       0 |      100 |     100 |       0 |
+  routes.ts                                 |       0 |      100 |     100 |       0 | 3
+  strings.ts                                |       0 |      100 |     100 |       0 | 12
+ src/model/association                      |   53.26 |    40.62 |   55.88 |   53.33 |
+  AssociationImageType.ts                   |       0 |        0 |       0 |       0 |
+  associationRepositoryLocal.ts             |   97.95 |    92.85 |      95 |    97.5 | 180
+  associationRepositorySupabase.ts          |    2.32 |        0 |       0 |    2.85 | 12-20,25-106
+ src/model/db                               |   44.44 |       20 |     100 |   44.44 |
+  repositoryFactory.ts                      |     100 |       50 |     100 |     100 | 16-22
+  supabaseClient.ts                         |       0 |        0 |     100 |       0 | 6-16
+ src/model/enums                            |       0 |        0 |       0 |       0 |
+  AppLanguage.ts                            |       0 |        0 |       0 |       0 | 13
+  SubscriptionFilter.ts                     |       0 |        0 |       0 |       0 |
+ src/model/event                            |   54.54 |       50 |   53.57 |   53.84 |
+  Event.ts                                  |     100 |      100 |     100 |     100 |
+  EventAttributes.ts                        |       0 |      100 |       0 |       0 | 18
+  eventRepositoryLocal.ts                   |   94.87 |       80 |   93.33 |   93.93 | 103,130
+  eventRepositorySupabase.ts                |    3.03 |        0 |       0 |    3.57 | 12-20,25-78
+ src/model/map                              |       0 |        0 |       0 |       0 |
+  nominatimLocationRepository.ts            |       0 |        0 |       0 |       0 | 5-14
+ src/model/notifications                    |   42.42 |    22.22 |   33.33 |   41.37 |
+  notificationService.ts                    |   42.42 |    22.22 |   33.33 |   41.37 | 7,38-40,62-74,95-102,112-122
+ src/model/storage                          |       0 |        0 |       0 |       0 |
+  imageUpload.ts                            |       0 |        0 |       0 |       0 | 12-36
+ src/model/store                            |   11.53 |        0 |       5 |   13.33 |
+  themeStore.ts                             |   33.33 |        0 |      25 |      25 | 17-24
+  userStore.ts                              |       0 |        0 |       0 |       0 | 18-48
+ src/model/user                             |   36.67 |    36.36 |   44.18 |   43.28 |
+  Price.ts                                  |       0 |        0 |       0 |       0 | 7-14
+  User.ts                                   |     100 |      100 |     100 |     100 |
+  UserErrorConstants.ts                     |     100 |      100 |     100 |     100 |
+  UserPermissions.ts                        |     100 |      100 |     100 |     100 |
+  UserSettings.ts                           |       0 |      100 |     100 |       0 | 9
+  userRepositoryLocal.ts                    |   79.74 |    76.72 |    75.6 |   85.92 | 120,214-215,224,272,286,294-315
+  userRepositorySupabase.ts                 |    0.49 |        0 |       0 |    0.68 | 18-31,36-365
+ src/ui/components                          |    76.1 |    66.98 |   68.88 |    78.5 |
+  AssociationCard.tsx                       |     100 |       75 |     100 |     100 | 22
+  BackButton.tsx                            |       0 |        0 |       0 |       0 | 10-23
+  CalendarCard.tsx                          |    92.3 |    88.88 |     100 |   91.66 | 21
+  EPFLLogo.tsx                              |       0 |      100 |       0 |       0 | 4
+  EventCard.tsx                             |      90 |    80.64 |     100 |   92.85 | 24,34
+  ImageUploadField.tsx                      |       0 |        0 |       0 |       0 | 24-51
+  ListView.tsx                              |       0 |      100 |       0 |       0 | 4
+  MapView.tsx                               |   66.66 |      100 |      50 |   66.66 | 47
+  Refreshable.tsx                           |       0 |      100 |       0 |       0 | 4
+  SearchBar.tsx                             |     100 |      100 |     100 |     100 |
+  SettingsButton.tsx                        |     100 |       50 |     100 |     100 | 16-25
+  SettingsRow.tsx                           |     100 |    85.71 |     100 |     100 | 25
+  ShareButton.tsx                           |       0 |        0 |       0 |       0 | 11-29
+  SocialIcons.tsx                           |   85.71 |       50 |      80 |    92.3 | 44
+  SubmitButton.tsx                          |     100 |    76.92 |     100 |     100 | 29,40,45
+  SubscriptionFilter.tsx                    |   85.71 |     87.5 |      75 |   85.71 | 40
+  SwipeableRow.tsx                          |       0 |      100 |       0 |       0 | 4
+ src/ui/hooks                               |   44.23 |    28.61 |   45.03 |   46.77 |
+  useAddEditAssociationViewModel.ts         |       0 |        0 |       0 |       0 | 32-206
+  useAddEditEventViewModel.ts               |       0 |        0 |       0 |       0 | 31-241
+  useAssociationBrowserViewModel.ts         |       0 |      100 |       0 |       0 | 6
+  useAssociationDetailsViewModel.ts         |      70 |    41.66 |   66.66 |   73.07 | 44,51-53,57-59
+  useCalendarGridViewModel.ts               |   76.05 |       50 |   68.18 |   77.77 | 16,76-78,112-122
+  useChangePasswordViewModel.ts             |   81.48 |       75 |     100 |   97.29 | 11
+  useEventDetailsViewModel.ts               |   63.63 |    44.44 |      50 |   73.07 | 46-47,57,64-65,69-70
+  useHomeViewModel.ts                       |       0 |      100 |       0 |       0 | 6
+  useManageEventsViewModel.ts               |       0 |        0 |       0 |       0 | 8-62
+  useManageFriendsViewModel.ts              |    92.1 |    61.11 |   95.65 |   92.85 | 17,43,77-78
+  useManageProfileViewModel.ts              |   66.66 |    42.85 |      75 |      72 | 34-44
+  useProfileViewModel.ts                    |      95 |      100 |    87.5 |   94.73 | 71
+  usePublicProfileViewModel.ts              |       0 |        0 |       0 |       0 | 16-80
+  useSelectAssociationViewModel.ts          |   66.66 |       75 |      50 |   70.58 | 30-31,40,49-53
+  useSignInViewModel.ts                     |      56 |    38.09 |   66.66 |   56.36 | 8-14,52,68-79,88-96
+ src/ui/screens/admin                       |    7.29 |     7.21 |    7.69 |    7.29 |
+  AddEditAssociationScreen.tsx              |       0 |        0 |       0 |       0 | 27-220
+  AddEditEventScreen.tsx                    |       0 |        0 |       0 |       0 | 21-332
+  AssociationAdminScreen.tsx                |       0 |        0 |       0 |       0 | 27-140
+  ManageEventsScreen.tsx                    |       0 |        0 |       0 |       0 | 19-124
+  SelectAssociationScreen.tsx               |    87.5 |     87.5 |      80 |    87.5 | 47
+ src/ui/screens/association                 |       0 |      100 |       0 |       0 |
+  AssociationBrowserScreen.tsx              |       0 |      100 |       0 |       0 | 7
+  AssociationDetailsScreen.tsx              |       0 |      100 |       0 |       0 | 7
+ src/ui/screens/authentication              |       0 |      100 |       0 |       0 |
+  SignInScreen.tsx                          |       0 |      100 |       0 |       0 | 7
+ src/ui/screens/calendar                    |       0 |      100 |       0 |       0 |
+  CalendarGridScreen.tsx                    |       0 |      100 |       0 |       0 | 7
+  CalendarScreen.tsx                        |       0 |      100 |       0 |       0 | 7
+ src/ui/screens/eventDetails                |       0 |      100 |       0 |       0 |
+  AttendeeListScreen.tsx                    |       0 |      100 |       0 |       0 | 7
+  EventDetailsScreen.tsx                    |       0 |      100 |       0 |       0 | 7
+  MapScreen.tsx                             |       0 |      100 |       0 |       0 | 7
+ src/ui/screens/home                        |       0 |      100 |       0 |       0 |
+  HomeScreen.tsx                            |       0 |      100 |       0 |       0 | 7
+ src/ui/screens/profile                     |       0 |      100 |       0 |       0 |
+  PublicProfileScreen.tsx                   |       0 |      100 |       0 |       0 | 7
+ src/ui/screens/settings                    |       0 |      100 |       0 |       0 |
+  ManageFriendsScreen.tsx                   |       0 |      100 |       0 |       0 | 7
+  ManageProfileScreen.tsx                   |       0 |      100 |       0 |       0 | 7
+  SettingsScreen.tsx                        |       0 |      100 |       0 |       0 | 7
+ src/ui/theme                               |      90 |       50 |     100 |     100 |
+  colors.ts                                 |     100 |      100 |     100 |     100 |
+  index.ts                                  |       0 |        0 |       0 |       0 |
+  spacing.ts                                |     100 |      100 |     100 |     100 |
+  typography.ts                             |     100 |      100 |     100 |     100 |
+  useThemeColors.ts                         |   84.61 |       50 |     100 |     100 | 12-24
+--------------------------------------------|---------|----------|---------|---------|-----------------------------------
+=============================== Coverage summary ===============================
+Statements   : 45.51% ( 955/2098 )
+Branches     : 38.27% ( 493/1288 )
+Functions    : 42.31% ( 270/638 )
+Lines        : 48.48% ( 863/1780 )
+================================================================================
+Summary of all failing tests
+FAIL __tests__/flows/fullUserJourney.test.ts
+  ● Full user journey — end to end › Step 5b — event price is formatted correctly
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "CHF 15.00"
+    Received: "CHF 15.0"
+      212 |   it('Step 5b — event price is formatted correctly', async () => {
+      213 |     const price = formatEventPrice(NEW_EVENT);
+    > 214 |     expect(price).toBe('CHF 15.00');
+          |                   ^
+      215 |   });
+      216 |
+      217 |   it('Step 5c — new event appears in the global event feed', async () => {
+      at Object.toBe (__tests__/flows/fullUserJourney.test.ts:214:19)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+  ● Full user journey — end to end › COMPLETE JOURNEY — creates account, joins community, enrolls in event, then cleans up
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "CHF 15.00"
+    Received: "CHF 15.0"
+      559 |     const eventResult = await eventRepositoryLocal.createEvent(NEW_EVENT);
+      560 |     expect(eventResult.success).toBe(true);
+    > 561 |     expect(formatEventPrice(NEW_EVENT)).toBe('CHF 15.00');
+          |                                         ^
+      562 |
+      563 |     // 6. Subscribe to association
+      564 |     const subResult = await userRepositoryLocal.subscribeToAssociation(NEW_ASSOCIATION.id);
+      at Object.toBe (__tests__/flows/fullUserJourney.test.ts:561:41)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+FAIL __tests__/components/EventCard.test.tsx
+  ● EventCard › shows formatted price for paid events
+    Unable to find an element with text: CHF 25.00
+    <View
+      accessible={true}
+    >
+      <View>
+        <Image
+          testID="expo-image"
+        />
+        <View>
+          <View>
+            <Text>
+              Satellite Symposium
+            </Text>
+            <View>
+              <Text>
+                CHF 25.0
+              </Text>
+              <Text
+                accessibilityLabel="chevron-forward"
+                testID="icon-Ionicons-chevron-forward"
+              >
+                chevron-forward
+              </Text>
+            </View>
+          </View>
+          <View>
+            <View>
+              <Text
+                accessibilityLabel="location-outline"
+                testID="icon-Ionicons-location-outline"
+              >
+                location-outline
+              </Text>
+              <Text>
+                BC Building
+              </Text>
+            </View>
+            <View>
+              <Text
+                accessibilityLabel="calendar-outline"
+                testID="icon-Ionicons-calendar-outline"
+              >
+                calendar-outline
+              </Text>
+              <Text>
+                Wed 1 Jul · 10:00
+              </Text>
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+      104 |       <EventCard event={paidEvent} isEnrolled={false} onPress={() => {}} />
+      105 |     );
+    > 106 |     expect(getByText('CHF 25.00')).toBeTruthy();
+          |            ^
+      107 |   });
+      108 | });
+      109 |
+      at Object.getByText (__tests__/components/EventCard.test.tsx:106:12)
+FAIL __tests__/model/eventUtils.test.ts
+  ● formatEventPrice › formats paid price with default CHF currency
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "CHF 20.00"
+    Received: "CHF 20.0"
+      32 |
+      33 |   it('formats paid price with default CHF currency', () => {
+    > 34 |     expect(formatEventPrice({ price_type: 'paid', price_amount: 20, price_currency: null })).toBe('CHF 20.00');
+         |                                                                                              ^
+      35 |   });
+      36 |
+      37 |   it('formats paid price with specified currency', () => {
+      at Object.toBe (__tests__/model/eventUtils.test.ts:34:94)
+  ● formatEventPrice › formats paid price with specified currency
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "GBP 20.00"
+    Received: "GBP 20.0"
+      36 |
+      37 |   it('formats paid price with specified currency', () => {
+    > 38 |     expect(formatEventPrice({ price_type: 'paid', price_amount: 20, price_currency: 'GBP' })).toBe('GBP 20.00');
+         |                                                                                               ^
+      39 |   });
+      40 |
+      41 |   it('formats price with two decimal places', () => {
+      at Object.toBe (__tests__/model/eventUtils.test.ts:38:95)
+  ● formatEventPrice › formats price with two decimal places
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "EUR 9.50"
+    Received: "EUR 9.5"
+      40 |
+      41 |   it('formats price with two decimal places', () => {
+    > 42 |     expect(formatEventPrice({ price_type: 'paid', price_amount: 9.5, price_currency: 'EUR' })).toBe('EUR 9.50');
+         |                                                                                                ^
+      43 |     expect(formatEventPrice({ price_type: 'paid', price_amount: 100, price_currency: 'CHF' })).toBe('CHF 100.00');
+      44 |   });
+      45 |
+      at Object.toBe (__tests__/model/eventUtils.test.ts:42:96)
+  ● formatEventPrice › handles donation type with an amount
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "CHF 5.00"
+    Received: "CHF 5.0"
+      45 |
+      46 |   it('handles donation type with an amount', () => {
+    > 47 |     expect(formatEventPrice({ price_type: 'donation', price_amount: 5, price_currency: 'CHF' })).toBe('CHF 5.00');
+         |                                                                                                  ^
+      48 |   });
+      49 |
+      50 |   it('handles donation type without an amount', () => {
+      at Object.toBe (__tests__/model/eventUtils.test.ts:47:98)
+  ● formatEventPrice › works directly on an Event object
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "CHF 25.00"
+    Received: "CHF 25.0"
+      54 |   it('works directly on an Event object', () => {
+      55 |     const paidEvent: Event = { ...baseEvent, price_type: 'paid', price_amount: 25.0, price_currency: 'CHF' };
+    > 56 |     expect(formatEventPrice(paidEvent)).toBe('CHF 25.00');
+         |                                         ^
+      57 |   });
+      58 | });
+      59 |
+      at Object.toBe (__tests__/model/eventUtils.test.ts:56:41)
+Test Suites: 3 failed, 26 passed, 29 total
+Tests:       8 failed, 348 passed, 356 total
+Snapshots:   0 total
+Time:        20.9 s
+Ran all test suites.
+Error: Process completed with exit code 1.
+2s
+0s
+0s
+0s
+0s
+Footer
+© 2026 GitHub, Inc.
+Footer navigation
+
+* [Terms](https://docs.github.com/site-policy/github-terms/github-terms-of-service)
+* [Privacy](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement)
+* [Security](https://github.com/security)
+* [Status](https://www.githubstatus.com/)
+* [Community](https://github.community/)
+* [Docs](https://docs.github.com/)
+* [Contact](https://support.github.com/?tags=dotcom-footer)
+* Manage cookies
+* Do not share my personal information
+
+
+
+
+---
+That is the error/output above. 
+
+What is next after this
