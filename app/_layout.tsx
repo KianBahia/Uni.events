@@ -59,12 +59,17 @@ export default function RootLayout() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Store this device's push token for the signed-in user (findings 14/15). Keyed on the user id,
+  // so it runs on launch with a stored session and again after a fresh sign-in or account switch.
+  const signedInUserId = session?.user.id;
   useEffect(() => {
+    if (USE_LOCAL_DATA || !signedInUserId) return;
     getExpoPushToken().then((token) => {
-      if (!token || USE_LOCAL_DATA) return;
-      savePushToken(token);
+      if (token) savePushToken(token);
     });
+  }, [signedInUserId]);
 
+  useEffect(() => {
     notificationListener.current = Notifications.addNotificationReceivedListener(() => {});
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(
