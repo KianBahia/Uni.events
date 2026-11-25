@@ -1,0 +1,29 @@
+R14 performance budget (seed 20261125; 20 warm-up + 200 measured runs; nearest-rank percentiles; times in ms)
+Environment: Node v23.9.0; CPU Apple M4 Pro (14 cores); OS darwin 27.2.0 (arm64)
+Date: 2026-11-25T19:19:04.003Z
+
+| Scenario | min | p50 | p95 | p99 | max | budget 16 ms | device-adjusted 4 ms (info) | note |
+|---|---|---|---|---|---|---|---|---|
+| Home filter: All, empty query | 0.006 | 0.007 | 0.008 | 0.010 | 0.846 | within | within | 1000 events shown |
+| Home filter: All, query 'mu' | 0.029 | 0.034 | 0.044 | 0.047 | 0.549 | within | within | 410 events shown |
+| Home filter: For You, empty query | 0.143 | 0.158 | 0.174 | 0.185 | 0.189 | within | within | 281 events shown |
+| Home filter: For You, query 'mu' | 0.100 | 0.107 | 0.118 | 0.134 | 0.142 | within | within | 106 events shown |
+| Calendar render path (busiest month 2026-06, 35 cells) | 8.169 | 8.615 | 8.804 | 9.223 | 9.610 | within | OVER | 283 events in the month |
+
+Scaling of the calendar render path (characterisation):
+| N | p95 (ms) | ratio to N=250 | grid cells |
+|---|---|---|---|
+| 250 | 2.194 | 1.00 | 35 |
+| 500 | 4.225 | 1.93 | 35 |
+| 1000 | 8.586 | 3.91 | 35 |
+| 2000 | 17.486 | 7.97 | 35 |
+
+Notes (added by hand after the run):
+- Budget: p95 <= 16 ms per scenario (asserted). Device-adjusted 4 ms is information only: Node/V8 with JIT on an
+  M4 Pro laptop is likely several times faster than Hermes on a mid-range phone.
+- Measures computation only (no React rendering/layout). Seeded synthetic data (test-utils/perfData.ts).
+- The calendar render path = calculateCalendarDays(busiest month) + getEventsForDate(busiest day) +
+  hasEnrolledEventsOnDate for every grid cell (what app/(tabs)/calendar.tsx runs per render). getGroupedEvents
+  is dead code and is not measured.
+- CI runner measurement: from the "Run performance budget (R14)" step log on the PR (screenshot to be added).
+- Written by `R14_WRITE_EVIDENCE=1 npm run test:perf`; a plain `npm run test:perf` (and CI) only prints the table.

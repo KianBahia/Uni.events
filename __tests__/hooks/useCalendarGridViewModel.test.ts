@@ -163,3 +163,22 @@ describe('R4 month navigation across the year boundary', () => {
     expect(result.current.currentMonth).toEqual({ year: 2030, month: 10 });
   });
 });
+
+// Added for R4 completion (new block; the tests above are unchanged): the four boundary months
+// named in R4's approach, with the number of leading days from the previous month.
+describe('R4 grid BVA (Feb leap / Feb / Monday start / Sunday start)', () => {
+  it.each([
+    // [label, year, month (0-based), leading days, length, first cell, last cell]
+    ['February 2028 (leap year, 29 days)', 2028, 1, 1, 35, '2028-1-31', '2028-3-5'],
+    ['February 2027 (28 days, Monday to Sunday)', 2027, 1, 0, 28, '2027-2-1', '2027-2-28'],
+    ['June 2026 (starts on a Monday: no leading days)', 2026, 5, 0, 35, '2026-6-1', '2026-7-5'],
+    ['March 2026 (starts on a Sunday: 6 leading days)', 2026, 2, 6, 42, '2026-2-23', '2026-4-5'],
+  ])('%s', async (_label, year, month, leading, length, first, last) => {
+    const { result } = await loadedHook();
+    const days = result.current.calculateCalendarDays({ year, month });
+    expect(days).toHaveLength(length);
+    expect(ymd(days[0])).toBe(first);
+    expect(ymd(days[days.length - 1])).toBe(last);
+    expect(days.findIndex((d) => d.getMonth() === month && d.getDate() === 1)).toBe(leading);
+  });
+});

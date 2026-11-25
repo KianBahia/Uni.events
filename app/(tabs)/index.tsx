@@ -11,6 +11,7 @@ import { eventRepository, userRepository } from '../../src/model/db/repositoryFa
 import { SubscriptionFilter as FilterValue } from '../../src/model/enums/SubscriptionFilter';
 import { brand, spacing, typeScale, useDynamicColors } from '../../src/ui/theme';
 import { Event } from '../../src/model/event/Event';
+import { filterHomeEvents } from '../../src/ui/hooks/filterHomeEvents';
 
 export default function HomeTab() {
   const insets = useSafeAreaInsets();
@@ -65,18 +66,10 @@ export default function HomeTab() {
     }
   }, [load]);
 
-  const displayed = useMemo(() => {
-    const q = query.toLowerCase();
-    const matchesQuery = (e: Event) =>
-      !q || e.title.toLowerCase().includes(q) || e.category.toLowerCase().includes(q);
-    if (filter === FilterValue.All) return events.filter(matchesQuery);
-    const all = events.filter(matchesQuery);
-    const enrolled = all.filter((e) => enrolledEventIds.includes(e.id));
-    const fromSubscribed = all.filter(
-      (e) => !enrolledEventIds.includes(e.id) && subscribedAssociationIds.includes(e.association_id)
-    );
-    return [...enrolled, ...fromSubscribed];
-  }, [events, query, filter, enrolledEventIds, subscribedAssociationIds]);
+  const displayed = useMemo(
+    () => filterHomeEvents(events, query, filter, enrolledEventIds, subscribedAssociationIds),
+    [events, query, filter, enrolledEventIds, subscribedAssociationIds]
+  );
 
   return (
     <View style={[styles.root, { backgroundColor: pageBg }]}>

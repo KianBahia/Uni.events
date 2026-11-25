@@ -26,7 +26,7 @@
 - The password-length checks: `useChangePasswordViewModel.ts:33`, `useResetPasswordViewModel.ts:64` and `useSignInViewModel.ts:45`.
 
 **Not mutated:**
-- **Dead code, which has no caller:** `Price.ts`, `eventCategoryDisplayString`, `appLanguageFromTag` and `getGroupedEvents`. These are code-review notes. R14's source reference points at `getGroupedEvents`.
+- **Dead code, which has no caller** (code-review notes; `getGroupedEvents` re-checked 25 Nov, R14: `grep` finds only its definition and its return): `Price.ts`, `eventCategoryDisplayString`, `appLanguageFromTag` and `getGroupedEvents`. These are code-review notes. R14's source reference points at `getGroupedEvents`.
 - `passwordPolicy.ts`: a single numeric constant, and Stryker has no numeric-literal mutator.
 - `*Supabase.ts`, `src/model/db/` and the storage, push-token and store modules: IO, covered at the DB level.
 - The rest of the UI.
@@ -273,3 +273,9 @@ That gives 591 mutants in total.
 **Proofs that two specific tests catch what they claim:** a temporary mutant, then a restore, with outputs in `evidence/r6-r15-green.txt`.
 - **The finding 25 block:** with `formatLocalDate` set back to UTC, all 3 fail; restored, all 3 pass.
 - **The stale-response test, after its approved timing edit:** with the request-id guard removed, it fails (Lauterbrunnen overwrites the suggestions); restored, it passes.
+
+## Scope change (25 Nov, R14): the Home filter
+The Home filter was extracted unchanged from `app/(tabs)/index.tsx:68-79` into `src/ui/hooks/filterHomeEvents.ts`, so it can be timed on its own (R14). `stryker.config.json` now mutates the new file instead of the old line range.
+
+**Result:** `npx stryker run --mutate src/ui/hooks/filterHomeEvents.ts` gives **100%** (25 mutants: 20 killed, 5 timeouts, 0 survived), the same as run 2's 100% for `index.tsx:69-78` (24 mutants). The one extra mutant comes from the function's own declaration.
+

@@ -61,7 +61,8 @@
     "test:coverage": "jest --watchAll=false --coverage",
     "test:db": "jest -c jest.db.config.js --runInBand",
     "typecheck:db": "tsc -p tsconfig.db.json --noEmit",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "test:perf": "jest -c jest.perf.config.js --watchAll=false --runInBand"
   },
   "jest": {
     "preset": "jest-expo",
@@ -95,7 +96,8 @@
     ],
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "<rootDir>/__tests__/db/"
+      "<rootDir>/__tests__/db/",
+      "<rootDir>/__tests__/perf/"
     ],
     "collectCoverageFrom": [
       "src/**/*.{ts,tsx}",

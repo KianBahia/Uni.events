@@ -40,6 +40,11 @@ jobs:
       - name: Run tests with coverage (threshold enforced)
         run: npm run test:coverage -- --ci
 
+      # R14: N = 1000 events, Home filter and calendar render path, p95 <= 16 ms (jest.perf.config.js).
+      # The timing table is printed in this step's log (a CI-runner measurement next to the local one).
+      - name: Run performance budget (R14)
+        run: npm run test:perf -- --ci
+
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v7

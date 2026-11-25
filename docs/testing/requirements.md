@@ -50,7 +50,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R1 | Event price formatting | Functional | Unit | M | EP/BVA, PBT, fault injection | Covered |
 | R2 | Friend-request lifecycle | Functional | Unit | H | STT | Covered (fake); Supabase: 16/25, 9 fail (finding 7) |
 | R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query | Partial |
-| R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Partial |
+| R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Covered: grid property + BVA, day-list property, Europe/Zurich local day |
 | R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Covered |
 | R6 | Admin event form validation | Functional | Unit | M | EP/BVA, PBT round trip (Europe/Zurich) | Covered: all tests pass; findings 23–25 and 30–34 fixed in code (ships with the next app build) |
 | R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Covered: 22/22 (findings 19–21 fixed locally); O8 open |
@@ -60,7 +60,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
 | R12 | Malformed notification payloads ignored | Robustness | Unit | M | EP/BVA | Partial |
 | R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) | Partial |
-| R14 | Filter/group 1000 events ≤ 16 ms p95 | Performance | Unit | M | Repeated timing, percentiles | Untested |
+| R14 | Home filter and calendar render path, 1000 events ≤ 16 ms p95 | Performance | Unit | M | Repeated timing, percentiles | Covered: all p95 within 16 ms locally (calendar 8.80 ms); O10 |
 | R15 | Nominatim request rate bounded | Efficiency (measurable) | Unit | M | BVA with fake timers, call counting, sliding-window rate | Covered: all tests pass; findings 26–29 fixed in code (ships with the next app build) |
 | R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis, inspection | Untested |
 | R17 | Dark mode consistent and persisted | Qualitative | System | L | Inspection, screenshots, persistence test | Partial |
@@ -114,7 +114,10 @@ Priority sets the order of the test plan: all H requirements are addressed befor
   - PBT over arbitrary (year, month).
   - BVA on February in a leap year, and on months starting on a Monday or a Sunday.
 - **Justification:** the grid invariants must hold for every month, which a generator checks far better than hand-picked months. The edges are where off-by-one errors live.
-- **Status:** partial. Only UI-level checks exist, in `__tests__/screens/CalendarScreen.test.tsx`.
+- **Status: covered (25 Nov).** Evidence: [evidence/r4-calendar.txt](evidence/r4-calendar.txt) (17 tests, all passing).
+  - **Grid:** a fast-check property over 200 (year, month) pairs (Monday start, whole weeks, every day once, consecutive). BVA on February 2028 (leap, 29 days), February 2027, June 2026 (starts on a Monday: no leading days) and March 2026 (starts on a Sunday: 6 leading days), checking the length, first and last cell, and the number of leading days. These are in `__tests__/hooks/useCalendarGridViewModel.test.ts`.
+  - **Day list:** a fast-check property (`…/useCalendarGridViewModel.property.test.ts`, seed 20261125, 200 runs). For random events in March 2026 (about 15% with unparseable dates), a random enrolled subset and a random day, `getEventsForDate` returns exactly the events whose **local** start day is that day, every enrolled event first, with nothing duplicated or lost.
+  - **Time zone:** `…/useCalendarGridViewModel.zurich.test.ts` runs in Europe/Zurich, with a guard test. `2026-03-11T23:30Z` (00:30 CET) is listed and gets the enrolled dot on **12 March**, not 11 March; `2026-07-14T22:30Z` (00:30 CEST) on **15 July**, not 14 July. No finding.
 
 **R5: Enrolment and friends-only attendee names.**
 - **Requirement:**
@@ -262,16 +265,38 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Justification:** these failures are rare and hard to trigger for real. Injecting them is the only repeatable way to exercise the error paths.
 - **Status:** partial. "Event not found" is tested in `__tests__/screens/EventDetailsScreen.test.tsx`. The Home `load()` call site is fixed and covered: `__tests__/robustness/homeLoadFailure.test.tsx` H1–H6 are green, written red first on 24 Nov. The Supabase repository and Nominatim call sites are still pending, so R13 stays partial.
 
-**R14: Filter and group 1000 events within one frame.**
+**R14: Filter 1000 events and render the calendar month within one frame.**
 - **Requirement:** with N = 1000 events, each of the following completes in ≤ 16 ms at p95 (one 60 fps frame):
-  - the Home search and "For You" filter
-  - the calendar month grouping
-- **Source:** `app/(tabs)/index.tsx:48-58`, `src/ui/hooks/useCalendarGridViewModel.ts:110`
+  - the Home search and "For You" filter;
+  - the calendar month render path: what `app/(tabs)/calendar.tsx` computes on each render. That's `calculateCalendarDays(currentMonth)` (`:31-33`), `getEventsForDate(selectedDate)` (`:36`), and `hasEnrolledEventsOnDate(date)` for **every grid cell** (`:115`). The last is 35–42 calls, each scanning all events and parsing each start date.
+- **Source:** `src/ui/hooks/filterHomeEvents.ts`, extracted unchanged on 25 Nov from the `useMemo` at `app/(tabs)/index.tsx:68-79`, which now calls it; and `src/ui/hooks/useCalendarGridViewModel.ts` (`getEventsForDate`, `hasEnrolledEventsOnDate`, `calculateCalendarDays`), as called by `app/(tabs)/calendar.tsx`.
+- **Corrected 25 Nov:** this used to cite `useCalendarGridViewModel.ts:110` (`getGroupedEvents`), the "month grouping". That function is **dead code**: `grep -rn getGroupedEvents app src __tests__` finds only its definition (`:110`) and its return (`:131`), so nothing calls it. Measuring it would be meaningless. It's recorded as a code-review note (dead code), not a finding.
 - **Approach:** performance measurement:
   - Generate a seeded data set, warm up, then time 200 repeated runs and report p50 and p95.
   - The filter currently lives inside a component's `useMemo`, so it has to be extracted into a pure function or measured through `renderHook`.
 - **Justification:** single timings on a shared CI runner are noisy, so the budget is checked on p95 over many runs rather than on one measurement.
-- **Status:** untested.
+- **Status: covered (25 Nov).** Every scenario's p95 is within 16 ms locally.
+  - **Harness:** `npm run test:perf` (`jest.perf.config.js`, `__tests__/perf/r14Budget.perf.test.ts`), also run in CI's `test` job.
+  - **Data:** seeded (`test-utils/perfData.ts`, seed 20261125): 1000 events over 2026, about 30% in June, 5% with unparseable or null dates, 50 enrolled events, 10 of 40 clubs subscribed.
+  - **Method:** 20 warm-up runs, then 200 measured; nearest-rank percentiles (`test-utils/percentiles.ts`, unit-tested).
+  - **Local results** (Apple M4 Pro, Node v23.9.0, macOS; times in ms; [evidence/r14-perf.txt](evidence/r14-perf.txt)):
+
+    | Scenario | p50 | p95 | p99 | Budget 16 | Device-adjusted 4 (info) |
+    |---|---|---|---|---|---|
+    | Home: All, `''` (1000 shown) | 0.007 | 0.008 | 0.010 | within | within |
+    | Home: All, `'mu'` (410 shown) | 0.034 | 0.044 | 0.047 | within | within |
+    | Home: For You, `''` (281 shown) | 0.158 | 0.174 | 0.185 | within | within |
+    | Home: For You, `'mu'` (106 shown) | 0.107 | 0.118 | 0.134 | within | within |
+    | Calendar render path (June 2026, 283 events, 35 cells) | 8.615 | **8.804** | 9.223 | within | **over** |
+
+  - **Scaling** of the calendar path (p95): N = 250 → 2.19 ms, 500 → 4.22, 1000 → 8.59, 2000 → **17.49** (over 16 ms). It's linear in N: 35 cells × N date parses, plus N for the day list.
+  - **CI measurement:** taken from the "Run performance budget (R14)" step log on the PR; the screenshot is added to the evidence.
+  - **Threats to validity:**
+    - **Not the app's runtime.** Node/V8 with JIT on an M4 Pro laptop isn't Hermes on a mid-range phone, which is likely several times slower. That's why each scenario is also reported, as information only, against a stricter device-adjusted budget of 4 ms (16 / 4). The calendar path is over it.
+    - **Computation only:** it doesn't include React rendering, layout or the native bridge.
+    - **Timing noise** (GC, CPU frequency, other processes) is limited by the warm-up, p95 over 200 runs and `--runInBand`, but not eliminated. The CI runner is a shared VM.
+    - **Synthetic data:** it's seeded and realistic in mix, but real event distributions may differ. More events in one month raises the calendar cost.
+  - **Observation O10** (not a finding): the calendar render path is the hot spot. It uses 55% of the frame budget on a fast laptop at N = 1000, scales linearly, and would exceed 16 ms at N ≈ 1800–2000. On a phone it's likely over budget well before that. No optimisation in this step.
 
 **R15: Nominatim request rate bounded.**
 - **Requirement:** location search sends no request for queries shorter than 3 characters, and at most one request per 600 ms typing burst. That keeps it within Nominatim's usage limit of 1 request/s.
@@ -394,9 +419,9 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 10 | R1, R2 (against the fake), R5, R6, R7, R8, R10, R11, R15, R19 |
-| Partial | 6 | R3, R4, R9, R12, R13, R17 |
-| Untested | 3 | R14, R16, R18 |
+| Covered | 12 | R1, R2 (against the fake), R4, R5, R6, R7, R8, R10, R11, R14, R15, R19 |
+| Partial | 5 | R3, R9, R12, R13, R17 |
+| Untested | 2 | R16, R18 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
 
@@ -763,6 +788,8 @@ These issues were found by reading the code. They are inspection results to reus
   - **The spring gap:** on 29 Mar 2026, local 02:00–02:59 doesn't exist. A time typed there (e.g. 02:30) is accepted and saved an hour later (`2026-03-29T01:30Z` = 03:30 CEST), not refused. Documented by the "DST gap" test.
   - **The autumn fold:** on 25 Oct 2026, local 02:00–02:59 happens twice. An HH:MM form can only name the first. An event whose time is in the second one keeps its exact instant as long as the admin leaves that date/time untouched (tested); typing a time there saves the first occurrence.
   - **Risk: low.** It affects 2 hours a year, at night.
+
+- **O10: the calendar render path is the R14 hot spot** (25 Nov, R14). `hasEnrolledEventsOnDate` runs once per grid cell (35–42 per render), and each call scans and re-parses every event's date, so the work is cells × N. Measured on an M4 Pro: p95 8.80 ms at N = 1000 (within the 16 ms budget, but over the device-adjusted 4 ms), and 17.49 ms at N = 2000. **Risk: low to medium** on phones with many events. An optimisation (for example, pre-group the parsed events by day once per data change) is not part of this step.
 
 **Open questions** (unverified; these are not findings until checked):
 - **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:

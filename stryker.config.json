@@ -47,7 +47,7 @@
     "src/ui/hooks/useCalendarGridViewModel.ts:84-88",
     "src/ui/hooks/useCalendarGridViewModel.ts:93-107",
     "src/ui/hooks/useManageFriendsViewModel.ts:16-18",
-    "app/(tabs)/index.tsx:69-78",
+    "src/ui/hooks/filterHomeEvents.ts",
     "src/ui/hooks/useChangePasswordViewModel.ts:33-33",
     "src/ui/hooks/useResetPasswordViewModel.ts:64-64",
     "src/ui/hooks/useSignInViewModel.ts:45-45",
