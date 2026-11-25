@@ -50,6 +50,11 @@
     "app/(tabs)/index.tsx:69-78",
     "src/ui/hooks/useChangePasswordViewModel.ts:33-33",
     "src/ui/hooks/useResetPasswordViewModel.ts:64-64",
-    "src/ui/hooks/useSignInViewModel.ts:45-45"
+    "src/ui/hooks/useSignInViewModel.ts:45-45",
+    "src/ui/hooks/eventFormDates.ts",
+    "src/ui/hooks/useAddEditEventViewModel.ts:94-100",
+    "src/ui/hooks/useAddEditEventViewModel.ts:110-118",
+    "src/ui/hooks/useAddEditEventViewModel.ts:148-185",
+    "src/ui/hooks/useAddEditEventViewModel.ts:233-273"
   ]
 }
