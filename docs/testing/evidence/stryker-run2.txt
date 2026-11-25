@@ -1,0 +1,225 @@
+Mutation testing, run 2 (after the new tests): npm run test:mutation (Stryker 10.1.1, jest-runner, coverageAnalysis perTest)
+Date: 2026-11-25. Branch test/stryker-mutation. Same config and scope as run 1 (12 files / line ranges, 382 mutants). Local only; no Supabase.
+Wall time 280 s (mutation phase 4 min 39 s). Initial run: 520 related tests (run 1: 485).
+Every remaining surviving / no-coverage mutant is classified in docs/testing/mutation-analysis.md (all equivalent or unreachable).
+Below: Stryker's clear-text report (every surviving / no-coverage mutant, then the summary table), verbatim.
+-----
+15:36:40 (80365) INFO Instrumenter Instrumented 12 source file(s) with 382 mutant(s)
+15:36:55 (80365) INFO DryRunExecutor Initial test run succeeded. Ran 520 tests in 13 seconds (net 9176 ms, overhead 4603 ms).
+15:41:20 (80365) INFO MutationTestExecutor Done in 4 minutes and 39 seconds.
+
+[Survived] ConditionalExpression
+src/model/notifications/notificationService.ts:41:5
+-       typeof d.type === 'string' &&
++       true &&
+Tests ran:
+    R12 notification tap wiring: payload partitions N1 eventId -> navigates
+    R12 notification tap wiring: payload partitions N2 associationId -> navigates
+    R12 notification tap wiring: payload partitions N3 both ids (eventId wins) -> navigates
+  and 30 more tests!
+
+
+[NoCoverage] BlockStatement
+src/model/user/userRepositoryLocal.ts:214:50
+-         } else if (existing.status === 'declined') {
+-           existing.status = 'pending'
+-         }
++         } else if (existing.status === 'declined') {}
+
+[NoCoverage] StringLiteral
+src/model/user/userRepositoryLocal.ts:215:27
+-           existing.status = 'pending'
++           existing.status = ""
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:211:11
+-         if (existing.status === 'accepted') return { success: true }
++         if (false) return { success: true }
+Tests ran:
+    userRepositoryLocal friend requests sending a request when the other user already requested you auto-accepts
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S1-E2: S1 + E2
+  and 4 more tests!
+
+
+[Survived] StringLiteral
+src/model/user/userRepositoryLocal.ts:211:31
+-         if (existing.status === 'accepted') return { success: true }
++         if (existing.status === "") return { success: true }
+Tests ran:
+    userRepositoryLocal friend requests sending a request when the other user already requested you auto-accepts
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S1-E2: S1 + E2
+  and 4 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:214:18
+-         } else if (existing.status === 'declined') {
++         } else if (true) {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:214:18
+-         } else if (existing.status === 'declined') {
++         } else if (false) {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] EqualityOperator
+src/model/user/userRepositoryLocal.ts:214:18
+-         } else if (existing.status === 'declined') {
++         } else if (existing.status !== 'declined') {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] StringLiteral
+src/model/user/userRepositoryLocal.ts:214:38
+-         } else if (existing.status === 'declined') {
++         } else if (existing.status === "") {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:255:11
+-         if (!currentUserId || currentUserId === userId) return 'none'
++         if (false) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 40 more tests!
+
+
+[Survived] LogicalOperator
+src/model/user/userRepositoryLocal.ts:255:11
+-         if (!currentUserId || currentUserId === userId) return 'none'
++         if (!currentUserId && currentUserId === userId) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 40 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:255:29
+-         if (!currentUserId || currentUserId === userId) return 'none'
++         if (!currentUserId || false) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 39 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:257:22
+-         if (!record || record.status === 'declined') return 'none'
++         if (!record || false) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 24 more tests!
+
+
+[Survived] StringLiteral
+src/model/user/userRepositoryLocal.ts:257:40
+-         if (!record || record.status === 'declined') return 'none'
++         if (!record || record.status === "") return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 24 more tests!
+
+
+[Survived] ArrayDeclaration
+src/model/user/userRepositoryLocal.ts:263:35
+-         const friendIds: string[] = []
++         const friendIds: string[] = ["Stryker was here"]
+Tests ran:
+    Full user journey — end to end Step 10 — friended user appears first in sorted list
+    Full user journey — end to end Step 15 — user can remove a friend
+    Full user journey — end to end Step 15b — removed friend moves back in the sorted list
+  and 98 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:276:11
+-         if (!currentUserId) return []
++         if (false) return []
+Tests ran:
+    useManageFriendsViewModel starts in loading state
+    useManageFriendsViewModel transitions to ready state after load
+    useManageFriendsViewModel starts with no search results when query is empty
+  and 21 more tests!
+
+
+[Survived] ArrayDeclaration
+src/model/user/userRepositoryLocal.ts:277:38
+-         const requesterIds: string[] = []
++         const requesterIds: string[] = ["Stryker was here"]
+Tests ran:
+    useManageFriendsViewModel starts in loading state
+    useManageFriendsViewModel transitions to ready state after load
+    useManageFriendsViewModel starts with no search results when query is empty
+  and 20 more tests!
+
+
+[NoCoverage] BlockStatement
+src/ui/hooks/useCalendarGridViewModel.ts:15:11
+-     } catch {
+-       return null
+-     }
++     } catch {}
+
+[Survived] BlockStatement
+src/ui/hooks/useManageFriendsViewModel.ts:16:35
+-   function byName(a: User, b: User) {
+-     return a.display_name.localeCompare(b.display_name);
+-   }
++   function byName(a: User, b: User) {}
+Tests ran:
+    useManageFriendsViewModel friends list: two friends made in reverse order are shown alphabetically
+
+
+Ran 22.74 tests per mutant on average.
+----------------------------------|------------------|----------|-----------|------------|----------|----------|
+                                  | % Mutation score |          |           |            |          |          |
+File                              |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
+----------------------------------|--------|---------|----------|-----------|------------|----------|----------|
+All files                         |  95.03 |   95.78 |      352 |        11 |         16 |        3 |        0 |
+ app                              | 100.00 |  100.00 |       20 |         4 |          0 |        0 |        0 |
+  (tabs)                          | 100.00 |  100.00 |       20 |         4 |          0 |        0 |        0 |
+   index.tsx                      | 100.00 |  100.00 |       20 |         4 |          0 |        0 |        0 |
+ src                              |  94.69 |   95.49 |      332 |         7 |         16 |        3 |        0 |
+  model                           |  93.44 |   94.16 |      240 |         2 |         15 |        2 |        0 |
+   event                          | 100.00 |  100.00 |       12 |         1 |          0 |        0 |        0 |
+    Event.ts                      | 100.00 |  100.00 |       12 |         1 |          0 |        0 |        0 |
+   notifications                  |  97.06 |   97.06 |       33 |         0 |          1 |        0 |        0 |
+    notificationService.ts        |  97.06 |   97.06 |       33 |         0 |          1 |        0 |        0 |
+   user                           |  92.45 |   93.33 |      195 |         1 |         14 |        2 |        0 |
+    User.ts                       | 100.00 |  100.00 |       11 |         0 |          0 |        0 |        0 |
+    userRepositoryLocal.ts        |  92.04 |   92.96 |      184 |         1 |         14 |        2 |        0 |
+  ui                              |  97.98 |   98.98 |       92 |         5 |          1 |        1 |        0 |
+   hooks                          |  97.47 |   98.72 |       72 |         5 |          1 |        1 |        0 |
+    useCalendarGridViewModel.ts   |  98.33 |  100.00 |       54 |         5 |          0 |        1 |        0 |
+    useChangePasswordViewModel.ts | 100.00 |  100.00 |        6 |         0 |          0 |        0 |        0 |
+    useManageFriendsViewModel.ts  |   0.00 |    0.00 |        0 |         0 |          1 |        0 |        0 |
+    useResetPasswordViewModel.ts  | 100.00 |  100.00 |        6 |         0 |          0 |        0 |        0 |
+    useSignInViewModel.ts         | 100.00 |  100.00 |        6 |         0 |          0 |        0 |        0 |
+   navigation                     | 100.00 |  100.00 |       20 |         0 |          0 |        0 |        0 |
+    authGate.ts                   | 100.00 |  100.00 |       20 |         0 |          0 |        0 |        0 |
+----------------------------------|--------|---------|----------|-----------|------------|----------|----------|
+15:41:20 (80365) INFO JsonReporter Your report can be found at: file://reports/mutation/mutation.json

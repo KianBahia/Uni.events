@@ -37,6 +37,8 @@
   },
   "devDependencies": {
     "@react-native/jest-preset": "^0.85.3",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/jest-runner": "10.1.1",
     "@testing-library/jest-native": "^5.4.3",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^29.5.14",
@@ -58,7 +60,8 @@
     "test:watch": "jest --watchAll",
     "test:coverage": "jest --watchAll=false --coverage",
     "test:db": "jest -c jest.db.config.js --runInBand",
-    "typecheck:db": "tsc -p tsconfig.db.json --noEmit"
+    "typecheck:db": "tsc -p tsconfig.db.json --noEmit",
+    "test:mutation": "stryker run"
   },
   "jest": {
     "preset": "jest-expo",
@@ -118,10 +121,10 @@
     ],
     "coverageThreshold": {
       "global": {
-        "lines": 55,
+        "lines": 56,
         "statements": 53,
-        "branches": 46,
-        "functions": 47
+        "branches": 47,
+        "functions": 48
       }
     }
   },

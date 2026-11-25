@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing of the pure-logic layer (docs/testing/test-plan.md, mutation score). Local only: npm run test:mutation. Uses the jest config in package.json (jest-expo unit tests; __tests__/db stays excluded).",
+  "testRunner": "jest",
+  "jest": {
+    "projectType": "custom"
+  },
+  "coverageAnalysis": "perTest",
+  "concurrency": 4,
+  "tempDirName": ".stryker-tmp",
+  "ignorePatterns": [
+    "coverage",
+    "reports",
+    "docs",
+    "supabase",
+    ".github"
+  ],
+  "disableTypeChecks": "{src,app}/**/*.{ts,tsx}",
+  "reporters": [
+    "html",
+    "json",
+    "clear-text",
+    "progress"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation/mutation.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "thresholds": {
+    "high": 80,
+    "low": 70,
+    "break": null
+  },
+  "mutate": [
+    "src/model/event/Event.ts",
+    "src/model/user/User.ts",
+    "src/model/user/UserPermissions.ts",
+    "src/model/notifications/notificationService.ts:37-47",
+    "src/ui/navigation/authGate.ts",
+    "src/model/user/userRepositoryLocal.ts:198-304",
+    "src/ui/hooks/useCalendarGridViewModel.ts:11-24",
+    "src/ui/hooks/useCalendarGridViewModel.ts:54-55",
+    "src/ui/hooks/useCalendarGridViewModel.ts:61-62",
+    "src/ui/hooks/useCalendarGridViewModel.ts:69-79",
+    "src/ui/hooks/useCalendarGridViewModel.ts:84-88",
+    "src/ui/hooks/useCalendarGridViewModel.ts:93-107",
+    "src/ui/hooks/useManageFriendsViewModel.ts:16-18",
+    "app/(tabs)/index.tsx:69-78",
+    "src/ui/hooks/useChangePasswordViewModel.ts:33-33",
+    "src/ui/hooks/useResetPasswordViewModel.ts:64-64",
+    "src/ui/hooks/useSignInViewModel.ts:45-45"
+  ]
+}

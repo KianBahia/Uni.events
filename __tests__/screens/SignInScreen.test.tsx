@@ -147,6 +147,35 @@ describe('SignInScreen', () => {
     await waitFor(() => expect(getByText('Password must be at least 6 characters.')).toBeTruthy());
   });
 
+  // Password policy at sign-up (MIN_PASSWORD_LENGTH = 6, src/model/user/passwordPolicy.ts: the rule
+  // shared by sign-up, change-password R11 and reset-password R19): the minimum-length boundary.
+  describe('password policy (shared with R11/R19): sign-up length boundary', () => {
+    const fillSignUp = (pw: string, confirm: string) => {
+      const utils = render(<SignInScreen />);
+      fireEvent.press(utils.getByText('Sign Up'));
+      fireEvent.changeText(utils.getByPlaceholderText('First name or display name'), 'Alice');
+      fireEvent.changeText(utils.getByPlaceholderText('you@epfl.ch'), 'alice@epfl.ch');
+      const passwords = utils.getAllByPlaceholderText('••••••••');
+      fireEvent.changeText(passwords[0], pw);
+      fireEvent.changeText(passwords[1], confirm);
+      const buttons = utils.getAllByText('Create Account');
+      fireEvent.press(buttons[buttons.length - 1]);
+      return utils;
+    };
+
+    it('5 characters (one below the minimum) is rejected as too short', async () => {
+      const { getByText } = fillSignUp('12345', '12345');
+      await waitFor(() => expect(getByText('Password must be at least 6 characters.')).toBeTruthy());
+    });
+
+    it('exactly 6 characters (the minimum) passes the length check (next check: confirmation)', async () => {
+      // A mismatching confirmation makes the next validation step visible without any network call.
+      const { getByText, queryByText } = fillSignUp('123456', '123457');
+      await waitFor(() => expect(getByText('Passwords do not match.')).toBeTruthy());
+      expect(queryByText('Password must be at least 6 characters.')).toBeNull();
+    });
+  });
+
   it('shows error when sign-up has no display name', async () => {
     const { getByText, getAllByText, getByPlaceholderText, getAllByPlaceholderText } = render(<SignInScreen />);
     fireEvent.press(getByText('Sign Up'));

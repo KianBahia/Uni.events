@@ -1,0 +1,1019 @@
+Mutation testing, run 1 (baseline): npm run test:mutation (Stryker 10.1.1, jest-runner, coverageAnalysis perTest)
+Date: 2026-11-25. Branch test/stryker-mutation. Config: stryker.config.json (12 files / line ranges, 382 mutants). Local only; no Supabase.
+Wall time 250 s (mutation phase 4 min 9 s). Initial run: 485 related tests (Stryker runs only tests related to the mutated files).
+Note: src/model/user/UserPermissions.ts is in scope but yields 0 mutants: its object is 'as const', and Stryker treats TSAsExpression subtrees as type-only.
+Below: Stryker's clear-text report (every surviving / no-coverage mutant, then the summary table), verbatim.
+-----
+15:16:42 (7498) INFO Instrumenter Instrumented 12 source file(s) with 382 mutant(s)
+15:16:56 (7498) INFO DryRunExecutor Initial test run succeeded. Ran 485 tests in 12 seconds (net 8360 ms, overhead 4440 ms).
+15:20:52 (7498) INFO MutationTestExecutor Done in 4 minutes and 9 seconds.
+
+[Survived] MethodExpression
+app/(tabs)/index.tsx:71:50
+-         !q || e.title.toLowerCase().includes(q) || e.category.toLowerCase().includes(q);
++         !q || e.title.toLowerCase().includes(q) || e.category.toUpperCase().includes(q);
+Tests ran:
+    HomeScreen filters events by title when searching
+    HomeScreen shows all events when search is cleared
+    HomeScreen shows "No events found" when search has no matches
+
+
+[Survived] MethodExpression
+app/(tabs)/index.tsx:73:17
+-       const all = events.filter(matchesQuery);
++       const all = events;
+Tests ran:
+    HomeScreen switches to "For You" filter without crashing
+    HomeScreen shows empty state message on "For You" with no enrolled/subscribed events
+
+
+[Survived] ArrowFunction
+app/(tabs)/index.tsx:74:33
+-       const enrolled = all.filter((e) => enrolledEventIds.includes(e.id));
++       const enrolled = all.filter(() => undefined);
+Tests ran:
+    HomeScreen switches to "For You" filter without crashing
+    HomeScreen shows empty state message on "For You" with no enrolled/subscribed events
+
+
+[Survived] ArrowFunction
+app/(tabs)/index.tsx:76:7
+-         (e) => !enrolledEventIds.includes(e.id) && subscribedAssociationIds.includes(e.association_id)
++         () => undefined
+Tests ran:
+    HomeScreen switches to "For You" filter without crashing
+    HomeScreen shows empty state message on "For You" with no enrolled/subscribed events
+
+
+[Survived] ConditionalExpression
+app/(tabs)/index.tsx:76:14
+-         (e) => !enrolledEventIds.includes(e.id) && subscribedAssociationIds.includes(e.association_id)
++         (e) => false
+Tests ran:
+    HomeScreen switches to "For You" filter without crashing
+    HomeScreen shows empty state message on "For You" with no enrolled/subscribed events
+
+
+[Survived] BooleanLiteral
+app/(tabs)/index.tsx:76:14
+-         (e) => !enrolledEventIds.includes(e.id) && subscribedAssociationIds.includes(e.association_id)
++         (e) => enrolledEventIds.includes(e.id) && subscribedAssociationIds.includes(e.association_id)
+Tests ran:
+    HomeScreen switches to "For You" filter without crashing
+    HomeScreen shows empty state message on "For You" with no enrolled/subscribed events
+
+
+[Survived] ArrayDeclaration
+app/(tabs)/index.tsx:78:12
+-       return [...enrolled, ...fromSubscribed];
++       return [];
+Tests ran:
+    HomeScreen switches to "For You" filter without crashing
+    HomeScreen shows empty state message on "For You" with no enrolled/subscribed events
+
+
+[Survived] ConditionalExpression
+src/model/event/Event.ts:27:7
+-     if (event.price_type === 'free' || event.price_amount === null) return 'Free'
++     if (false || event.price_amount === null) return 'Free'
+Tests ran:
+    Full user journey — end to end Step 5b — event price is formatted correctly
+    Full user journey — end to end Step 12b — admin can edit event details and price
+    Full user journey — end to end COMPLETE JOURNEY — creates account, joins community, enrolls in event, then cleans up
+  and 44 more tests!
+
+
+[Survived] StringLiteral
+src/model/event/Event.ts:27:28
+-     if (event.price_type === 'free' || event.price_amount === null) return 'Free'
++     if (event.price_type === "" || event.price_amount === null) return 'Free'
+Tests ran:
+    Full user journey — end to end Step 5b — event price is formatted correctly
+    Full user journey — end to end Step 12b — admin can edit event details and price
+    Full user journey — end to end COMPLETE JOURNEY — creates account, joins community, enrolls in event, then cleans up
+  and 44 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/notifications/notificationService.ts:41:5
+-       typeof d.type === 'string' &&
++       true &&
+Tests ran:
+    R12 notification tap wiring: payload partitions N1 eventId -> navigates
+    R12 notification tap wiring: payload partitions N2 associationId -> navigates
+    R12 notification tap wiring: payload partitions N3 both ids (eventId wins) -> navigates
+  and 30 more tests!
+
+
+[NoCoverage] BlockStatement
+src/model/user/userRepositoryLocal.ts:214:50
+-         } else if (existing.status === 'declined') {
+-           existing.status = 'pending'
+-         }
++         } else if (existing.status === 'declined') {}
+
+[NoCoverage] StringLiteral
+src/model/user/userRepositoryLocal.ts:215:27
+-           existing.status = 'pending'
++           existing.status = ""
+
+[NoCoverage] StringLiteral
+src/model/user/userRepositoryLocal.ts:255:62
+-         if (!currentUserId || currentUserId === userId) return 'none'
++         if (!currentUserId || currentUserId === userId) return ""
+
+[NoCoverage] ArrayDeclaration
+src/model/user/userRepositoryLocal.ts:276:34
+-         if (!currentUserId) return []
++         if (!currentUserId) return ["Stryker was here"]
+
+[NoCoverage] ArrayDeclaration
+src/model/user/userRepositoryLocal.ts:291:22
+-         if (!q) return []
++         if (!q) return ["Stryker was here"]
+
+[NoCoverage] BlockStatement
+src/model/user/userRepositoryLocal.ts:297:66
+-       async getMutualFriendsCount(userId: string): Promise<number> {
+-         if (!currentUserId || currentUserId === userId) return 0
+-         const mine = await this.getFriends(currentUserId)
+-         const theirs = await this.getFriends(userId)
+-         const theirIds = new Set(theirs.map((u) => u.id))
+-         return mine.filter((u) => theirIds.has(u.id)).length
+-       },
++       async getMutualFriendsCount(userId: string): Promise<number> {},
+
+[NoCoverage] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:298:11
+-         if (!currentUserId || currentUserId === userId) return 0
++         if (true) return 0
+
+[NoCoverage] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:298:11
+-         if (!currentUserId || currentUserId === userId) return 0
++         if (false) return 0
+
+[NoCoverage] LogicalOperator
+src/model/user/userRepositoryLocal.ts:298:11
+-         if (!currentUserId || currentUserId === userId) return 0
++         if (!currentUserId && currentUserId === userId) return 0
+
+[NoCoverage] BooleanLiteral
+src/model/user/userRepositoryLocal.ts:298:11
+-         if (!currentUserId || currentUserId === userId) return 0
++         if (currentUserId || currentUserId === userId) return 0
+
+[NoCoverage] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:298:29
+-         if (!currentUserId || currentUserId === userId) return 0
++         if (!currentUserId || false) return 0
+
+[NoCoverage] EqualityOperator
+src/model/user/userRepositoryLocal.ts:298:29
+-         if (!currentUserId || currentUserId === userId) return 0
++         if (!currentUserId || currentUserId !== userId) return 0
+
+[NoCoverage] ArrowFunction
+src/model/user/userRepositoryLocal.ts:301:43
+-         const theirIds = new Set(theirs.map((u) => u.id))
++         const theirIds = new Set(theirs.map(() => undefined))
+
+[NoCoverage] MethodExpression
+src/model/user/userRepositoryLocal.ts:302:14
+-         return mine.filter((u) => theirIds.has(u.id)).length
++         return mine.length
+
+[NoCoverage] ArrowFunction
+src/model/user/userRepositoryLocal.ts:302:26
+-         return mine.filter((u) => theirIds.has(u.id)).length
++         return mine.filter(() => undefined).length
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:211:11
+-         if (existing.status === 'accepted') return { success: true }
++         if (false) return { success: true }
+Tests ran:
+    userRepositoryLocal friend requests sending a request when the other user already requested you auto-accepts
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S1-E2: S1 + E2
+  and 4 more tests!
+
+
+[Survived] StringLiteral
+src/model/user/userRepositoryLocal.ts:211:31
+-         if (existing.status === 'accepted') return { success: true }
++         if (existing.status === "") return { success: true }
+Tests ran:
+    userRepositoryLocal friend requests sending a request when the other user already requested you auto-accepts
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S1-E2: S1 + E2
+  and 4 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:214:18
+-         } else if (existing.status === 'declined') {
++         } else if (true) {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:214:18
+-         } else if (existing.status === 'declined') {
++         } else if (false) {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] EqualityOperator
+src/model/user/userRepositoryLocal.ts:214:18
+-         } else if (existing.status === 'declined') {
++         } else if (existing.status !== 'declined') {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] StringLiteral
+src/model/user/userRepositoryLocal.ts:214:38
+-         } else if (existing.status === 'declined') {
++         } else if (existing.status === "") {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:223:22
+-         if (!record || record.status !== 'pending') {
++         if (!record || false) {
+Tests ran:
+    Full user journey — end to end Step 10 — friended user appears first in sorted list
+    Full user journey — end to end Step 15 — user can remove a friend
+    Full user journey — end to end Step 15b — removed friend moves back in the sorted list
+  and 22 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:234:22
+-         if (!record || record.status !== 'pending') {
++         if (!record || false) {
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:255:11
+-         if (!currentUserId || currentUserId === userId) return 'none'
++         if (false) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 36 more tests!
+
+
+[Survived] LogicalOperator
+src/model/user/userRepositoryLocal.ts:255:11
+-         if (!currentUserId || currentUserId === userId) return 'none'
++         if (!currentUserId && currentUserId === userId) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 36 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:255:29
+-         if (!currentUserId || currentUserId === userId) return 'none'
++         if (!currentUserId || false) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 36 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:257:22
+-         if (!record || record.status === 'declined') return 'none'
++         if (!record || false) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 22 more tests!
+
+
+[Survived] StringLiteral
+src/model/user/userRepositoryLocal.ts:257:40
+-         if (!record || record.status === 'declined') return 'none'
++         if (!record || record.status === "") return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 22 more tests!
+
+
+[Survived] ArrayDeclaration
+src/model/user/userRepositoryLocal.ts:263:35
+-         const friendIds: string[] = []
++         const friendIds: string[] = ["Stryker was here"]
+Tests ran:
+    Full user journey — end to end Step 10 — friended user appears first in sorted list
+    Full user journey — end to end Step 15 — user can remove a friend
+    Full user journey — end to end Step 15b — removed friend moves back in the sorted list
+  and 92 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:267:18
+-           else if (record.addresseeId === userId) friendIds.push(record.requesterId)
++           else if (true) friendIds.push(record.requesterId)
+Tests ran:
+    userRepositoryLocal friend requests accepting a request makes both users friends
+    useManageFriendsViewModel removeFriend removes an existing friend from the list
+    ProfileScreen renders a tile per friend in the carousel
+  and 1 more test!
+
+
+[Survived] MethodExpression
+src/model/user/userRepositoryLocal.ts:269:14
+-         return friendIds
+-           .map((id) => users.get(id))
+-           .filter((u): u is User => !!u)
+-           .sort((a, b) => a.display_name.localeCompare(b.display_name))
++         return friendIds.map(id => users.get(id)).filter((u): u is User => !!u)
+Tests ran:
+    Full user journey — end to end Step 10 — friended user appears first in sorted list
+    Full user journey — end to end Step 15 — user can remove a friend
+    Full user journey — end to end Step 15b — removed friend moves back in the sorted list
+  and 92 more tests!
+
+
+[Survived] MethodExpression
+src/model/user/userRepositoryLocal.ts:269:14
+-         return friendIds
+-           .map((id) => users.get(id))
+-           .filter((u): u is User => !!u)
++         return friendIds.map(id => users.get(id))
+Tests ran:
+    Full user journey — end to end Step 10 — friended user appears first in sorted list
+    Full user journey — end to end Step 15 — user can remove a friend
+    Full user journey — end to end Step 15b — removed friend moves back in the sorted list
+  and 92 more tests!
+
+
+[Survived] ArrowFunction
+src/model/user/userRepositoryLocal.ts:272:15
+-           .sort((a, b) => a.display_name.localeCompare(b.display_name))
++           .sort(() => undefined)
+Tests ran:
+    Full user journey — end to end Step 10 — friended user appears first in sorted list
+    Full user journey — end to end Step 15 — user can remove a friend
+    Full user journey — end to end Step 15b — removed friend moves back in the sorted list
+  and 92 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:276:11
+-         if (!currentUserId) return []
++         if (false) return []
+Tests ran:
+    useManageFriendsViewModel starts in loading state
+    useManageFriendsViewModel transitions to ready state after load
+    useManageFriendsViewModel starts with no search results when query is empty
+  and 16 more tests!
+
+
+[Survived] ArrayDeclaration
+src/model/user/userRepositoryLocal.ts:277:38
+-         const requesterIds: string[] = []
++         const requesterIds: string[] = ["Stryker was here"]
+Tests ran:
+    useManageFriendsViewModel starts in loading state
+    useManageFriendsViewModel transitions to ready state after load
+    useManageFriendsViewModel starts with no search results when query is empty
+  and 16 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:279:13
+-           if (record.status === 'pending' && record.addresseeId === currentUserId) {
++           if (true) {
+Tests ran:
+    useManageFriendsViewModel sendRequest marks the target as pending_sent in search results
+    useManageFriendsViewModel lists a pending incoming request from another user
+    useManageFriendsViewModel accepting an incoming request adds the requester to friends
+  and 5 more tests!
+
+
+[Survived] LogicalOperator
+src/model/user/userRepositoryLocal.ts:279:13
+-           if (record.status === 'pending' && record.addresseeId === currentUserId) {
++           if (record.status === 'pending' || record.addresseeId === currentUserId) {
+Tests ran:
+    useManageFriendsViewModel sendRequest marks the target as pending_sent in search results
+    useManageFriendsViewModel lists a pending incoming request from another user
+    useManageFriendsViewModel accepting an incoming request adds the requester to friends
+  and 5 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:279:13
+-           if (record.status === 'pending' && record.addresseeId === currentUserId) {
++           if (true && record.addresseeId === currentUserId) {
+Tests ran:
+    useManageFriendsViewModel sendRequest marks the target as pending_sent in search results
+    useManageFriendsViewModel lists a pending incoming request from another user
+    useManageFriendsViewModel accepting an incoming request adds the requester to friends
+  and 5 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:279:44
+-           if (record.status === 'pending' && record.addresseeId === currentUserId) {
++           if (record.status === 'pending' && true) {
+Tests ran:
+    useManageFriendsViewModel sendRequest marks the target as pending_sent in search results
+    useManageFriendsViewModel lists a pending incoming request from another user
+    useManageFriendsViewModel accepting an incoming request adds the requester to friends
+  and 4 more tests!
+
+
+[Survived] MethodExpression
+src/model/user/userRepositoryLocal.ts:283:14
+-         return requesterIds
+-           .map((id) => users.get(id))
+-           .filter((u): u is User => !!u)
+-           .sort((a, b) => a.display_name.localeCompare(b.display_name))
++         return requesterIds.map(id => users.get(id)).filter((u): u is User => !!u)
+Tests ran:
+    useManageFriendsViewModel starts in loading state
+    useManageFriendsViewModel transitions to ready state after load
+    useManageFriendsViewModel starts with no search results when query is empty
+  and 16 more tests!
+
+
+[Survived] MethodExpression
+src/model/user/userRepositoryLocal.ts:283:14
+-         return requesterIds
+-           .map((id) => users.get(id))
+-           .filter((u): u is User => !!u)
++         return requesterIds.map(id => users.get(id))
+Tests ran:
+    useManageFriendsViewModel starts in loading state
+    useManageFriendsViewModel transitions to ready state after load
+    useManageFriendsViewModel starts with no search results when query is empty
+  and 16 more tests!
+
+
+[Survived] MethodExpression
+src/model/user/userRepositoryLocal.ts:290:17
+-         const q = query.toLowerCase().trim()
++         const q = query.toLowerCase()
+Tests ran:
+    useManageFriendsViewModel search returns matching users, excluding the current user
+    useManageFriendsViewModel search is case-insensitive
+    useManageFriendsViewModel sendRequest marks the target as pending_sent in search results
+  and 5 more tests!
+
+
+[Survived] ArrowFunction
+src/model/user/userRepositoryLocal.ts:286:15
+-           .sort((a, b) => a.display_name.localeCompare(b.display_name))
++           .sort(() => undefined)
+Tests ran:
+    useManageFriendsViewModel starts in loading state
+    useManageFriendsViewModel transitions to ready state after load
+    useManageFriendsViewModel starts with no search results when query is empty
+  and 16 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:291:11
+-         if (!q) return []
++         if (false) return []
+Tests ran:
+    useManageFriendsViewModel search returns matching users, excluding the current user
+    useManageFriendsViewModel search is case-insensitive
+    useManageFriendsViewModel sendRequest marks the target as pending_sent in search results
+  and 5 more tests!
+
+
+[Survived] MethodExpression
+src/model/user/userRepositoryLocal.ts:292:14
+-         return [...users.values()]
+-           .filter((u) => u.id !== currentUserId && u.display_name.toLowerCase().includes(q))
+-           .sort((a, b) => a.display_name.localeCompare(b.display_name))
++         return [...users.values()].filter(u => u.id !== currentUserId && u.display_name.toLowerCase().includes(q))
+Tests ran:
+    useManageFriendsViewModel search returns matching users, excluding the current user
+    useManageFriendsViewModel search is case-insensitive
+    useManageFriendsViewModel sendRequest marks the target as pending_sent in search results
+  and 5 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:293:24
+-           .filter((u) => u.id !== currentUserId && u.display_name.toLowerCase().includes(q))
++           .filter((u) => true && u.display_name.toLowerCase().includes(q))
+Tests ran:
+    useManageFriendsViewModel search returns matching users, excluding the current user
+    useManageFriendsViewModel search is case-insensitive
+    useManageFriendsViewModel sendRequest marks the target as pending_sent in search results
+  and 5 more tests!
+
+
+[Survived] ArrowFunction
+src/model/user/userRepositoryLocal.ts:294:15
+-           .sort((a, b) => a.display_name.localeCompare(b.display_name))
++           .sort(() => undefined)
+Tests ran:
+    useManageFriendsViewModel search returns matching users, excluding the current user
+    useManageFriendsViewModel search is case-insensitive
+    useManageFriendsViewModel sendRequest marks the target as pending_sent in search results
+  and 5 more tests!
+
+
+[NoCoverage] BlockStatement
+src/ui/hooks/useCalendarGridViewModel.ts:15:11
+-     } catch {
+-       return null
+-     }
++     } catch {}
+
+[NoCoverage] BooleanLiteral
+src/ui/hooks/useCalendarGridViewModel.ts:73:41
+-             return d ? sameDay(d, date) : false
++             return d ? sameDay(d, date) : true
+
+[NoCoverage] BlockStatement
+src/ui/hooks/useCalendarGridViewModel.ts:75:25
+-           .sort((a, b) => {
+-             const aE = enrolledEventIds.includes(a.id) ? 0 : 1
+-             const bE = enrolledEventIds.includes(b.id) ? 0 : 1
+-             return aE - bE
+-           }),
++           .sort((a, b) => {}),
+
+[NoCoverage] ArithmeticOperator
+src/ui/hooks/useCalendarGridViewModel.ts:78:18
+-             return aE - bE
++             return aE + bE
+
+[Survived] ConditionalExpression
+src/ui/hooks/useCalendarGridViewModel.ts:21:10
+-     return a.getFullYear() === b.getFullYear() &&
+-       a.getMonth() === b.getMonth() &&
+-       a.getDate() === b.getDate()
++     return true
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] LogicalOperator
+src/ui/hooks/useCalendarGridViewModel.ts:21:10
+-     return a.getFullYear() === b.getFullYear() &&
+-       a.getMonth() === b.getMonth() &&
+-       a.getDate() === b.getDate()
++     return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() || a.getDate() === b.getDate()
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useCalendarGridViewModel.ts:21:10
+-     return a.getFullYear() === b.getFullYear() &&
+-       a.getMonth() === b.getMonth() &&
++     return true &&
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] LogicalOperator
+src/ui/hooks/useCalendarGridViewModel.ts:21:10
+-     return a.getFullYear() === b.getFullYear() &&
+-       a.getMonth() === b.getMonth() &&
++     return a.getFullYear() === b.getFullYear() || a.getMonth() === b.getMonth() &&
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useCalendarGridViewModel.ts:21:10
+-     return a.getFullYear() === b.getFullYear() &&
++     return true &&
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useCalendarGridViewModel.ts:22:5
+-       a.getMonth() === b.getMonth() &&
++       true &&
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useCalendarGridViewModel.ts:23:5
+-       a.getDate() === b.getDate()
++       true
+Tests ran:
+    CalendarScreen toggling Enrolled off hides enrolled events
+    CalendarScreen toggling Others off keeps enrolled events visible
+    CalendarScreen navigates to previous month
+  and 1 more test!
+
+
+[Survived] MethodExpression
+src/ui/hooks/useCalendarGridViewModel.ts:70:7
+-         events
+-           .filter((e) => {
+-             const d = parseEventDate(e.start_date)
+-             return d ? sameDay(d, date) : false
+-           })
+-           .sort((a, b) => {
+-             const aE = enrolledEventIds.includes(a.id) ? 0 : 1
+-             const bE = enrolledEventIds.includes(b.id) ? 0 : 1
+-             return aE - bE
+-           }),
++         events.filter(e => {
++     const d = parseEventDate(e.start_date);
++     return d ? sameDay(d, date) : false;
++   }),
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] MethodExpression
+src/ui/hooks/useCalendarGridViewModel.ts:70:7
+-         events
+-           .filter((e) => {
+-             const d = parseEventDate(e.start_date)
+-             return d ? sameDay(d, date) : false
+-           })
++         events
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ArrowFunction
+src/ui/hooks/useCalendarGridViewModel.ts:84:5
+-       (date: Date): boolean =>
+-         events.some((e) => {
+-           const d = parseEventDate(e.start_date)
+-           return d && sameDay(d, date) && enrolledEventIds.includes(e.id)
+-         }),
++       () => undefined,
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] MethodExpression
+src/ui/hooks/useCalendarGridViewModel.ts:85:7
+-         events.some((e) => {
+-           const d = parseEventDate(e.start_date)
+-           return d && sameDay(d, date) && enrolledEventIds.includes(e.id)
+-         }),
++         events.every(e => {
++     const d = parseEventDate(e.start_date);
++     return d && sameDay(d, date) && enrolledEventIds.includes(e.id);
++   }),
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useCalendarGridViewModel.ts:87:16
+-           return d && sameDay(d, date) && enrolledEventIds.includes(e.id)
++           return true
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] BlockStatement
+src/ui/hooks/useCalendarGridViewModel.ts:85:26
+-         events.some((e) => {
+-           const d = parseEventDate(e.start_date)
+-           return d && sameDay(d, date) && enrolledEventIds.includes(e.id)
+-         }),
++         events.some((e) => {}),
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useCalendarGridViewModel.ts:87:16
+-           return d && sameDay(d, date) && enrolledEventIds.includes(e.id)
++           return false
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] LogicalOperator
+src/ui/hooks/useCalendarGridViewModel.ts:87:16
+-           return d && sameDay(d, date) && enrolledEventIds.includes(e.id)
++           return d && sameDay(d, date) || enrolledEventIds.includes(e.id)
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useCalendarGridViewModel.ts:87:16
+-           return d && sameDay(d, date) && enrolledEventIds.includes(e.id)
++           return true && enrolledEventIds.includes(e.id)
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] LogicalOperator
+src/ui/hooks/useCalendarGridViewModel.ts:87:16
+-           return d && sameDay(d, date) && enrolledEventIds.includes(e.id)
++           return d || sameDay(d, date) && enrolledEventIds.includes(e.id)
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ArithmeticOperator
+src/ui/hooks/useCalendarGridViewModel.ts:94:26
+-       const startOffset = (firstOfMonth.getDay() + 6) % 7
++       const startOffset = (firstOfMonth.getDay() - 6) % 7
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ArithmeticOperator
+src/ui/hooks/useCalendarGridViewModel.ts:95:43
+-       const daysInMonth = new Date(cm.year, cm.month + 1, 0).getDate()
++       const daysInMonth = new Date(cm.year, cm.month - 1, 0).getDate()
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ArithmeticOperator
+src/ui/hooks/useCalendarGridViewModel.ts:97:18
+-       for (let i = startOffset - 1; i >= 0; i--) {
++       for (let i = startOffset + 1; i >= 0; i--) {
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useCalendarGridViewModel.ts:97:35
+-       for (let i = startOffset - 1; i >= 0; i--) {
++       for (let i = startOffset - 1; false; i--) {
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] EqualityOperator
+src/ui/hooks/useCalendarGridViewModel.ts:97:35
+-       for (let i = startOffset - 1; i >= 0; i--) {
++       for (let i = startOffset - 1; i > 0; i--) {
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] BlockStatement
+src/ui/hooks/useCalendarGridViewModel.ts:97:48
+-       for (let i = startOffset - 1; i >= 0; i--) {
+-         days.push(new Date(cm.year, cm.month, -i))
+-       }
++       for (let i = startOffset - 1; i >= 0; i--) {}
+Tests ran:
+    CalendarScreen toggling Enrolled off hides enrolled events
+    CalendarScreen toggling Others off keeps enrolled events visible
+    CalendarScreen navigates to previous month
+  and 2 more tests!
+
+
+[Survived] UnaryOperator
+src/ui/hooks/useCalendarGridViewModel.ts:98:45
+-         days.push(new Date(cm.year, cm.month, -i))
++         days.push(new Date(cm.year, cm.month, +i))
+Tests ran:
+    CalendarScreen toggling Enrolled off hides enrolled events
+    CalendarScreen toggling Others off keeps enrolled events visible
+    CalendarScreen navigates to previous month
+  and 2 more tests!
+
+
+[Survived] EqualityOperator
+src/ui/hooks/useCalendarGridViewModel.ts:100:21
+-       for (let i = 1; i <= daysInMonth; i++) {
++       for (let i = 1; i < daysInMonth; i++) {
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ArithmeticOperator
+src/ui/hooks/useCalendarGridViewModel.ts:103:24
+-       const remaining = (7 - (days.length % 7)) % 7
++       const remaining = (7 + days.length % 7) % 7
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ArithmeticOperator
+src/ui/hooks/useCalendarGridViewModel.ts:103:29
+-       const remaining = (7 - (days.length % 7)) % 7
++       const remaining = (7 - (days.length * 7)) % 7
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useCalendarGridViewModel.ts:104:21
+-       for (let i = 1; i <= remaining; i++) {
++       for (let i = 1; false; i++) {
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ArithmeticOperator
+src/ui/hooks/useCalendarGridViewModel.ts:103:23
+-       const remaining = (7 - (days.length % 7)) % 7
++       const remaining = (7 - days.length % 7) * 7
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] EqualityOperator
+src/ui/hooks/useCalendarGridViewModel.ts:104:21
+-       for (let i = 1; i <= remaining; i++) {
++       for (let i = 1; i < remaining; i++) {
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] BlockStatement
+src/ui/hooks/useCalendarGridViewModel.ts:104:42
+-       for (let i = 1; i <= remaining; i++) {
+-         days.push(new Date(cm.year, cm.month + 1, i))
+-       }
++       for (let i = 1; i <= remaining; i++) {}
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] ArithmeticOperator
+src/ui/hooks/useCalendarGridViewModel.ts:105:35
+-         days.push(new Date(cm.year, cm.month + 1, i))
++         days.push(new Date(cm.year, cm.month - 1, i))
+Tests ran:
+    CalendarScreen renders the Uni.Events brand title
+    CalendarScreen renders the current month name
+    CalendarScreen renders weekday headers
+  and 10 more tests!
+
+
+[Survived] EqualityOperator
+src/ui/hooks/useChangePasswordViewModel.ts:33:9
+-       if (newPassword.length < MIN_PASSWORD_LENGTH) { setError('New password must be at least 6 characters.'); return }
++       if (newPassword.length <= MIN_PASSWORD_LENGTH) { setError('New password must be at least 6 characters.'); return }
+Tests ran:
+    useChangePasswordViewModel shows an error and stops when the old password is incorrect
+    useChangePasswordViewModel re-authenticates with the current user's email, then updates the password on success
+    useChangePasswordViewModel surfaces an error returned by updateUser
+  and 1 more test!
+
+
+[NoCoverage] BlockStatement
+src/ui/hooks/useManageFriendsViewModel.ts:16:35
+-   function byName(a: User, b: User) {
+-     return a.display_name.localeCompare(b.display_name);
+-   }
++   function byName(a: User, b: User) {}
+
+[Survived] EqualityOperator
+src/ui/hooks/useSignInViewModel.ts:45:11
+-         if (password.length < MIN_PASSWORD_LENGTH) { setError('Password must be at least 6 characters.'); return }
++         if (password.length <= MIN_PASSWORD_LENGTH) { setError('Password must be at least 6 characters.'); return }
+Tests ran:
+    SignInScreen shows error when sign-up passwords do not match
+    SignInScreen shows error when sign-up password is too short
+
+
+Ran 20.10 tests per mutant on average.
+----------------------------------|------------------|----------|-----------|------------|----------|----------|
+                                  | % Mutation score |          |           |            |          |          |
+File                              |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
+----------------------------------|--------|---------|----------|-----------|------------|----------|----------|
+All files                         |  74.87 |   79.01 |      277 |         9 |         76 |       20 |        0 |
+ app                              |  70.83 |   70.83 |       15 |         2 |          7 |        0 |        0 |
+  (tabs)                          |  70.83 |   70.83 |       15 |         2 |          7 |        0 |        0 |
+   index.tsx                      |  70.83 |   70.83 |       15 |         2 |          7 |        0 |        0 |
+ src                              |  75.14 |   79.59 |      262 |         7 |         69 |       20 |        0 |
+  model                           |  80.69 |   85.66 |      207 |         2 |         35 |       15 |        0 |
+   event                          |  84.62 |   84.62 |       10 |         1 |          2 |        0 |        0 |
+    Event.ts                      |  84.62 |   84.62 |       10 |         1 |          2 |        0 |        0 |
+   notifications                  |  97.06 |   97.06 |       33 |         0 |          1 |        0 |        0 |
+    notificationService.ts        |  97.06 |   97.06 |       33 |         0 |          1 |        0 |        0 |
+   user                           |  77.83 |   83.76 |      164 |         1 |         32 |       15 |        0 |
+    User.ts                       | 100.00 |  100.00 |       11 |         0 |          0 |        0 |        0 |
+    userRepositoryLocal.ts        |  76.62 |   82.80 |      153 |         1 |         32 |       15 |        0 |
+  ui                              |  60.61 |   63.83 |       55 |         5 |         34 |        5 |        0 |
+   hooks                          |  50.63 |   54.05 |       35 |         5 |         34 |        5 |        0 |
+    useCalendarGridViewModel.ts   |  40.00 |   42.86 |       19 |         5 |         32 |        4 |        0 |
+    useChangePasswordViewModel.ts |  83.33 |   83.33 |        5 |         0 |          1 |        0 |        0 |
+    useManageFriendsViewModel.ts  |   0.00 |    0.00 |        0 |         0 |          0 |        1 |        0 |
+    useResetPasswordViewModel.ts  | 100.00 |  100.00 |        6 |         0 |          0 |        0 |        0 |
+    useSignInViewModel.ts         |  83.33 |   83.33 |        5 |         0 |          1 |        0 |        0 |
+   navigation                     | 100.00 |  100.00 |       20 |         0 |          0 |        0 |        0 |
+    authGate.ts                   | 100.00 |  100.00 |       20 |         0 |          0 |        0 |        0 |
+----------------------------------|--------|---------|----------|-----------|------------|----------|----------|
+15:20:52 (7498) INFO JsonReporter Your report can be found at: file://reports/mutation/mutation.json
