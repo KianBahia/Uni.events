@@ -13,7 +13,17 @@
 
 const ReactNativeEnv = require('@react-native/jest-preset/jest/react-native-env.js');
 
-module.exports = class EuropeZurichEnvironment extends ReactNativeEnv {
+// Stryker (npm run test:mutation) needs every test environment to report per-test coverage; a
+// per-file @jest-environment bypasses its own wrapper, so the mixin is applied here. Outside a
+// Stryker run it is inert (coverage analysis 'off'); without the package it is skipped.
+let mixin = (Env) => Env;
+try {
+  mixin = require('@stryker-mutator/jest-runner').mixinJestEnvironment;
+} catch {
+  // @stryker-mutator/jest-runner not installed: plain environment
+}
+
+class EuropeZurichEnvironment extends ReactNativeEnv {
   async setup() {
     this.previousTZ = process.env.TZ;
     process.env.TZ = 'Europe/Zurich';
@@ -25,4 +35,6 @@ module.exports = class EuropeZurichEnvironment extends ReactNativeEnv {
     if (this.previousTZ === undefined) delete process.env.TZ;
     else process.env.TZ = this.previousTZ;
   }
-};
+}
+
+module.exports = mixin(EuropeZurichEnvironment);

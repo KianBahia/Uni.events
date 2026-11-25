@@ -228,3 +228,48 @@ Class: **a** = a real test gap, killed by a new test; **b** = equivalent (no inp
 | file:line | Mutator | Original → mutant | Class | Action |
 |---|---|---|---|---|
 | useSignInViewModel.ts:45 | EqualityOperator | `password.length < MIN_PASSWORD_LENGTH` → `password.length <= MIN_PASSWORD_LENGTH` | a | Killed in run 2 by `SignInScreen.test.tsx` (password policy) |
+
+## Run 3 (25 Nov): the R6 and R15 GREEN code
+
+**Scope added:** `src/ui/hooks/eventFormDates.ts` (new pure module), and these ranges of `src/ui/hooks/useAddEditEventViewModel.ts`:
+- `94-100`: unmount cleanup;
+- `110-118`: the edit load;
+- `148-185`: the location search;
+- `233-273`: `submit` validation.
+
+That gives 591 mutants in total.
+
+**Environment fix:** the Europe/Zurich test environment (`test-utils/jestEnvironmentEuropeZurich.js`) is wrapped with Stryker's `mixinJestEnvironment`. Without it, Stryker's initial run stops with "Missing coverage results" for the round-trip file. Outside Stryker the mixin is inert (coverage analysis is `off`). Evidence: [evidence/stryker-run3.txt](evidence/stryker-run3.txt).
+
+| File | First pass (before gap tests) | Final run 3 | Killed / timeout / survived / no cov (final) |
+|---|---|---|---|
+| `eventFormDates.ts` | 79.17 | **93.06** | 67 / 0 / 5 / 0 |
+| `useAddEditEventViewModel.ts` (ranges) | 75.18 | **94.16** | 128 / 1 / 8 / 0 |
+| all other files (unchanged since run 2) | – | same as run 2 | – |
+| **All files** | 88.49 | **94.59** | 547 / 12 / 29 / 3 |
+
+**The 49 first-pass survivors in the new scope:**
+- **36 were real gaps (c),** killed by new tests in new describe blocks (now class a):
+  - **valid input is saved as typed:** prices `25`, `12.50`, `12,5`, `' 12.50 '` and a donation `5`; a valid end time;
+  - **refusals:** a price with trailing letters (`12abc`), and a date with a trailing space, both refused with a field error;
+  - **free events:** a free event ignores a leftover invalid amount;
+  - **errors clear and are non-empty** once the form is fixed;
+  - **edit mode:** changing only the start date, only the end date or only the end time saves the change; an untouched end in the 25 Oct fold keeps its instant;
+  - **location search:**
+    - the field keeps the typed text, and the request is sent trimmed;
+    - a request deferred by the gap starts exactly when the 1000 ms gap ends (this kills `now - last` → `now + last`, which would spin through 0 ms timers);
+    - the searching state shows while a request is in flight, and a short query ends it;
+    - a slow response from before a short query can't overwrite the next query's results (this kills `++`/`--` on the request id).
+- **12 are equivalent (b):**
+  - **`eventFormDates.ts:21`** (4: removing the year, month or day check, or `||` → `&&` between year and month). An impossible day always changes at least two of year, month and day: an overflow day changes the day and the month, and month 13 or 00 changes the month and the year. So any two of the three checks are enough.
+  - **`useAddEditEventViewModel.ts:97`** (`mountedRef = false` → `true` on unmount): a late result would only call `setState` on an unmounted component, which React 18 ignores. Nothing observable changes, because the debounce itself is cleared (tested).
+  - **`:98` and `:175`** (`if (debounceRef.current)` → `true`): `clearTimeout(null)` does nothing.
+  - **`:100`** (deps `[]` → `['Stryker was here']`): a constant dependency still runs the effect once.
+  - **`:152`** (`last !== null` → `true`): for the first request, `now - null` equals `now`, far above 1000 ms.
+  - **`:254`** (`endDateRaw || endTimeRaw` → `true`, or `&&`): with both fields empty, `buildISO('', '')` is null, and every case with exactly one field filled is rejected by the next check anyway.
+  - **`:259`** (`hasError = true` → `false` for a bad start): the next line also returns when `!startISO`.
+- **1 is an open spec question:** `eventFormDates.ts:52` (`!s` → `false`). A paid or donation event with an **empty** amount is saved with no price (`null`), as before; the mutant would refuse it instead. Which is right is the same spec question as **finding 22** (should "paid with no amount" be allowed at all?), so it's not pinned by a test.
+
+**Proofs that two specific tests catch what they claim:** a temporary mutant, then a restore, with outputs in `evidence/r6-r15-green.txt`.
+- **The finding 25 block:** with `formatLocalDate` set back to UTC, all 3 fail; restored, all 3 pass.
+- **The stale-response test, after its approved timing edit:** with the request-id guard removed, it fails (Lauterbrunnen overwrites the suggestions); restored, it passes.

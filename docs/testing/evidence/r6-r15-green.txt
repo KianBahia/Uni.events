@@ -1,0 +1,180 @@
+R6 + R15 GREEN: findings 23-34 fixed in app code (src/ui/hooks/eventFormDates.ts, useAddEditEventViewModel.ts, AddEditEventScreen.tsx)
+Date: 2026-11-25. Branch test/r6-r15-event-form. Node v23.9.0, Jest 29.7.0 (jest-expo). No network (strict fetch guard).
+
+Test edits in the red files (the only ones): 5 it.failing -> it flips (findings 30-34); stale test advance(600) -> advance(1000)
+(approved; finding 27's 1000 ms gap); timeout 30000 on the round-trip property (approved; it now runs all 200 cases, ~11 s).
+New tests are in NEW describe blocks only: finding 25 (what the admin sees) and the Stryker run 3 class (c) gaps.
+
+=== 1. The three R6/R15 files (verbose) ===
+  console.log
+    OBS {"case":"10 Feb 00:30 local","loaded":"2026-02-09T23:30:00.000Z","saved":"2026-02-09T23:30:00.000Z"}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts:111:13)
+
+  console.log
+    OBS {"case":"DST gap 2026-03-29 02:30 local","savedStart":"2026-03-29T01:30:00.000Z"}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts:165:13)
+
+PASS __tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts (11.368 s)
+  time-zone guard: this file really runs in Europe/Zurich
+    ✓ winter offset is UTC+1, summer offset is UTC+2, and Intl reports Europe/Zurich (43 ms)
+  R6 edit round trip: saving an unchanged event keeps its start and end (examples)
+    ✓ 10 Feb 2026 00:30 local (2026-02-09T23:30Z) is saved unchanged (66 ms)
+    ✓ 10 Feb 2026 23:30 local (2026-02-10T22:30Z) is saved unchanged (51 ms)
+  R6 edit round trip: property over instants in 2026-2027 (PBT)
+    ✓ for any start (and optional end), load + save unchanged keeps both instants (10729 ms)
+  DST, documented (not a requirement): what the form does with a missing local time
+    ✓ 29 Mar 2026 02:30 local does not exist (02:00-03:00 is skipped); record what is saved (4 ms)
+  finding 25: the date the admin sees, and saving an edited time (Europe/Zurich)
+    ✓ an event at 10 Feb 2026 00:30 local loads with date 2026-02-10 and time 00:30 (52 ms)
+    ✓ property: formatting an instant into the form fields and parsing them back gives the same instant (6 ms)
+    ✓ editing only the time (00:30 -> 00:45) saves 10 Feb 00:45 local (2026-02-09T23:45:00.000Z) (54 ms)
+  R6 edit mode (mutation gaps): changed fields are saved, untouched ones keep their instant
+    ✓ changing only the start date (same time) saves the new date (53 ms)
+    ✓ changing only the end date (same time) saves the new end (53 ms)
+    ✓ changing only the end time (same date) saves the new end (53 ms)
+    ✓ an untouched end in the 25 Oct 2026 fold (second 02:30, O9) keeps its exact instant (53 ms)
+
+  console.log
+    OBS {"case":"price-comma","savedAmount":1.5}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:209:13)
+
+PASS __tests__/hooks/useAddEditEventViewModel.validation.test.ts
+  R6 title and description: empty or whitespace-only is refused (EP)
+    ✓ title empty -> title error, nothing saved (16 ms)
+    ✓ title one space -> title error, nothing saved (1 ms)
+    ✓ title tab and newline -> title error, nothing saved (1 ms)
+    ✓ description empty -> description error, nothing saved
+    ✓ description one space -> description error, nothing saved (1 ms)
+    ✓ description tab and newline -> description error, nothing saved
+    ✓ title single character -> saved once, title trimmed (1 ms)
+    ✓ title padded with spaces (saved trimmed) -> saved once, title trimmed
+    ✓ description single character -> saved once, description trimmed
+    ✓ description padded with spaces (saved trimmed) -> saved once, description trimmed
+    ✓ an empty form shows all three errors at once and saves nothing
+  R6 start date/time: missing (EP)
+    ✓ date missing -> date error, nothing saved (1 ms)
+    ✓ time missing -> date error, nothing saved
+    ✓ both missing -> date error, nothing saved
+  R6 start date/time: valid boundaries save the exact instant typed (BVA, TZ=UTC)
+    ✓ first minute of the day 2026-02-10 00:00 -> saved once as 2026-02-10T00:00:00.000Z (1 ms)
+    ✓ last minute of the day 2026-02-10 23:59 -> saved once as 2026-02-10T23:59:00.000Z
+    ✓ leap day 2028-02-29 12:00 -> saved once as 2028-02-29T12:00:00.000Z (1 ms)
+  R6 start date/time: invalid values are refused (BVA)
+    ✓ day 30 in February (2026-02-30 10:00) -> date error, nothing saved
+    ✓ day 31 in February (2026-02-31 10:00) -> date error, nothing saved
+    ✓ day 31 in April (2026-04-31 10:00) -> date error, nothing saved (1 ms)
+    ✓ 29 February in a non-leap year (2027-02-29 10:00) -> date error, nothing saved
+    ✓ day 32 (2026-02-32 10:00) -> date error, nothing saved
+    ✓ month 13 (2026-13-01 10:00) -> date error, nothing saved (1 ms)
+    ✓ month without leading zero (2026-2-10 10:00) -> date error, nothing saved
+    ✓ hour 24:00 (2026-02-10 24:00) -> date error, nothing saved
+    ✓ hour 24:30 (2026-02-10 24:30) -> date error, nothing saved
+    ✓ minute 60 (2026-02-10 23:60) -> date error, nothing saved (1 ms)
+    ✓ hour without leading zero (2026-02-10 9:00) -> date error, nothing saved
+    ✓ time with seconds (2026-02-10 10:00:00) -> date error, nothing saved (1 ms)
+    ✓ leading space in the date ( 2026-02-10 10:00) -> date error, nothing saved
+  characterisation (not R6): end date
+    ✓ an end before the start is refused
+    ✓ an end date with no end time is refused with an error, not silently dropped (1 ms)
+  characterisation (not R6): price
+    ✓ a non-numeric amount ('abc') is refused, never saved as NaN
+    ✓ a negative amount ('-5') is refused (1 ms)
+    ✓ a Swiss decimal comma ('1,50') is saved as 1.5 or refused, never as 1 (2 ms)
+  R6 (mutation gaps): valid input is saved as typed, and errors clear once fixed
+    ✓ price whole francs (paid "25") is saved as 25
+    ✓ price two decimals (paid "12.50") is saved as 12.5 (1 ms)
+    ✓ price decimal comma (paid "12,5") is saved as 12.5
+    ✓ price surrounding spaces (paid " 12.50 ") is saved as 12.5
+    ✓ price donation (donation "5") is saved as 5 (1 ms)
+    ✓ price with letters ("abc") is refused and the price field shows an error (1 ms)
+    ✓ price with trailing letters ("12abc") is refused and the price field shows an error
+    ✓ a free event ignores a leftover invalid amount (switched from paid) and saves no price (1 ms)
+    ✓ a date with a trailing space ('2026-02-10 ') is refused
+    ✓ a valid end after the start is saved as the exact instant typed
+    ✓ field errors are non-empty messages, and all clear once the form is fixed and saved (1 ms)
+
+  console.log
+    OBS {"case":"rate-650ms-typing-10s","calls":9,"maxPer1000msWindow":1,"minGapMs":1300,"firstTimesMs":[600,1900,3200,4500]}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:150:13)
+
+  console.log
+    OBS {"case":"unmount","baselineTimers":0,"timersAfterUnmount":0,"fetchCalls":0}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:188:13)
+
+PASS __tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts
+  R15 query length (BVA)
+    ✓ 'ab' (2 characters) sends no request (9 ms)
+    ✓ 'abc' (3 characters) sends exactly 1 request, 600 ms later (5 ms)
+    ✓ 'abc' then 'ab' within 600 ms sends nothing more and clears the suggestions (1 ms)
+    ✓ three spaces ("   ": under 3 meaningful characters) sends no request (1 ms)
+    ✓ two letters and a trailing space ("ab ": under 3 meaningful characters) sends no request
+  R15 debounce timing (BVA, fake timers)
+    ✓ 599 ms after the last key: no request; at 600 ms: exactly 1
+    ✓ typing a, ab, abc, abcd, abcde 100 ms apart sends 1 request, for abcde, 600 ms after the last key (3 ms)
+  R15 request shape
+    ✓ goes to nominatim.openstreetmap.org with the query URI-encoded, limit=5 and a User-Agent (1 ms)
+  R15 the 1 request/s claim (sliding-window measurement)
+    ✓ a user typing one character every 650 ms for 10 s never causes more than 1 request in any 1000 ms window (5 ms)
+  R15 stale responses
+    ✓ a slow 'Lau' response arriving after 'Lausanne' does not overwrite Lausanne's suggestions (1 ms)
+  R15 unmount during the debounce
+    ✓ unmounting during the 600 ms wait sends no request and leaves no pending timer
+  R15 errors leave a usable form
+    ✓ fetch rejects -> no suggestions, and searching is false again (1 ms)
+    ✓ response not ok (HTTP 503) -> no suggestions, and searching is false again
+  R15 (mutation gaps): field text, spinner, gap timing, and stale results after a short query
+    ✓ the field keeps the text as typed, and the request uses it without surrounding spaces (1 ms)
+    ✓ a request deferred by the 1000 ms gap starts exactly when the gap ends
+    ✓ shows the searching state while a request is in flight; a short query ends it and clears suggestions (1 ms)
+    ✓ a slow response from before a short query cannot overwrite the next query's results (1 ms)
+
+Test Suites: 3 passed, 3 total
+Tests:       75 passed, 75 total
+Snapshots:   0 total
+Time:        11.563 s
+Ran all test suites matching /__tests__\/hooks\/useAddEditEventViewModel.validation.test.ts|__tests__\/hooks\/useAddEditEventViewModel.editRoundTrip.test.ts|__tests__\/hooks\/useAddEditEventViewModel.nominatimRate.test.ts/i.
+
+=== 2. Full suite (npm test) ===
+Test Suites: 45 passed, 45 total
+Tests:       605 passed, 605 total
+
+=== 3. Round-trip file 3 times in a row (--testPathPattern editRoundTrip, Europe/Zurich) ===
+run 1: Tests: 12 passed, 12 total Time: 11.4 s, estimated 12 s 
+run 2: Tests: 12 passed, 12 total Time: 11.415 s, estimated 12 s 
+run 3: Tests: 12 passed, 12 total Time: 11.426 s, estimated 12 s 
+
+=== 4. Proof that the finding 25 block catches a UTC date (formatLocalDate temporarily = new Date(iso).toISOString().slice(0, 10)) ===
+--- with the temporary mutant (expected: fail) ---
+    ✕ an event at 10 Feb 2026 00:30 local loads with date 2026-02-10 and time 00:30 (83 ms)
+    ✕ property: formatting an instant into the form fields and parsing them back gives the same instant (4 ms)
+    ✕ editing only the time (00:30 -> 00:45) saves 10 Feb 00:45 local (2026-02-09T23:45:00.000Z) (53 ms)
+    Expected: "2026-02-10"
+    Received: "2026-02-09"
+    Expected: "2026-12-31T23:00:00.000Z"
+    Received: "2026-12-30T23:00:00.000Z"
+    Expected: "2026-02-09T23:45:00.000Z"
+    Received: "2026-02-08T23:45:00.000Z"
+Tests:       3 failed, 5 skipped, 8 total
+--- restored (file hash identical to before; expected: pass) ---
+    ✓ an event at 10 Feb 2026 00:30 local loads with date 2026-02-10 and time 00:30 (80 ms)
+    ✓ property: formatting an instant into the form fields and parsing them back gives the same instant (7 ms)
+    ✓ editing only the time (00:30 -> 00:45) saves 10 Feb 00:45 local (2026-02-09T23:45:00.000Z) (52 ms)
+Tests:       5 skipped, 3 passed, 8 total
+
+=== 5. Proof that the edited stale test still catches finding 28 (request-id guard temporarily removed) ===
+--- with the guard removed (expected: fail) ---
+    ✕ a slow 'Lau' response arriving after 'Lausanne' does not overwrite Lausanne's suggestions (37 ms)
+    - Expected  - 1
+    + Received  + 1
+    -   "Lausanne, Vaud",
+    +   "Lauterbrunnen",
+      171 |     await act(async () => { releaseLau(nominatimResponse(['Lauterbrunnen'])); await Promise.resolve(); });
+Tests:       1 failed, 12 skipped, 13 total
+--- guard restored (file hash identical to before; expected: pass) ---
+    ✓ a slow 'Lau' response arriving after 'Lausanne' does not overwrite Lausanne's suggestions (39 ms)
+Tests:       12 skipped, 1 passed, 13 total

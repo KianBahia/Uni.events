@@ -52,7 +52,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query | Partial |
 | R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Partial |
 | R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Covered |
-| R6 | Admin event form validation | Functional | Unit | M | EP/BVA, PBT round trip (Europe/Zurich) | Partial: red tests written, findings 23–25 open (30–34 characterisation) |
+| R6 | Admin event form validation | Functional | Unit | M | EP/BVA, PBT round trip (Europe/Zurich) | Covered: all tests pass; findings 23–25 and 30–34 fixed in code (ships with the next app build) |
 | R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Covered: 22/22 (findings 19–21 fixed locally); O8 open |
 | R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed locally); finding 13 open |
 | R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth | Partial |
@@ -61,7 +61,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R12 | Malformed notification payloads ignored | Robustness | Unit | M | EP/BVA | Partial |
 | R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) | Partial |
 | R14 | Filter/group 1000 events ≤ 16 ms p95 | Performance | Unit | M | Repeated timing, percentiles | Untested |
-| R15 | Nominatim request rate bounded | Efficiency (measurable) | Unit | M | BVA with fake timers, call counting, sliding-window rate | Partial: red tests written, findings 26–29 open |
+| R15 | Nominatim request rate bounded | Efficiency (measurable) | Unit | M | BVA with fake timers, call counting, sliding-window rate | Covered: all tests pass; findings 26–29 fixed in code (ships with the next app build) |
 | R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis, inspection | Untested |
 | R17 | Dark mode consistent and persisted | Qualitative | System | L | Inspection, screenshots, persistence test | Partial |
 | R18 | Interactive elements have accessibility labels | Qualitative | System | L | Static analysis (a11y lint), inspection | Untested |
@@ -132,7 +132,11 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `src/ui/hooks/useAddEditEventViewModel.ts:186-189`
 - **Approach:** EP/BVA with inputs such as `"  "`, `2026-02-30`, `24:00` and `23:59`.
 - **Justification:** this is classic input validation with valid and invalid classes, and the date/time format has sharp boundaries.
-- **Status: partial. Red tests written (25 Nov, branch `test/r6-r15-event-form`); findings 23–25 open.**
+- **Status: covered (25 Nov, GREEN).** Findings 23–25 and 30–34 are fixed in code and ship with the next app build. Red tests were written first, on branch `test/r6-r15-event-form`; the RED details are below.
+  - **GREEN:**
+    - **Dates:** the form now validates dates and times with explicit patterns plus a day-exists check, in the pure module `src/ui/hooks/eventFormDates.ts`. It reads and writes local time both ways, and an untouched date/time pair keeps the exact instant it was loaded from (see O9).
+    - **End and price:** an end time before the start, half an end, invalid prices and negative prices are refused with field errors, and a decimal comma is accepted.
+    - **Tests:** every test passes as written, except 5 `it.failing` flips (30–34) and an approved timeout on the round-trip property (all 200 cases now run, about 11 s). New describe blocks check the date the admin sees (finding 25), with a temporary-mutant proof that they catch a UTC date, plus Stryker gap tests. Evidence: [evidence/r6-r15-green.txt](evidence/r6-r15-green.txt).
   - **Validation:** `__tests__/hooks/useAddEditEventViewModel.validation.test.ts` (EP/BVA with `it.each`; effect oracle: `createEvent` called or not, and with what).
     - **Passing:** title and description (empty, space, tab/newline refused; `'a'` and `'  a  '` saved, trimmed); all three errors on an empty form; missing date, time or both; valid boundaries saved as the exact instant (`00:00`, `23:59`, leap day `2028-02-29`); and 8 invalid inputs that the parser already rejects.
     - **Red:** `2026-02-30`, `2026-02-31`, `2026-04-31` and `2027-02-29` roll over into the next month (**finding 23**); `24:00` is saved as midnight of the next day (**finding 24**).
@@ -274,7 +278,15 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `src/ui/hooks/useAddEditEventViewModel.ts:117-131`
 - **Approach:** BVA on query length (2 and 3 characters) and debounce time (599 and 600 ms), using Jest fake timers and a `fetch` spy to count calls.
 - **Justification:** both rules are thresholds, so the interesting cases sit exactly on them. Fake timers make the timing deterministic.
-- **Status: partial. Red tests written (25 Nov); findings 26–29 open.** The test is `__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts`: fake timers, and a strict `fetch` spy that answers only Nominatim and fails on any other call.
+- **Status: covered (25 Nov, GREEN).** Findings 26–29 are fixed in code and ship with the next app build.
+  - **GREEN changes:**
+    - the minimum length counts non-whitespace characters only;
+    - the 600 ms debounce is kept, with a minimum of 1000 ms between request starts;
+    - only the latest request may update the suggestions;
+    - the timer is cleared on unmount.
+  - **The 650 ms typing test now measures** 9 requests in 10 s, at most 1 per 1000 ms window, minimum gap 1300 ms (RED: 17 requests, 2 per window, 650 ms).
+  - **One approved timing edit** in the stale-response test; see finding 27.
+  - **RED details:** The test is `__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts`: fake timers, and a strict `fetch` spy that answers only Nominatim and fails on any other call.
   - **Passing:** length 2 → 0 and 3 → 1; `'abc'` then `'ab'` → nothing sent, suggestions cleared; 599 ms → 0 and 600 ms → 1; a 5-key burst → 1 request, for the last query, 600 ms after the last key; the request shape (host, encoded `Café & Bar`, `limit=5`, `User-Agent`); errors (rejected or HTTP 503) → no suggestions and not searching.
   - **Red:**
     - whitespace counts toward the 3 characters (**finding 26**);
@@ -382,8 +394,8 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 8 | R1, R2 (against the fake), R5, R7, R8, R10, R11, R19 |
-| Partial | 8 | R3, R4, R6, R9, R12, R13, R15, R17 |
+| Covered | 10 | R1, R2 (against the fake), R5, R6, R7, R8, R10, R11, R15, R19 |
+| Partial | 6 | R3, R4, R9, R12, R13, R17 |
 | Untested | 3 | R14, R16, R18 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
@@ -691,40 +703,44 @@ These issues were found by reading the code. They are inspection results to reus
    - **Severity: low.** It's a display inconsistency; no data or access is affected. It only happens for paid or donation events saved without an amount, or with 0.
    - **Fix direction (not done):** decide the null/0 rule for `paid` and `donation` (update R1), then make the details screen use `formatEventPrice`.
 
-**Findings 23–34 (25 Nov, R6/R15 red step, branch `test/r6-r15-event-form`).** Evidence: [evidence/r6-r15-red.txt](evidence/r6-r15-red.txt). None are fixed yet. Source: `src/ui/hooks/useAddEditEventViewModel.ts` unless noted.
+**Findings 23–34 (25 Nov, R6/R15, branch `test/r6-r15-event-form`).** RED evidence: [evidence/r6-r15-red.txt](evidence/r6-r15-red.txt). **All are fixed in code (GREEN, 25 Nov) and ship with the next app build.** GREEN evidence: [evidence/r6-r15-green.txt](evidence/r6-r15-green.txt). Source: `src/ui/hooks/useAddEditEventViewModel.ts` unless noted.
 
-23. **Impossible start dates are saved as a different date (a defect against R6; functional; medium; open).**
+23. **Impossible start dates are saved as a different date (a defect against R6; functional; medium; fixed in code, ships with the next app build).**
    - **Cause:** `buildISO` (`:62-66`) only rejects `NaN`, and V8 rolls an out-of-range day over into the next month.
    - **Effect:** `2026-02-30` → saved as 2 March, `2026-02-31` → 3 March, `2026-04-31` → 1 May, `2027-02-29` → 1 March. The event is published on a date the admin never chose, with no error.
    - Tests: "day 30 in February", "day 31 in February", "day 31 in April", "29 February in a non-leap year" (validation file).
    - Hermes behaviour is unverified (see R6).
-24. **The start time `24:00` is saved as midnight of the next day (a defect against R6; functional; low to medium; open).** `2026-02-10`/`24:00` → `2026-02-11T00:00Z`. `24:30` and `23:60` are rejected, so only the exact `24:00` boundary slips through. Test: "hour 24:00".
-25. **Editing an event and saving it unchanged can move it a day earlier (a defect against R6; functional; high; open).**
+24. **The start time `24:00` is saved as midnight of the next day (a defect against R6; functional; low to medium; fixed in code, ships with the next app build).** `2026-02-10`/`24:00` → `2026-02-11T00:00Z`. `24:30` and `23:60` are rejected, so only the exact `24:00` boundary slips through. Test: "hour 24:00".
+25. **Editing an event and saving it unchanged can move it a day earlier (a defect against R6; functional; high; fixed in code, ships with the next app build).**
    - **Cause:** `isoDate` (`:52-55`) takes the **UTC** date (`toISOString`), but `isoTime` (`:57-60`) takes the **local** time (`toTimeString`), and `buildISO` reads them back as local time.
    - **Effect, in Europe/Zurich:** any event starting (or ending) between local 00:00 and 00:59 in winter, or 00:00 and 01:59 in summer, loads with the previous day's date and is saved 24 hours early when the admin presses Save, even without changing anything. Example: 10 Feb 00:30 local (`2026-02-09T23:30Z`) is saved as `2026-02-08T23:30Z`. fast-check's shrunk counterexample: local 1 Jan 2026 00:00.
    - **Why it was hidden:** `jest.globalSetup.js` pins UTC for every test, where the two halves agree.
    - Tests: "10 Feb 2026 00:30 local … is saved unchanged" and the round-trip property (round-trip file).
    - **Documented, not a requirement:** the DST gap. 29 Mar 2026 02:30 local doesn't exist, and is saved as `2026-03-29T01:30Z` (03:30 CEST). An HH:MM form also can't name the second 02:30 of 25 Oct.
-26. **A whitespace-only or space-padded location query is sent to Nominatim (a defect against R15; efficiency; low; open).** `onLocationQueryChange` (`:120`) checks `query.length`, so `'   '` and `'ab '` each send a request. Tests: "three spaces …", "two letters and a trailing space …".
-27. **A 600 ms debounce doesn't keep the app within 1 request/s (a defect in R15's own justification; efficiency; low to medium; open).**
+26. **A whitespace-only or space-padded location query is sent to Nominatim (a defect against R15; efficiency; low; fixed in code, ships with the next app build).** `onLocationQueryChange` (`:120`) checks `query.length`, so `'   '` and `'ab '` each send a request. Tests: "three spaces …", "two letters and a trailing space …".
+27. **A 600 ms debounce doesn't keep the app within 1 request/s (a defect in R15's own justification; efficiency; low to medium; fixed in code, ships with the next app build).**
    - A user typing one character every 650 ms (slightly slower than the debounce) triggers a request every 650 ms.
    - **Measured over 10 s:** 17 requests, a maximum of **2 in a 1000 ms window**, a minimum gap of **650 ms**.
    - **Risk:** Nominatim's usage policy (at most 1 request/s) can be exceeded, and the app's IP or User-Agent can be blocked.
    - **Fix direction:** a minimum interval between requests (at least 1000 ms), not only a debounce.
    - Test: "a user typing one character every 650 ms for 10 s …".
-28. **A slow, older location response overwrites newer suggestions (a defect; functional; low to medium; open).**
+   - **Fixed (GREEN):** the 600 ms debounce is kept, and a request that would start less than 1000 ms after the previous one waits for the gap to end, then searches for the latest query. Measured: at most 1 request per 1000 ms window, minimum gap 1300 ms.
+   - **The one non-flip test edit, approved:** the stale-response test (finding 28) used to expect a second request 600 ms after the first (`advance(600)`), which this gap forbids. It now waits `advance(1000)`.
+     - Its assertions are unchanged.
+     - **Still catches finding 28:** with the request-id guard temporarily removed, it fails (Lauterbrunnen overwrites the suggestions); with the guard restored, it passes. Output in [evidence/r6-r15-green.txt](evidence/r6-r15-green.txt), section 5.
+28. **A slow, older location response overwrites newer suggestions (a defect; functional; low to medium; fixed in code, ships with the next app build).**
    - No stale-response guard: whichever response *arrives* last wins.
    - Example: `'Lau'` answered after `'Lausanne'` replaces Lausanne's suggestions with `Lauterbrunnen`, so the list no longer matches the text in the field.
    - Test: "a slow 'Lau' response arriving after 'Lausanne' …".
-29. **The location debounce isn't cancelled when the form closes (a defect; robustness; low; open).**
+29. **The location debounce isn't cancelled when the form closes (a defect; robustness; low; fixed in code, ships with the next app build).**
    - `debounceRef`'s timer isn't cleared on unmount.
    - **Effect:** closing the form within 600 ms of typing still sends the request and updates the state of an unmounted component. Run 1: 1 request, 1 timer left pending.
    - Test: "unmounting during the 600 ms wait …".
-30. **An end before the start is saved (characterisation, not R6; functional; low; open).** Start 18:00, end 17:00 is saved as is. Test (`it.failing`): "an end before the start is refused".
-31. **An end date without an end time is silently dropped (characterisation; functional; low; open).** `buildISO` returns `null` and the event is saved with `end_date: null`, with no error. Test (`it.failing`): "an end date with no end time is refused …".
-32. **A non-numeric paid price is saved as `NaN` (characterisation; functional; low to medium; open).** `parseFloat('abc')` (`:213-214`) is stored, giving a broken price in the database and on screen. Test (`it.failing`): "a non-numeric amount ('abc') …".
-33. **A negative price is saved (characterisation; functional; low; open).** `'-5'` → `price_amount: -5`. Test (`it.failing`): "a negative amount ('-5') is refused".
-34. **A Swiss decimal comma loses the cents (characterisation; functional; low; open).** `parseFloat('1,50')` gives 1, so CHF 1.50 is saved as CHF 1.00. Test (`it.failing`): "a Swiss decimal comma ('1,50') …".
+30. **An end before the start is saved (characterisation, not R6; functional; low; fixed in code, ships with the next app build).** Start 18:00, end 17:00 is saved as is. Test (`it.failing`): "an end before the start is refused".
+31. **An end date without an end time is silently dropped (characterisation; functional; low; fixed in code, ships with the next app build).** `buildISO` returns `null` and the event is saved with `end_date: null`, with no error. Test (`it.failing`): "an end date with no end time is refused …".
+32. **A non-numeric paid price is saved as `NaN` (characterisation; functional; low to medium; fixed in code, ships with the next app build).** `parseFloat('abc')` (`:213-214`) is stored, giving a broken price in the database and on screen. Test (`it.failing`): "a non-numeric amount ('abc') …".
+33. **A negative price is saved (characterisation; functional; low; fixed in code, ships with the next app build).** `'-5'` → `price_amount: -5`. Test (`it.failing`): "a negative amount ('-5') is refused".
+34. **A Swiss decimal comma loses the cents (characterisation; functional; low; fixed in code, ships with the next app build).** `parseFloat('1,50')` gives 1, so CHF 1.50 is saved as CHF 1.00. Test (`it.failing`): "a Swiss decimal comma ('1,50') …".
 
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.
@@ -742,6 +758,11 @@ These issues were found by reading the code. They are inspection results to reus
 **Before publication** (to do before the repo or the app is made public):
 - **Rotate `NOTIFY_WEBHOOK_SECRET`, and update the "notification" webhook's `x-webhook-secret` header to match, if the value may ever have been exposed** (finding 19). The function's caller check trusts exactly that value. After rotating, run the no-subscriber check under finding 19 again.
 - **Rotate the service-role key** (finding 19 history). The function no longer compares it with the webhook's bearer, but it still gives full database access, so it must not have been exposed.
+
+- **O9: DST edge cases in the event form** (25 Nov, R6, Europe/Zurich). These remain after the finding 23–25 fixes, by design:
+  - **The spring gap:** on 29 Mar 2026, local 02:00–02:59 doesn't exist. A time typed there (e.g. 02:30) is accepted and saved an hour later (`2026-03-29T01:30Z` = 03:30 CEST), not refused. Documented by the "DST gap" test.
+  - **The autumn fold:** on 25 Oct 2026, local 02:00–02:59 happens twice. An HH:MM form can only name the first. An event whose time is in the second one keeps its exact instant as long as the admin leaves that date/time untouched (tested); typing a time there saves the first occurrence.
+  - **Risk: low.** It affects 2 hours a year, at night.
 
 **Open questions** (unverified; these are not findings until checked):
 - **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:

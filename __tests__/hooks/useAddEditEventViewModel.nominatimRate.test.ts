@@ -164,7 +164,9 @@ describe('R15 stale responses', () => {
     type('Lau');
     await advance(600); // 'Lau' request is in flight
     type('Lausanne');
-    await advance(600); // 'Lausanne' answers at once
+    // GREEN edit (timing only, approved): requests are now at least 1000 ms apart (finding 27), so
+    // 'Lausanne' starts 1000 ms after 'Lau' instead of 600 ms. Was: advance(600).
+    await advance(1000); // 'Lausanne' answers
     expect(hook.result.current.locationSuggestions.map((l) => l.name)).toEqual(['Lausanne, Vaud']);
     await act(async () => { releaseLau(nominatimResponse(['Lauterbrunnen'])); await Promise.resolve(); });
     await advance(0);
@@ -202,5 +204,59 @@ describe('R15 errors leave a usable form', () => {
     expect(net.mock).toHaveBeenCalledTimes(1);
     expect(hook.result.current.locationSuggestions).toEqual([]);
     expect(hook.result.current.isLocationSearching).toBe(false);
+  });
+});
+
+// GREEN addition (Stryker run 3, class (c) gaps; new block, the tests above are unchanged).
+describe('R15 (mutation gaps): field text, spinner, gap timing, and stale results after a short query', () => {
+  it('the field keeps the text as typed, and the request uses it without surrounding spaces', async () => {
+    const { hook, type, advance } = setup();
+    type('  Lausanne  ');
+    expect(hook.result.current.form.locationQuery).toBe('  Lausanne  ');
+    await advance(600);
+    expect(calls()).toEqual(['Lausanne']);
+  });
+
+  it('a request deferred by the 1000 ms gap starts exactly when the gap ends', async () => {
+    const { type, advance } = setup();
+    const t0 = Date.now();
+    type('Lau');
+    await advance(600); // first request at t0 + 600
+    type('Lausanne'); // its debounce ends at t0 + 1200, inside the gap
+    await advance(1000);
+    expect(callTimes.map((t) => t - t0)).toEqual([600, 1600]);
+    expect(calls()).toEqual(['Lau', 'Lausanne']);
+  });
+
+  it('shows the searching state while a request is in flight; a short query ends it and clears suggestions', async () => {
+    const { hook, type, advance } = setup();
+    let release: (r: FakeResponse) => void = () => undefined;
+    handler = () => new Promise<FakeResponse>((resolve) => { release = resolve; });
+    type('Lausanne');
+    await advance(600);
+    expect(hook.result.current.isLocationSearching).toBe(true);
+    type('La');
+    expect(hook.result.current.isLocationSearching).toBe(false);
+    await act(async () => { release(nominatimResponse(['Lausanne, Vaud'])); await Promise.resolve(); });
+    await advance(0);
+    expect(hook.result.current.locationSuggestions).toEqual([]);
+  });
+
+  it("a slow response from before a short query cannot overwrite the next query's results", async () => {
+    const { hook, type, advance } = setup();
+    let releaseLau: (r: FakeResponse) => void = () => undefined;
+    handler = (url) => {
+      if (queryOf(url) === 'Lau') return new Promise<FakeResponse>((resolve) => { releaseLau = resolve; });
+      return Promise.resolve(nominatimResponse(['Lausanne, Vaud']));
+    };
+    type('Lau');
+    await advance(600); // 'Lau' in flight
+    type('La'); // short: cancels it
+    type('Laus');
+    await advance(1000); // 'Laus' request (after the gap) answers
+    expect(hook.result.current.locationSuggestions.map((l) => l.name)).toEqual(['Lausanne, Vaud']);
+    await act(async () => { releaseLau(nominatimResponse(['Lauterbrunnen'])); await Promise.resolve(); });
+    await advance(0);
+    expect(hook.result.current.locationSuggestions.map((l) => l.name)).toEqual(['Lausanne, Vaud']);
   });
 });

@@ -294,6 +294,7 @@ export default function AddEditEventScreen({ associationId, eventId }: Props) {
                   styles.input,
                   styles.amountInput,
                   { backgroundColor: cardBg, color: colors.onSurface, borderColor: colors.outlineVariant },
+                  vm.priceError && { borderColor: colors.error },
                 ]}
                 value={form.priceAmount}
                 onChangeText={v => update('priceAmount', v)}
@@ -303,6 +304,7 @@ export default function AddEditEventScreen({ associationId, eventId }: Props) {
               />
             </View>
           )}
+          {form.priceType !== 'free' && vm.priceError ? <FieldLabel label="" error={vm.priceError} /> : null}
 
           {/* ── Image ── */}
           <SectionLabel title="Event Image" />

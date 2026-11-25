@@ -163,8 +163,8 @@ describe('R6 start date/time: invalid values are refused (BVA)', () => {
 });
 
 describe('characterisation (not R6): end date', () => {
-  // DIVERGES (finding 30): an end before the start is saved as is. Run 1: start 18:00, end 17:00 saved.
-  it.failing('an end before the start is refused', async () => {
+  // Fixed (finding 30). RED run 1: start 18:00, end 17:00 was saved.
+  it('an end before the start is refused', async () => {
     const vm = await submitWith({ ...VALID, endDateRaw: '2026-02-10', endTimeRaw: '17:00' });
     // eslint-disable-next-line no-console
     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ case: 'end-before-start', savedStart: saved().start_date, savedEnd: saved().end_date })}`);
@@ -172,8 +172,8 @@ describe('characterisation (not R6): end date', () => {
     expect(mockCreateEvent).not.toHaveBeenCalled();
   });
 
-  // DIVERGES (finding 31): the end date is dropped silently (end_date null). Run 1: saved, end_date null.
-  it.failing('an end date with no end time is refused with an error, not silently dropped', async () => {
+  // Fixed (finding 31). RED run 1: saved with end_date null.
+  it('an end date with no end time is refused with an error, not silently dropped', async () => {
     const vm = await submitWith({ ...VALID, endDateRaw: '2026-02-11', endTimeRaw: '' });
     // eslint-disable-next-line no-console
     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ case: 'end-date-without-time', savedEnd: saved().end_date })}`);
@@ -185,28 +185,96 @@ describe('characterisation (not R6): end date', () => {
 describe('characterisation (not R6): price', () => {
   const PAID = { ...VALID, priceType: 'paid' };
 
-  // DIVERGES (finding 32): parseFloat('abc') is saved. Run 1: price_amount NaN.
-  it.failing("a non-numeric amount ('abc') is refused, never saved as NaN", async () => {
+  // Fixed (finding 32). RED run 1: price_amount NaN was saved.
+  it("a non-numeric amount ('abc') is refused, never saved as NaN", async () => {
     await submitWith({ ...PAID, priceAmount: 'abc' });
     // eslint-disable-next-line no-console
     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ case: 'price-abc', savedAmount: String(saved().price_amount) })}`);
     expect(mockCreateEvent).not.toHaveBeenCalled();
   });
 
-  // DIVERGES (finding 33): negative prices are saved. Run 1: price_amount -5.
-  it.failing("a negative amount ('-5') is refused", async () => {
+  // Fixed (finding 33). RED run 1: price_amount -5 was saved.
+  it("a negative amount ('-5') is refused", async () => {
     await submitWith({ ...PAID, priceAmount: '-5' });
     // eslint-disable-next-line no-console
     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ case: 'price-negative', savedAmount: saved().price_amount })}`);
     expect(mockCreateEvent).not.toHaveBeenCalled();
   });
 
-  // DIVERGES (finding 34): parseFloat stops at the comma. Run 1: price_amount 1.
-  it.failing("a Swiss decimal comma ('1,50') is saved as 1.5 or refused, never as 1", async () => {
+  // Fixed (finding 34). RED run 1: price_amount 1 was saved.
+  it("a Swiss decimal comma ('1,50') is saved as 1.5 or refused, never as 1", async () => {
     await submitWith({ ...PAID, priceAmount: '1,50' });
     const amount = mockCreateEvent.mock.calls.length ? saved().price_amount : 'refused';
     // eslint-disable-next-line no-console
     console.log(`OBS ${JSON.stringify({ case: 'price-comma', savedAmount: amount })}`);
     expect([1.5, 'refused']).toContain(amount);
+  });
+});
+
+// GREEN addition (Stryker run 3, class (c) gaps; new block, the tests above are unchanged): valid
+// values are saved as typed, errors clear once fixed, and a free event ignores the price field.
+describe('R6 (mutation gaps): valid input is saved as typed, and errors clear once fixed', () => {
+  it.each([
+    ['whole francs', 'paid', '25', 25],
+    ['two decimals', 'paid', '12.50', 12.5],
+    ['decimal comma', 'paid', '12,5', 12.5],
+    ['surrounding spaces', 'paid', ' 12.50 ', 12.5],
+    ['donation', 'donation', '5', 5],
+  ])('price %s (%s %j) is saved as %d', async (_l, priceType, priceAmount, expected) => {
+    const vm = await submitWith({ ...VALID, priceType, priceAmount });
+    expect(vm.priceError).toBeNull();
+    expect(mockCreateEvent).toHaveBeenCalledTimes(1);
+    expect(saved().price_amount).toBe(expected);
+  });
+
+  it.each([
+    ['letters', 'abc'],
+    ['trailing letters', '12abc'],
+  ])('price with %s (%j) is refused and the price field shows an error', async (_l, priceAmount) => {
+    const vm = await submitWith({ ...VALID, priceType: 'paid', priceAmount });
+    expect(vm.priceError).toEqual(expect.any(String));
+    expect(vm.priceError).not.toBe('');
+    expect(mockCreateEvent).not.toHaveBeenCalled();
+  });
+
+  it('a free event ignores a leftover invalid amount (switched from paid) and saves no price', async () => {
+    const vm = await submitWith({ ...VALID, priceType: 'free', priceAmount: 'abc' });
+    expect(vm.priceError).toBeNull();
+    expect(mockCreateEvent).toHaveBeenCalledTimes(1);
+    expect(saved().price_amount).toBeNull();
+  });
+
+  it("a date with a trailing space ('2026-02-10 ') is refused", async () => {
+    const vm = await submitWith({ ...VALID, startDateRaw: '2026-02-10 ' });
+    expect(vm.dateError).not.toBeNull();
+    expect(mockCreateEvent).not.toHaveBeenCalled();
+  });
+
+  it('a valid end after the start is saved as the exact instant typed', async () => {
+    const vm = await submitWith({ ...VALID, endDateRaw: '2026-02-10', endTimeRaw: '20:00' });
+    expect(vm.dateError).toBeNull();
+    expect(mockCreateEvent).toHaveBeenCalledTimes(1);
+    expect(saved().end_date).toBe('2026-02-10T20:00:00.000Z');
+  });
+
+  it('field errors are non-empty messages, and all clear once the form is fixed and saved', async () => {
+    const hook = renderHook(() => useAddEditEventViewModel('club-1', null));
+    act(() => hook.result.current.update('priceType', 'paid'));
+    act(() => hook.result.current.update('priceAmount', 'abc'));
+    await act(async () => { await hook.result.current.submit(); });
+    for (const e of [hook.result.current.titleError, hook.result.current.descError, hook.result.current.dateError, hook.result.current.priceError]) {
+      expect(typeof e).toBe('string');
+      expect((e as string).length).toBeGreaterThan(0);
+    }
+    expect(mockCreateEvent).not.toHaveBeenCalled();
+    act(() => {
+      for (const [k, v] of Object.entries({ ...VALID, priceAmount: '5' })) hook.result.current.update(k as keyof VM['form'], v as never);
+    });
+    await act(async () => { await hook.result.current.submit(); });
+    expect(hook.result.current.titleError).toBeNull();
+    expect(hook.result.current.descError).toBeNull();
+    expect(hook.result.current.dateError).toBeNull();
+    expect(hook.result.current.priceError).toBeNull();
+    expect(mockCreateEvent).toHaveBeenCalledTimes(1);
   });
 });

@@ -41,6 +41,8 @@ jest.mock('../../src/model/storage/imageUpload', () => ({ uploadImage: jest.fn()
 
 // eslint-disable-next-line import/first
 import { useAddEditEventViewModel } from '../../src/ui/hooks/useAddEditEventViewModel';
+// eslint-disable-next-line import/first
+import { buildISO, formatLocalDate, formatLocalTime } from '../../src/ui/hooks/eventFormDates';
 
 let net: ReturnType<typeof installStrictFetch>;
 beforeEach(() => {
@@ -143,7 +145,9 @@ describe('R6 edit round trip: property over instants in 2026-2027 (PBT)', () => 
       }),
       { numRuns: 200, seed: FC_SEED }
     );
-  });
+    // GREEN edit (timeout only): all 200 runs now pass and take ~11 s (each run renders the hook and
+    // waits for the load); in RED the property failed on an early run, so 5 s was never reached.
+  }, 30_000);
 });
 
 describe('DST, documented (not a requirement): what the form does with a missing local time', () => {
@@ -161,5 +165,86 @@ describe('DST, documented (not a requirement): what the form does with a missing
     console.log(`OBS ${JSON.stringify({ case: 'DST gap 2026-03-29 02:30 local', savedStart })}`);
     // Either neighbour of the gap is a reasonable reading; the test only records which one.
     expect(['2026-03-29T00:30:00.000Z', '2026-03-29T01:30:00.000Z']).toContain(savedStart);
+  });
+});
+
+// GREEN addition (new block; the tests above are unchanged). An unchanged save keeps the loaded
+// instant, so it never reads the form fields: the tests above would pass even if the date shown in
+// the form were still the UTC date. These check what the admin SEES and what an EDIT saves.
+describe('finding 25: the date the admin sees, and saving an edited time (Europe/Zurich)', () => {
+  it('an event at 10 Feb 2026 00:30 local loads with date 2026-02-10 and time 00:30', async () => {
+    mockStored = makeEvent(local(2026, 2, 10, 0, 30), null);
+    const hook = renderHook(() => useAddEditEventViewModel('club-1', 'evt-1'));
+    await waitFor(() => expect(hook.result.current.isLoadingEvent).toBe(false));
+    expect(hook.result.current.form.startDateRaw).toBe('2026-02-10');
+    expect(hook.result.current.form.startTimeRaw).toBe('00:30');
+    hook.unmount();
+  });
+
+  it('property: formatting an instant into the form fields and parsing them back gives the same instant', () => {
+    const MIN = 60_000;
+    // O9: in the 25 Oct 2026 fall-back fold, local 02:00-02:59 happens twice; an HH:MM form can only
+    // name the first, so the second (01:00-01:59Z) cannot round-trip and is excluded here.
+    const inFold = (ms: number) => ms >= Date.UTC(2026, 9, 25, 1, 0) && ms < Date.UTC(2026, 9, 25, 2, 0);
+    const instant = fc.integer({ min: Date.UTC(2026, 0, 1) / MIN, max: Date.UTC(2027, 11, 31, 23, 59) / MIN })
+      .map((m) => m * MIN)
+      .filter((ms) => !inFold(ms));
+    fc.assert(
+      fc.property(instant, (ms) => {
+        const iso = new Date(ms).toISOString();
+        expect(buildISO(formatLocalDate(iso), formatLocalTime(iso))).toBe(iso);
+      }),
+      { numRuns: 200, seed: FC_SEED }
+    );
+  });
+
+  it('editing only the time (00:30 -> 00:45) saves 10 Feb 00:45 local (2026-02-09T23:45:00.000Z)', async () => {
+    mockStored = makeEvent(local(2026, 2, 10, 0, 30), null);
+    mockUpdateEvent.mockClear();
+    const hook = renderHook(() => useAddEditEventViewModel('club-1', 'evt-1'));
+    await waitFor(() => expect(hook.result.current.isLoadingEvent).toBe(false));
+    act(() => hook.result.current.update('startTimeRaw', '00:45'));
+    await act(async () => { await hook.result.current.submit(); });
+    expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
+    expect(mockUpdateEvent.mock.calls[0][1].start_date).toBe('2026-02-09T23:45:00.000Z');
+    hook.unmount();
+  });
+});
+
+// GREEN addition (Stryker run 3, class (c) gaps; new block). Edit mode reads a field again as soon as
+// the admin changes it, and keeps the loaded instant for a field left alone, even in the DST fold.
+describe('R6 edit mode (mutation gaps): changed fields are saved, untouched ones keep their instant', () => {
+  async function editAndSave(event: Event, changes: Record<string, string>) {
+    mockStored = event;
+    mockUpdateEvent.mockClear();
+    const hook = renderHook(() => useAddEditEventViewModel('club-1', event.id));
+    await waitFor(() => expect(hook.result.current.isLoadingEvent).toBe(false));
+    act(() => {
+      for (const [k, v] of Object.entries(changes)) hook.result.current.update(k as 'startDateRaw', v);
+    });
+    await act(async () => { await hook.result.current.submit(); });
+    hook.unmount();
+    return mockUpdateEvent.mock.calls[0]?.[1] as Event | undefined;
+  }
+
+  it('changing only the start date (same time) saves the new date', async () => {
+    const saved = await editAndSave(makeEvent(local(2026, 2, 10, 18, 0), null), { startDateRaw: '2026-02-12' });
+    expect(saved?.start_date).toBe(local(2026, 2, 12, 18, 0));
+  });
+
+  it('changing only the end date (same time) saves the new end', async () => {
+    const saved = await editAndSave(makeEvent(local(2026, 2, 10, 18, 0), local(2026, 2, 10, 20, 0)), { endDateRaw: '2026-02-11' });
+    expect(saved?.end_date).toBe(local(2026, 2, 11, 20, 0));
+  });
+
+  it('changing only the end time (same date) saves the new end', async () => {
+    const saved = await editAndSave(makeEvent(local(2026, 2, 10, 18, 0), local(2026, 2, 10, 20, 0)), { endTimeRaw: '21:15' });
+    expect(saved?.end_date).toBe(local(2026, 2, 10, 21, 15));
+  });
+
+  it('an untouched end in the 25 Oct 2026 fold (second 02:30, O9) keeps its exact instant', async () => {
+    const end = '2026-10-25T01:30:00.000Z'; // 02:30 CET, the second 02:30 that night
+    const saved = await editAndSave(makeEvent(local(2026, 10, 24, 22, 0), end), { title: 'Renamed' });
+    expect(saved?.end_date).toBe(end);
   });
 });

@@ -1,0 +1,370 @@
+Mutation testing, run 3: npm run test:mutation (Stryker 10.1.1, jest-runner, coverageAnalysis perTest)
+Date: 2026-11-25. Branch test/r6-r15-event-form. Scope: run 2's 12 targets plus src/ui/hooks/eventFormDates.ts and useAddEditEventViewModel.ts:94-100,110-118,148-185,233-273 (591 mutants).
+The Europe/Zurich test environment is wrapped with Stryker's mixinJestEnvironment so its tests report per-test coverage.
+Final run, after the class (c) tests were added. Every remaining survivor is classified in docs/testing/mutation-analysis.md (run 3).
+Below: Stryker's clear-text report (every surviving / no-coverage mutant, then the summary table), verbatim.
+-----
+18:38:18 (35212) INFO Instrumenter Instrumented 14 source file(s) with 591 mutant(s)
+18:38:44 (35212) INFO DryRunExecutor Initial test run succeeded. Ran 595 tests in 25 seconds (net 20411 ms, overhead 4942 ms).
+18:47:24 (35212) INFO MutationTestExecutor Done in 9 minutes and 6 seconds.
+
+[Survived] ConditionalExpression
+src/model/notifications/notificationService.ts:41:5
+-       typeof d.type === 'string' &&
++       true &&
+Tests ran:
+    R12 notification tap wiring: payload partitions N1 eventId -> navigates
+    R12 notification tap wiring: payload partitions N2 associationId -> navigates
+    R12 notification tap wiring: payload partitions N3 both ids (eventId wins) -> navigates
+  and 30 more tests!
+
+
+[NoCoverage] BlockStatement
+src/model/user/userRepositoryLocal.ts:214:50
+-         } else if (existing.status === 'declined') {
+-           existing.status = 'pending'
+-         }
++         } else if (existing.status === 'declined') {}
+
+[NoCoverage] StringLiteral
+src/model/user/userRepositoryLocal.ts:215:27
+-           existing.status = 'pending'
++           existing.status = ""
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:211:11
+-         if (existing.status === 'accepted') return { success: true }
++         if (false) return { success: true }
+Tests ran:
+    userRepositoryLocal friend requests sending a request when the other user already requested you auto-accepts
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S1-E2: S1 + E2
+  and 4 more tests!
+
+
+[Survived] StringLiteral
+src/model/user/userRepositoryLocal.ts:211:31
+-         if (existing.status === 'accepted') return { success: true }
++         if (existing.status === "") return { success: true }
+Tests ran:
+    userRepositoryLocal friend requests sending a request when the other user already requested you auto-accepts
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S1-E2: S1 + E2
+  and 4 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:214:18
+-         } else if (existing.status === 'declined') {
++         } else if (true) {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:214:18
+-         } else if (existing.status === 'declined') {
++         } else if (false) {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] EqualityOperator
+src/model/user/userRepositoryLocal.ts:214:18
+-         } else if (existing.status === 'declined') {
++         } else if (existing.status !== 'declined') {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] StringLiteral
+src/model/user/userRepositoryLocal.ts:214:38
+-         } else if (existing.status === 'declined') {
++         } else if (existing.status === "") {
+Tests ran:
+    R2 friend-request state machine (userRepositoryLocal) S1-E1: S1 + E1
+    R2 friend-request state machine (userRepositoryLocal) S2-E2: S2 + E2
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:255:11
+-         if (!currentUserId || currentUserId === userId) return 'none'
++         if (false) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 40 more tests!
+
+
+[Survived] LogicalOperator
+src/model/user/userRepositoryLocal.ts:255:11
+-         if (!currentUserId || currentUserId === userId) return 'none'
++         if (!currentUserId && currentUserId === userId) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 40 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:255:29
+-         if (!currentUserId || currentUserId === userId) return 'none'
++         if (!currentUserId || false) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 39 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:257:22
+-         if (!record || record.status === 'declined') return 'none'
++         if (!record || false) return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 24 more tests!
+
+
+[Survived] StringLiteral
+src/model/user/userRepositoryLocal.ts:257:40
+-         if (!record || record.status === 'declined') return 'none'
++         if (!record || record.status === "") return 'none'
+Tests ran:
+    Full user journey — end to end Step 9 — user can send a friend request to another user
+    userRepositoryLocal friend requests sending a request puts it in pending_sent for the sender
+    userRepositoryLocal friend requests sending a request puts it in pending_received for the recipient
+  and 24 more tests!
+
+
+[Survived] ArrayDeclaration
+src/model/user/userRepositoryLocal.ts:263:35
+-         const friendIds: string[] = []
++         const friendIds: string[] = ["Stryker was here"]
+Tests ran:
+    Full user journey — end to end Step 10 — friended user appears first in sorted list
+    Full user journey — end to end Step 15 — user can remove a friend
+    Full user journey — end to end Step 15b — removed friend moves back in the sorted list
+  and 98 more tests!
+
+
+[Survived] ConditionalExpression
+src/model/user/userRepositoryLocal.ts:276:11
+-         if (!currentUserId) return []
++         if (false) return []
+Tests ran:
+    useManageFriendsViewModel starts in loading state
+    useManageFriendsViewModel transitions to ready state after load
+    useManageFriendsViewModel starts with no search results when query is empty
+  and 21 more tests!
+
+
+[Survived] ArrayDeclaration
+src/model/user/userRepositoryLocal.ts:277:38
+-         const requesterIds: string[] = []
++         const requesterIds: string[] = ["Stryker was here"]
+Tests ran:
+    useManageFriendsViewModel starts in loading state
+    useManageFriendsViewModel transitions to ready state after load
+    useManageFriendsViewModel starts with no search results when query is empty
+  and 20 more tests!
+
+
+[Survived] LogicalOperator
+src/ui/hooks/eventFormDates.ts:21:7
+-     if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null
++     if (date.getFullYear() !== y && date.getMonth() !== m - 1 || date.getDate() !== d) return null
+Tests ran:
+    R6 title and description: empty or whitespace-only is refused (EP) title empty -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title one space -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title tab and newline -> title error, nothing saved
+  and 37 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/eventFormDates.ts:21:7
+-     if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null
++     if (false || date.getMonth() !== m - 1 || date.getDate() !== d) return null
+Tests ran:
+    R6 title and description: empty or whitespace-only is refused (EP) title empty -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title one space -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title tab and newline -> title error, nothing saved
+  and 37 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/eventFormDates.ts:21:35
+-     if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null
++     if (date.getFullYear() !== y || false || date.getDate() !== d) return null
+Tests ran:
+    R6 title and description: empty or whitespace-only is refused (EP) title empty -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title one space -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title tab and newline -> title error, nothing saved
+  and 36 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/eventFormDates.ts:21:64
+-     if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null
++     if (date.getFullYear() !== y || date.getMonth() !== m - 1 || false) return null
+Tests ran:
+    R6 title and description: empty or whitespace-only is refused (EP) title empty -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title one space -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title tab and newline -> title error, nothing saved
+  and 31 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/eventFormDates.ts:52:7
+-     if (!s) return null
++     if (false) return null
+Tests ran:
+    characterisation (not R6): price a non-numeric amount ('abc') is refused, never saved as NaN
+    characterisation (not R6): price a negative amount ('-5') is refused
+    characterisation (not R6): price a Swiss decimal comma ('1,50') is saved as 1.5 or refused, never as 1
+  and 8 more tests!
+
+
+[Survived] BooleanLiteral
+src/ui/hooks/useAddEditEventViewModel.ts:97:28
+-         mountedRef.current = false
++         mountedRef.current = true
+Tests ran:
+    R6 title and description: empty or whitespace-only is refused (EP) title empty -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title one space -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title tab and newline -> title error, nothing saved
+  and 70 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useAddEditEventViewModel.ts:152:9
+-       if (last !== null && now - last < MIN_REQUEST_GAP_MS) {
++       if (true && now - last < MIN_REQUEST_GAP_MS) {
+Tests ran:
+    R15 query length (BVA) 'abc' (3 characters) sends exactly 1 request, 600 ms later
+    R15 query length (BVA) 'abc' then 'ab' within 600 ms sends nothing more and clears the suggestions
+    R15 debounce timing (BVA, fake timers) 599 ms after the last key: no request; at 600 ms: exactly 1
+  and 10 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useAddEditEventViewModel.ts:98:11
+-         if (debounceRef.current) clearTimeout(debounceRef.current)
++         if (true) clearTimeout(debounceRef.current)
+Tests ran:
+    R6 title and description: empty or whitespace-only is refused (EP) title empty -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title one space -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title tab and newline -> title error, nothing saved
+  and 70 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useAddEditEventViewModel.ts:175:9
+-       if (debounceRef.current) clearTimeout(debounceRef.current)
++       if (true) clearTimeout(debounceRef.current)
+Tests ran:
+    R15 query length (BVA) 'ab' (2 characters) sends no request
+    R15 query length (BVA) 'abc' (3 characters) sends exactly 1 request, 600 ms later
+    R15 query length (BVA) 'abc' then 'ab' within 600 ms sends nothing more and clears the suggestions
+  and 14 more tests!
+
+
+[Survived] ArrayDeclaration
+src/ui/hooks/useAddEditEventViewModel.ts:100:6
+-     }, [])
++     }, ["Stryker was here"])
+Tests ran:
+    R6 title and description: empty or whitespace-only is refused (EP) title empty -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title one space -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title tab and newline -> title error, nothing saved
+  and 70 more tests!
+
+
+[Survived] ConditionalExpression
+src/ui/hooks/useAddEditEventViewModel.ts:254:16
+-       } else if (form.endDateRaw || form.endTimeRaw) {
++       } else if (true) {
+Tests ran:
+    R6 title and description: empty or whitespace-only is refused (EP) title empty -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title one space -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title tab and newline -> title error, nothing saved
+  and 46 more tests!
+
+
+[Survived] LogicalOperator
+src/ui/hooks/useAddEditEventViewModel.ts:254:16
+-       } else if (form.endDateRaw || form.endTimeRaw) {
++       } else if (form.endDateRaw && form.endTimeRaw) {
+Tests ran:
+    R6 title and description: empty or whitespace-only is refused (EP) title empty -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title one space -> title error, nothing saved
+    R6 title and description: empty or whitespace-only is refused (EP) title tab and newline -> title error, nothing saved
+  and 46 more tests!
+
+
+[Survived] BooleanLiteral
+src/ui/hooks/useAddEditEventViewModel.ts:259:45
+-         setDateError(START_ERROR); hasError = true
++         setDateError(START_ERROR); hasError = false
+Tests ran:
+    R6 title and description: empty or whitespace-only is refused (EP) an empty form shows all three errors at once and saves nothing
+    R6 start date/time: missing (EP) date missing -> date error, nothing saved
+    R6 start date/time: missing (EP) time missing -> date error, nothing saved
+  and 16 more tests!
+
+
+[NoCoverage] BlockStatement
+src/ui/hooks/useCalendarGridViewModel.ts:15:11
+-     } catch {
+-       return null
+-     }
++     } catch {}
+
+[Survived] BlockStatement
+src/ui/hooks/useManageFriendsViewModel.ts:16:35
+-   function byName(a: User, b: User) {
+-     return a.display_name.localeCompare(b.display_name);
+-   }
++   function byName(a: User, b: User) {}
+Tests ran:
+    useManageFriendsViewModel friends list: two friends made in reverse order are shown alphabetically
+
+
+Ran 26.38 tests per mutant on average.
+----------------------------------|------------------|----------|-----------|------------|----------|----------|
+                                  | % Mutation score |          |           |            |          |          |
+File                              |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
+----------------------------------|--------|---------|----------|-----------|------------|----------|----------|
+All files                         |  94.59 |   95.07 |      547 |        12 |         29 |        3 |        0 |
+ app                              | 100.00 |  100.00 |       20 |         4 |          0 |        0 |        0 |
+  (tabs)                          | 100.00 |  100.00 |       20 |         4 |          0 |        0 |        0 |
+   index.tsx                      | 100.00 |  100.00 |       20 |         4 |          0 |        0 |        0 |
+ src                              |  94.36 |   94.86 |      527 |         8 |         29 |        3 |        0 |
+  model                           |  93.44 |   94.16 |      240 |         2 |         15 |        2 |        0 |
+   event                          | 100.00 |  100.00 |       12 |         1 |          0 |        0 |        0 |
+    Event.ts                      | 100.00 |  100.00 |       12 |         1 |          0 |        0 |        0 |
+   notifications                  |  97.06 |   97.06 |       33 |         0 |          1 |        0 |        0 |
+    notificationService.ts        |  97.06 |   97.06 |       33 |         0 |          1 |        0 |        0 |
+   user                           |  92.45 |   93.33 |      195 |         1 |         14 |        2 |        0 |
+    User.ts                       | 100.00 |  100.00 |       11 |         0 |          0 |        0 |        0 |
+    userRepositoryLocal.ts        |  92.04 |   92.96 |      184 |         1 |         14 |        2 |        0 |
+  ui                              |  95.13 |   95.44 |      287 |         6 |         14 |        1 |        0 |
+   hooks                          |  94.79 |   95.12 |      267 |         6 |         14 |        1 |        0 |
+    eventFormDates.ts             |  93.06 |   93.06 |       67 |         0 |          5 |        0 |        0 |
+    useAddEditEventViewModel.ts   |  94.16 |   94.16 |      128 |         1 |          8 |        0 |        0 |
+    useCalendarGridViewModel.ts   |  98.33 |  100.00 |       54 |         5 |          0 |        1 |        0 |
+    useChangePasswordViewModel.ts | 100.00 |  100.00 |        6 |         0 |          0 |        0 |        0 |
+    useManageFriendsViewModel.ts  |   0.00 |    0.00 |        0 |         0 |          1 |        0 |        0 |
+    useResetPasswordViewModel.ts  | 100.00 |  100.00 |        6 |         0 |          0 |        0 |        0 |
+    useSignInViewModel.ts         | 100.00 |  100.00 |        6 |         0 |          0 |        0 |        0 |
+   navigation                     | 100.00 |  100.00 |       20 |         0 |          0 |        0 |        0 |
+    authGate.ts                   | 100.00 |  100.00 |       20 |         0 |          0 |        0 |        0 |
+----------------------------------|--------|---------|----------|-----------|------------|----------|----------|
+18:47:24 (35212) INFO JsonReporter Your report can be found at: file://reports/mutation/mutation.json
