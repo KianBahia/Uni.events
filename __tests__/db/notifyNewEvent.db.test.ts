@@ -22,11 +22,13 @@
  * process.env.NOTIFY_WEBHOOK_SECRET; beforeAll checks that the served function has the same value
  * (config.jsonc edge_runtime.secrets), without printing either.
  *
- * Expo is replaced by a capture server on 0.0.0.0:54390 that records every request and answers
+ * Expo is replaced by a capture server on 0.0.0.0:31390 that records every request and answers
  * like Expo (ok tickets, a 400 for more than 100 messages, DeviceNotRegistered tickets, or a 500).
  * The served function reaches it through EXPO_PUSH_URL (config.jsonc edge_runtime.secrets) =
- * http://host.docker.internal:54390/--/api/v2/push/send. beforeAll checks that value inside the
- * edge-runtime container BEFORE any call, so this file never sends anything to the real Expo.
+ * http://host.docker.internal:31390/--/api/v2/push/send. A preflight run when the file loads checks
+ * that value (and the webhook secret) inside the edge-runtime container, and that the port is free,
+ * BEFORE any call; if anything is wrong, one test fails with the reason and the rest are skipped,
+ * so this file never sends anything to the real Expo.
  * Setup: docs/testing/db-environment.md.
  *
  * Partitions (one call, all present):
@@ -68,7 +70,9 @@ import * as path from 'path';
 import { accessToken, createTestUser, getLocalEnv, invokeFunction, serviceClient, sql, TestUser } from './helpers/localSupabase';
 
 const FN = 'notify-new-event';
-const PORT = 54390;
+// Below 32768 on purpose: Linux's ephemeral source-port range is 32768-60999 (macOS 49152-65535).
+// 54390 sat inside it, and on CI a client socket of an earlier suite held it -> EADDRINUSE.
+const PORT = 31390;
 const CAPTURE_URL = `http://host.docker.internal:${PORT}/--/api/v2/push/send`;
 const CHANNEL = 'uni-events-new-events';
 const SECRET = process.env.NOTIFY_WEBHOOK_SECRET ?? '';
@@ -114,10 +118,23 @@ function startCapture(): Promise<void> {
     });
   });
   return new Promise((resolve, reject) => {
-    server.once('error', reject);
+    server.once('error', (err: NodeJS.ErrnoException) =>
+      reject(err.code === 'EADDRINUSE' ? new Error(portInUseMessage()) : err)
+    );
     // 0.0.0.0: on Linux the function container reaches the host through the Docker host gateway.
     server.listen(PORT, '0.0.0.0', () => resolve());
   });
+}
+
+function portInUseMessage(): string {
+  let owner = '';
+  try {
+    owner = execFileSync('lsof', ['-nP', `-iTCP:${PORT}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    owner = '';
+  }
+  return `Port ${PORT} is already in use, so the R7 capture server (the Expo stand-in) can't start. ` +
+    'Free the port and rerun. The function was not called.' + (owner ? `\nlsof:\n${owner}` : '');
 }
 
 /** The EXPO_PUSH_URL the served function sees, read inside the edge-runtime container. */
@@ -130,6 +147,53 @@ function servedEnv(name: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** True if 0.0.0.0:PORT can be listened on right now (checked synchronously in a child process). */
+function portFree(): boolean {
+  const probe = `const s=require('net').createServer();s.once('error',()=>process.exit(1));s.listen(${PORT},'0.0.0.0',()=>s.close(()=>process.exit(0)));`;
+  try {
+    execFileSync(process.execPath, ['-e', probe], { stdio: 'ignore', timeout: 10000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Preflight, run when the file is loaded, before any test is registered. Returns a message if R7
+ * can't run safely: the function isn't pointed at the capture server, the webhook secret is missing
+ * or differs, or the capture port is taken. Then the file registers ONE failing test with that
+ * message and skips every R7 test, so the function is never called.
+ */
+function preflight(): string | null {
+  const url = servedEnv('EXPO_PUSH_URL');
+  if (url !== CAPTURE_URL) {
+    return `notify-new-event is not pointed at the capture server (EXPO_PUSH_URL inside the edge runtime = ${JSON.stringify(url)}). ` +
+      `Restart the local stack with EXPO_PUSH_URL=${CAPTURE_URL} supabase start (docs/testing/db-environment.md). ` +
+      'No request was sent to the function.';
+  }
+  // The webhook secret: set for this process, and the same value inside the served function.
+  // Compared, never printed.
+  if (!SECRET || servedEnv('NOTIFY_WEBHOOK_SECRET') !== SECRET) {
+    return 'NOTIFY_WEBHOOK_SECRET is unset here, or differs from the value inside the edge runtime. ' +
+      'Start the stack and run the tests with the same NOTIFY_WEBHOOK_SECRET (docs/testing/db-environment.md). ' +
+      'No request was sent to the function.';
+  }
+  if (!portFree()) return portInUseMessage();
+  return null;
+}
+const PREFLIGHT = preflight();
+const r7describe = PREFLIGHT ? describe.skip : describe;
+
+/** Set only once the capture server AND all fixtures are up; nothing calls the function before. */
+let ready = false;
+const NOT_READY = 'R7 setup did not complete (see the first error); the function was not called.';
+
+/** Calls the function, but only after a complete setup. */
+function invoke(opts: Parameters<typeof invokeFunction>[1]) {
+  if (!ready) throw new Error(NOT_READY);
+  return invokeFunction(FN, opts);
 }
 
 const sent = () => captured.flatMap((r) => r.messages);
@@ -175,29 +239,19 @@ async function newEvent(c: { id: string }, university_id: string, title: string)
 /** Calls the function as the DB webhook would: x-webhook-secret, plus a service-role bearer. */
 async function webhook(body: unknown) {
   captured.length = 0;
-  return invokeFunction(FN, { token: getLocalEnv().serviceRoleKey, body, headers: { 'x-webhook-secret': SECRET } });
+  return invoke({ token: getLocalEnv().serviceRoleKey, body, headers: { 'x-webhook-secret': SECRET } });
 }
 const insertOf = (record: Record<string, unknown>) => ({ type: 'INSERT', table: 'events', schema: 'public', record, old_record: null });
 
+if (PREFLIGHT) {
+  // One clear failure instead of one copy per test; every R7 test below is skipped.
+  it('R7 preflight: capture server port, EXPO_PUSH_URL and NOTIFY_WEBHOOK_SECRET', () => {
+    throw new Error(PREFLIGHT);
+  });
+}
+
 beforeAll(async () => {
-  // Safety first: never call the function unless it is pointed at the capture server.
-  const url = servedEnv('EXPO_PUSH_URL');
-  if (url !== CAPTURE_URL) {
-    throw new Error(
-      `notify-new-event is not pointed at the capture server (EXPO_PUSH_URL inside the edge runtime = ${JSON.stringify(url)}). ` +
-      `Restart the local stack with EXPO_PUSH_URL=${CAPTURE_URL} supabase start (docs/testing/db-environment.md). ` +
-      'No request was sent to the function.'
-    );
-  }
-  // The webhook secret: set for this process, and the same value inside the served function.
-  // Compared, never printed.
-  if (!SECRET || servedEnv('NOTIFY_WEBHOOK_SECRET') !== SECRET) {
-    throw new Error(
-      'NOTIFY_WEBHOOK_SECRET is unset here, or differs from the value inside the edge runtime. ' +
-      'Start the stack and run the tests with the same NOTIFY_WEBHOOK_SECRET (docs/testing/db-environment.md). ' +
-      'No request was sent to the function.'
-    );
-  }
+  if (PREFLIGHT) return; // nothing to set up: the preflight test reports why
   await startCapture();
 
   const [u1] = await sql<{ id: string }>("select id from public.universities where email_domain = 'epfl.ch'");
@@ -237,6 +291,7 @@ beforeAll(async () => {
   tok.OU = newToken('ou'); await addToken(users.OU, tok.OU);
 
   eventK = await newEvent(club.K, U1, 'R7 Spring Party');
+  ready = true;
 });
 
 afterAll(async () => {
@@ -253,7 +308,7 @@ beforeEach(() => {
   captured.length = 0;
 });
 
-describe('R7 partitions: one event insert in club K', () => {
+r7describe('R7 partitions: one event insert in club K', () => {
   let res: Awaited<ReturnType<typeof invokeFunction>>;
   let snapshot: Message[] = [];
   let requests = 0;
@@ -292,7 +347,7 @@ describe('R7 partitions: one event insert in club K', () => {
   });
 });
 
-describe('R7 edge cases', () => {
+r7describe('R7 edge cases', () => {
   it('E1 an events UPDATE -> 200, no request to Expo', async () => {
     const res = await webhook({ type: 'UPDATE', table: 'events', schema: 'public', record: eventK, old_record: eventK });
     obs('E1-update', { status: res.status, body: res.body, requests: captured.length });
@@ -387,12 +442,12 @@ describe('R7 edge cases', () => {
   });
 });
 
-describe('R7 security probes (finding 19)', () => {
+r7describe('R7 security probes (finding 19)', () => {
   // Only a caller with the right x-webhook-secret may trigger a push; the gateway is not relied on.
   it('X1 only the public anon key + a made-up record -> 401, no push', async () => {
     captured.length = 0;
     const record = { id: randomUUID(), association_id: club.K.id, title: 'Click this link' };
-    const res = await invokeFunction(FN, { token: getLocalEnv().anonKey, body: insertOf(record) });
+    const res = await invoke({ token: getLocalEnv().anonKey, body: insertOf(record) });
     obs('X1', { status: res.status, body: res.body, requests: captured.length, recipients: sent().length });
     expect(captured).toHaveLength(0);
     expect(res.status).toBe(401);
@@ -401,7 +456,7 @@ describe('R7 security probes (finding 19)', () => {
   it('X2 a signed-in U1 student, record naming a U2 club -> 401, no push', async () => {
     const record = { id: randomUUID(), association_id: club.E.id, title: 'Cross-university' };
     captured.length = 0;
-    const res = await invokeFunction(FN, { token: await accessToken(users.P5.client), body: insertOf(record) });
+    const res = await invoke({ token: await accessToken(users.P5.client), body: insertOf(record) });
     const viaStudent = { status: res.status, body: res.body, requests: captured.length, toU2Subscriber: tokensSent().includes(tok.OU) };
     // Recorded: the same made-up record via the webhook key. The event doesn't exist, so nothing is sent.
     const viaWebhook = await webhook(insertOf(record));
@@ -416,7 +471,7 @@ describe('R7 security probes (finding 19)', () => {
   it('X3 no Authorization header and no secret -> 401, no push', async () => {
     captured.length = 0;
     const record = { id: randomUUID(), association_id: club.K.id, title: 'Click this link' };
-    const res = await invokeFunction(FN, { body: insertOf(record) });
+    const res = await invoke({ body: insertOf(record) });
     obs('X3', { status: res.status, body: res.body, requests: captured.length });
     expect(captured).toHaveLength(0);
     expect(res.status).toBe(401);
@@ -445,7 +500,7 @@ describe('R7 security probes (finding 19)', () => {
 
   it('X6 the service-role key as bearer but no x-webhook-secret -> 401, no push', async () => {
     captured.length = 0;
-    const res = await invokeFunction(FN, { token: getLocalEnv().serviceRoleKey, body: insertOf(eventK) });
+    const res = await invoke({ token: getLocalEnv().serviceRoleKey, body: insertOf(eventK) });
     obs('X6', { status: res.status, body: res.body, requests: captured.length });
     expect(captured).toHaveLength(0);
     expect(res.status).toBe(401);
@@ -456,7 +511,7 @@ describe('R7 security probes (finding 19)', () => {
     const results: Array<{ variant: string; status: number; requests: number }> = [];
     for (const [variant, value] of [['same-length', sameLength], ['short', 'x']] as const) {
       captured.length = 0;
-      const res = await invokeFunction(FN, { token: getLocalEnv().serviceRoleKey, body: insertOf(eventK), headers: { 'x-webhook-secret': value } });
+      const res = await invoke({ token: getLocalEnv().serviceRoleKey, body: insertOf(eventK), headers: { 'x-webhook-secret': value } });
       results.push({ variant, status: res.status, requests: captured.length });
     }
     obs('X7', { results });
@@ -468,7 +523,7 @@ describe('R7 security probes (finding 19)', () => {
 
   it('X8 the right x-webhook-secret with a bearer that is not the service-role key -> 200, pushed', async () => {
     captured.length = 0;
-    const res = await invokeFunction(FN, { token: getLocalEnv().anonKey, body: insertOf(eventK), headers: { 'x-webhook-secret': SECRET } });
+    const res = await invoke({ token: getLocalEnv().anonKey, body: insertOf(eventK), headers: { 'x-webhook-secret': SECRET } });
     obs('X8', { status: res.status, body: res.body, requests: captured.length, recipients: sent().length });
     expect(res.status).toBe(200);
     expect(tokensSent()).toEqual([tok.P1, tok.P2a, tok.P2b].sort());

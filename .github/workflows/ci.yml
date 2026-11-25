@@ -112,7 +112,7 @@ jobs:
       # host.docker.internal to the host gateway, so the function container can reach it.
       - name: Start local Supabase (migrations + seed)
         env:
-          EXPO_PUSH_URL: http://host.docker.internal:54390/--/api/v2/push/send
+          EXPO_PUSH_URL: http://host.docker.internal:31390/--/api/v2/push/send
         run: >
           supabase start
           -x realtime,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor
