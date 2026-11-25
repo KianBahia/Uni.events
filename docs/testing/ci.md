@@ -76,6 +76,10 @@ Added 24 Nov. This is a second job in the same workflow. It runs in parallel wit
   - Known divergences are marked `it.failing` and keep the job green until they're fixed.
   - A red TDD commit for a database fix makes this job fail on purpose.
 
+## Not in CI: mutation testing
+
+`npm run test:mutation` runs Stryker (`stryker.config.json`) on the pure-logic layer, using the normal Jest unit tests. It is **local only, not run in CI**: one run takes about 4 minutes (382 mutants), on top of the roughly 1 minute of the `test` job. Each run's result is recorded by hand in `docs/testing/evidence/stryker-run*.txt`. The HTML and JSON reports go to `reports/mutation/` (gitignored). See `test-plan.md` (mutation score).
+
 ## Evidence
 
 All screenshots and logs are in [evidence/](evidence/).

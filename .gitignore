@@ -43,3 +43,7 @@ yarn-error.*
 
 # test coverage reports
 coverage/
+
+# mutation testing (Stryker) reports and sandbox
+reports/
+.stryker-tmp/
