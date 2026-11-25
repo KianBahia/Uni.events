@@ -1,0 +1,15 @@
+Storage write-policy probe: report only, not fixed (candidate finding)
+Date: 2026-11-25. Branch fix/f16-delete-account-photos. Local stack http://127.0.0.1:54321 with storage-api. Scratch script, not committed; all created objects, users and the club removed afterwards.
+-----
+Storage write-policy probe (local stack only). A and B are plain students; A administers nothing.
+1. A uploads into B's profile folder association-images/users/<B>/x.png: ALLOWED
+2a. A uploads into a club folder it does not administer association-images/<clubId>/logo/x.png: ALLOWED
+2b. A uploads into event-images/<eventId>/x.png for an event it does not administer: ALLOWED
+3a. A uploads its own photo association-images/users/<A>/own.png: ALLOWED
+3b. A re-uploads the same name with upsert=true (replace own photo): DENIED (403 new row violates row-level security policy)
+3c. A deletes its own photo: API no error, returned 0 objects; object still present: true
+4. pg_policies on storage.objects:
+   association_images_read | SELECT | roles={public} | using=(bucket_id = 'association-images'::text) | check=-
+   association_images_upload | INSERT | roles={authenticated} | using=- | check=(bucket_id = 'association-images'::text)
+   event_images_read | SELECT | roles={public} | using=(bucket_id = 'event-images'::text) | check=-
+   event_images_upload | INSERT | roles={authenticated} | using=- | check=(bucket_id = 'event-images'::text)
