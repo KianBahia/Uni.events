@@ -1,26 +1,12 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { Event } from '../../model/event/Event'
 import { eventRepository, userRepository } from '../../model/db/repositoryFactory'
+import { buildDayIndex, dayKey, parseEventDate } from './calendarDayIndex'
 
 export interface CalendarMonth {
   year: number;
   month: number; // 0-based
-}
-
-function parseEventDate(isoString: string): Date | null {
-  try {
-    const d = new Date(isoString)
-    return isNaN(d.getTime()) ? null : d
-  } catch {
-    return null
-  }
-}
-
-function sameDay(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
 }
 
 export function useCalendarGridViewModel() {
@@ -65,28 +51,24 @@ export function useCalendarGridViewModel() {
 
   const selectDate = useCallback((date: Date) => { setSelectedDate(date) }, [])
 
+  // Events indexed by local day, rebuilt only when the data changes (finding 35): the calendar asks
+  // for every grid cell on every render, which used to re-scan and re-parse all events each time.
+  const index = useMemo(() => buildDayIndex(events, enrolledEventIds), [events, enrolledEventIds])
+
   const getEventsForDate = useCallback(
     (date: Date): Event[] =>
-      events
-        .filter((e) => {
-          const d = parseEventDate(e.start_date)
-          return d ? sameDay(d, date) : false
-        })
+      [...(index.byDay.get(dayKey(date)) ?? [])] // a copy: callers never get the index's own array
         .sort((a, b) => {
-          const aE = enrolledEventIds.includes(a.id) ? 0 : 1
-          const bE = enrolledEventIds.includes(b.id) ? 0 : 1
+          const aE = index.enrolledSet.has(a.id) ? 0 : 1
+          const bE = index.enrolledSet.has(b.id) ? 0 : 1
           return aE - bE
         }),
-    [events, enrolledEventIds]
+    [index]
   )
 
   const hasEnrolledEventsOnDate = useCallback(
-    (date: Date): boolean =>
-      events.some((e) => {
-        const d = parseEventDate(e.start_date)
-        return d && sameDay(d, date) && enrolledEventIds.includes(e.id)
-      }),
-    [events, enrolledEventIds]
+    (date: Date): boolean => index.enrolledDays.has(dayKey(date)),
+    [index]
   )
 
   const calculateCalendarDays = useCallback((cm: CalendarMonth): Date[] => {

@@ -279,3 +279,12 @@ The Home filter was extracted unchanged from `app/(tabs)/index.tsx:68-79` into `
 
 **Result:** `npx stryker run --mutate src/ui/hooks/filterHomeEvents.ts` gives **100%** (25 mutants: 20 killed, 5 timeouts, 0 survived), the same as run 2's 100% for `index.tsx:69-78` (24 mutants). The one extra mutant comes from the function's own declaration.
 
+## Run 4 (25 Nov): the calendar day index (finding 35)
+**Scope:** `src/ui/hooks/calendarDayIndex.ts` (new: `parseEventDate` moved there, plus `dayKey` and `buildDayIndex`) and `useCalendarGridViewModel.ts:40-41, 47-48, 56-56, 59-65, 70-70, 75-89`. These replace the old ranges `11-24, 54-55, 61-62, 69-79, 84-88, 93-107`, which the edit moved. `stryker.config.json` is updated.
+
+**Result** (`npx stryker run --mutate <those entries>`): **98.28%** (58 mutants: 51 killed, 6 timeouts, 0 survived, 1 no coverage).
+- `useCalendarGridViewModel.ts` ranges: 100%.
+- `calendarDayIndex.ts`: 94.44%. The one uncovered mutant is the `catch` block in `parseEventDate` (`:12`), class **(b) equivalent**: `new Date(string)` never throws. It's the same mutant that was classified (b) at the old `useCalendarGridViewModel.ts:15` in run 2.
+
+No class (c) gaps, so no new tests were needed. The differential properties (UTC and Europe/Zurich) and the helper unit tests are part of the killing set.
+

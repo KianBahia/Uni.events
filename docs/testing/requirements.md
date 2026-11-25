@@ -60,7 +60,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
 | R12 | Malformed notification payloads ignored | Robustness | Unit | M | EP/BVA | Partial |
 | R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) | Partial |
-| R14 | Home filter and calendar render path, 1000 events ≤ 16 ms p95 | Performance | Unit | M | Repeated timing, percentiles | Covered: all p95 within 16 ms locally (calendar 8.80 ms); O10 |
+| R14 | Home filter and calendar render path, 1000 events ≤ 16 ms p95 | Performance | Unit | M | Repeated timing, percentiles, two machines | Covered: finding 35 (calendar 18.81 ms on CI) fixed in code; after: calendar 0.013 ms, first render 0.393 ms locally |
 | R15 | Nominatim request rate bounded | Efficiency (measurable) | Unit | M | BVA with fake timers, call counting, sliding-window rate | Covered: all tests pass; findings 26–29 fixed in code (ships with the next app build) |
 | R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis, inspection | Untested |
 | R17 | Dark mode consistent and persisted | Qualitative | System | L | Inspection, screenshots, persistence test | Partial |
@@ -275,28 +275,33 @@ Priority sets the order of the test plan: all H requirements are addressed befor
   - Generate a seeded data set, warm up, then time 200 repeated runs and report p50 and p95.
   - The filter currently lives inside a component's `useMemo`, so it has to be extracted into a pure function or measured through `renderHook`.
 - **Justification:** single timings on a shared CI runner are noisy, so the budget is checked on p95 over many runs rather than on one measurement.
-- **Status: covered (25 Nov).** Every scenario's p95 is within 16 ms locally.
-  - **Harness:** `npm run test:perf` (`jest.perf.config.js`, `__tests__/perf/r14Budget.perf.test.ts`), also run in CI's `test` job.
+- **Status: covered (25 Nov),** after **finding 35** was found and fixed. Every scenario's p95 is within 16 ms on both machines; the CI "after" figure is to be confirmed from the CI log.
+  - **Harness:** `npm run test:perf` (`jest.perf.config.js`, alphabetical sequencer), with `__tests__/perf/r14Budget.perf.test.ts` and `r14FirstRender.perf.test.ts`. It also runs in CI's `test` job.
   - **Data:** seeded (`test-utils/perfData.ts`, seed 20261125): 1000 events over 2026, about 30% in June, 5% with unparseable or null dates, 50 enrolled events, 10 of 40 clubs subscribed.
   - **Method:** 20 warm-up runs, then 200 measured; nearest-rank percentiles (`test-utils/percentiles.ts`, unit-tested).
-  - **Local results** (Apple M4 Pro, Node v23.9.0, macOS; times in ms; [evidence/r14-perf.txt](evidence/r14-perf.txt)):
+  - **Results, p95 in ms** (budget 16; device-adjusted 4 is information only; [evidence/r14-perf.txt](evidence/r14-perf.txt)):
 
-    | Scenario | p50 | p95 | p99 | Budget 16 | Device-adjusted 4 (info) |
-    |---|---|---|---|---|---|
-    | Home: All, `''` (1000 shown) | 0.007 | 0.008 | 0.010 | within | within |
-    | Home: All, `'mu'` (410 shown) | 0.034 | 0.044 | 0.047 | within | within |
-    | Home: For You, `''` (281 shown) | 0.158 | 0.174 | 0.185 | within | within |
-    | Home: For You, `'mu'` (106 shown) | 0.107 | 0.118 | 0.134 | within | within |
-    | Calendar render path (June 2026, 283 events, 35 cells) | 8.615 | **8.804** | 9.223 | within | **over** |
+    | Scenario | Local M4 Pro, before (RED 191cbb0) | CI ubuntu runner, before | Local, after | CI, after |
+    |---|---|---|---|---|
+    | Home: All, `''` (1000 shown) | 0.008 | passed | 0.008 | _from the CI log_ |
+    | Home: All, `'mu'` (410 shown) | 0.044 | passed | 0.080 | _from the CI log_ |
+    | Home: For You, `''` (281 shown) | 0.174 | passed | 0.194 | _from the CI log_ |
+    | Home: For You, `'mu'` (106 shown) | 0.118 | passed | 0.110 | _from the CI log_ |
+    | Calendar render path (June 2026, 283 events, 35 cells) | **8.804** (over 4) | **18.81 (over 16: finding 35)** | **0.013** | _from the CI log_ |
+    | Calendar **first render after a data change** (index rebuild + render path) | – | – | **0.393** | _from the CI log_ |
 
-  - **Scaling** of the calendar path (p95): N = 250 → 2.19 ms, 500 → 4.22, 1000 → 8.59, 2000 → **17.49** (over 16 ms). It's linear in N: 35 cells × N date parses, plus N for the day list.
-  - **CI measurement:** taken from the "Run performance budget (R14)" step log on the PR; the screenshot is added to the evidence.
+  - **The Home filter didn't change;** its small differences between runs are timing noise.
+  - **Speed-up of the calendar render path:** about 680× locally (8.80 → 0.013 ms). Even the worst case, the first render after a data change including the index rebuild from 1000 events, is 0.393 ms (22× faster than before). Every scenario is now within the device-adjusted 4 ms.
+  - **Scaling, calendar path p95:**
+    - **before:** N = 250 → 2.19 ms, 500 → 4.22, 1000 → 8.59, 2000 → 17.49 (linear: cells × N);
+    - **after:** 0.013, 0.012, 0.016, 0.016 (flat: the per-render work no longer depends on N; building the index is O(N), once per data change).
   - **Threats to validity:**
-    - **Not the app's runtime.** Node/V8 with JIT on an M4 Pro laptop isn't Hermes on a mid-range phone, which is likely several times slower. That's why each scenario is also reported, as information only, against a stricter device-adjusted budget of 4 ms (16 / 4). The calendar path is over it.
-    - **Computation only:** it doesn't include React rendering, layout or the native bridge.
-    - **Timing noise** (GC, CPU frequency, other processes) is limited by the warm-up, p95 over 200 runs and `--runInBand`, but not eliminated. The CI runner is a shared VM.
-    - **Synthetic data:** it's seeded and realistic in mix, but real event distributions may differ. More events in one month raises the calendar cost.
-  - **Observation O10** (not a finding): the calendar render path is the hot spot. It uses 55% of the frame budget on a fast laptop at N = 1000, scales linearly, and would exceed 16 ms at N ≈ 1800–2000. On a phone it's likely over budget well before that. No optimisation in this step.
+    - **Not the app's runtime.** Node/V8 with JIT isn't Hermes on a mid-range phone, which is likely several times slower; hence the information-only 4 ms view.
+    - **One machine isn't enough:** RED passed on the M4 Pro (8.80 ms) and failed on the 2-vCPU CI runner (18.81 ms). Results are only meaningful with the machine named, and CI is the slower, more phone-like reference.
+    - **Computation only:** no React rendering, layout or native bridge.
+    - **Timing noise** (GC, CPU frequency, other processes) is limited by the warm-up, p95 over 200 runs and `--runInBand`, but not eliminated.
+    - **Synthetic data:** seeded and realistic in mix, but real distributions may differ.
+  - **O10** (the calendar hot spot) is now finding 35, fixed in code.
 
 **R15: Nominatim request rate bounded.**
 - **Requirement:** location search sends no request for queries shorter than 3 characters, and at most one request per 600 ms typing burst. That keeps it within Nominatim's usage limit of 1 request/s.
@@ -767,6 +772,17 @@ These issues were found by reading the code. They are inspection results to reus
 33. **A negative price is saved (characterisation; functional; low; fixed in code, ships with the next app build).** `'-5'` → `price_amount: -5`. Test (`it.failing`): "a negative amount ('-5') is refused".
 34. **A Swiss decimal comma loses the cents (characterisation; functional; low; fixed in code, ships with the next app build).** `parseFloat('1,50')` gives 1, so CHF 1.50 is saved as CHF 1.00. Test (`it.failing`): "a Swiss decimal comma ('1,50') …".
 
+35. **The calendar render path exceeded its frame budget on the CI runner (a defect against R14; performance; medium; fixed in code, ships with the next app build).** Found 25 Nov by CI on PR #16 (RED commit 191cbb0).
+   - **What happened:** the calendar render path's p95 was **18.81 ms** at N = 1000 on the GitHub ubuntu runner, over the 16 ms budget. The same test gave 8.80 ms on the M4 Pro.
+   - **Cause:** every grid cell (35–42 per render) re-scanned and re-parsed every event (`hasEnrolledEventsOnDate`), and so did `getEventsForDate`. The work was O(cells × N), linear in N (17.49 ms locally at N = 2000).
+   - **Fix (GREEN, behaviour-preserving):** `src/ui/hooks/calendarDayIndex.ts` builds an index once per data change (`useMemo` on events and enrolled ids): `parseEventDate`, a local `dayKey`, and `buildDayIndex`, which gives events by local day in their original order, an enrolled set and the enrolled days. `useCalendarGridViewModel.ts:56-72` answers from it: `getEventsForDate` returns a sorted **copy** of the day's bucket, and `hasEnrolledEventsOnDate` is a set lookup.
+   - **Evidence that behaviour is unchanged:**
+     - every existing test passes **unedited**, including the R4 property (seed 20261125), the Europe/Zurich local-day tests and the perf tests;
+     - a new **differential property** (old implementation as the oracle, 200 runs) passes in UTC and in Europe/Zurich;
+     - with `dayKey` temporarily switched to UTC days, the Zurich run fails at once.
+   - **After (local):** render path p95 **0.013 ms**. The honest worst case, the first render after a data change including the index rebuild, is **0.393 ms**. Scaling is flat. CI after: to be filled from the CI log.
+   - Tests: "calculateCalendarDays + getEventsForDate + hasEnrolledEventsOnDate × every cell: p95 ≤ 16 ms" (red on CI), "buildDayIndex + … : p95 ≤ 16 ms", and the differential properties.
+
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.
 - **O7: `delete-account` is not atomic** (24 Nov, R10 case D8).
@@ -789,7 +805,7 @@ These issues were found by reading the code. They are inspection results to reus
   - **The autumn fold:** on 25 Oct 2026, local 02:00–02:59 happens twice. An HH:MM form can only name the first. An event whose time is in the second one keeps its exact instant as long as the admin leaves that date/time untouched (tested); typing a time there saves the first occurrence.
   - **Risk: low.** It affects 2 hours a year, at night.
 
-- **O10: the calendar render path is the R14 hot spot** (25 Nov, R14). `hasEnrolledEventsOnDate` runs once per grid cell (35–42 per render), and each call scans and re-parses every event's date, so the work is cells × N. Measured on an M4 Pro: p95 8.80 ms at N = 1000 (within the 16 ms budget, but over the device-adjusted 4 ms), and 17.49 ms at N = 2000. **Risk: low to medium** on phones with many events. An optimisation (for example, pre-group the parsed events by day once per data change) is not part of this step.
+- **O10: the calendar render path is the R14 hot spot** (25 Nov, R14). **Became finding 35** when CI measured 18.81 ms; **fixed in code.** The original note follows. `hasEnrolledEventsOnDate` runs once per grid cell (35–42 per render), and each call scans and re-parses every event's date, so the work is cells × N. Measured on an M4 Pro: p95 8.80 ms at N = 1000 (within the 16 ms budget, but over the device-adjusted 4 ms), and 17.49 ms at N = 2000. **Risk: low to medium** on phones with many events. An optimisation (for example, pre-group the parsed events by day once per data change) is not part of this step.
 
 **Open questions** (unverified; these are not findings until checked):
 - **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:

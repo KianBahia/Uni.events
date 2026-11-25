@@ -11,4 +11,5 @@ module.exports = {
   testPathIgnorePatterns: ['/node_modules/'],
   collectCoverage: false,
   coverageThreshold: undefined,
+  testSequencer: '<rootDir>/test-utils/alphabeticalSequencer.js',
 };
