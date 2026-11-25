@@ -56,7 +56,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Untested |
 | R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed locally); finding 13 open |
 | R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth | Partial |
-| R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Partial: D1–D8 pass; open: finding 16 (Storage photos) |
+| R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Covered: D1–D8 and S1–S5 pass (finding 16 fixed locally) |
 | R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
 | R12 | Malformed notification payloads ignored | Robustness | Unit | M | EP/BVA | Partial |
 | R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) | Partial |
@@ -187,7 +187,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `supabase/functions/delete-account/index.ts:21-67`, `supabase/migrations/add_push_tokens.sql:7`
 - **Approach:** on a local Supabase, seed a user into every table, invoke the function, and assert 0 rows remain. Add a negative case without a JWT.
 - **Justification:** this is a data-protection requirement about what is left in the database, so the evidence has to come from the real database.
-- **Status:** partial: D1–D8 pass at DB level (24 Nov); open: **finding 16** (Storage photos not deleted).
+- **Status:** covered: D1–D8 (24 Nov) and S1–S5 (25 Nov) pass at DB level. **Finding 16** (Storage photos not deleted) was fixed locally on 25 Nov; production pending.
   - **Where:** `__tests__/db/deleteAccount.db.test.ts` calls the real `delete-account` function on the local stack (`/functions/v1/delete-account`, served by `supabase start`).
   - **Independent oracle:** the test discovers, from `pg_catalog`, every foreign key to `public.users` or `auth.users`:
     - **public:** `users.id`, `event_attendees.user_id`, `user_association_subscriptions.user_id`, `association_admins.user_id`, `user_follows.follower_id`/`following_id`, `friend_requests.requester_id`/`addressee_id`, `push_tokens.user_id`;
@@ -358,8 +358,8 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 6 | R1, R2 (against the fake), R5, R8, R11, R19 |
-| Partial | 7 | R3, R4, R9, R10, R12, R13, R17 |
+| Covered | 7 | R1, R2 (against the fake), R5, R8, R10, R11, R19 |
+| Partial | 6 | R3, R4, R9, R12, R13, R17 |
 | Untested | 6 | R6, R7, R14, R15, R16, R18 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
@@ -506,6 +506,14 @@ These issues were found by reading the code. They are inspection results to reus
      - **S5 fails:** an injected storage failure isn't noticed; the function returns 200 and deletes the account.
      - **S2 and S3 pass:** they are guards.
      - Evidence: [f16-red.txt](evidence/f16-red.txt).
+   - **Fixed locally on 25 Nov** (green, TDD).
+     - **The fix:** `supabase/functions/delete-account/index.ts` now first lists and removes everything under `association-images/users/<userId>/`, as step 0, with the service client. It pages through `list()`, 100 at a time, and recurses into folders. A guard stops it if a pass makes no progress. On any storage error it returns `500 "Failed deleting profile photos: …"` **before any row is deleted**.
+     - **Verified:**
+       - S1–S5 now pass. Old public URLs return 400; 105 objects are all removed; an injected storage fault returns 500 and leaves the account intact.
+       - R10's D1–D8 still pass.
+       - Evidence: [f16-green.txt](evidence/f16-green.txt).
+     - **Trade-off of doing storage first:** if a **later** row delete fails, the photos are already gone while the account still exists. That's acceptable: the user asked for deletion, and a retry completes it (see O7).
+     - **Production pending:** the owner must deploy the updated `delete-account` function.
    - **Limitation, not tested:** the local test can prove the object is removed, but production may serve a CDN-cached copy of a public URL for a while after deletion.
    - **Finding the photos orphaned before the fix.** Accounts deleted before this fix left their photos behind. The owner can list them with this **read-only** query. It is **not run by these tests and not against production by us**; the owner runs it in the dashboard SQL editor:
      ```sql
@@ -525,24 +533,25 @@ These issues were found by reading the code. They are inspection results to reus
      order by objects desc;
      ```
 
-**Candidate finding (25 Nov, report only, not fixed; for the owner to number): storage write policies.**
-- **What the probe showed** ([evidence/storage-policies-probe.txt](evidence/storage-policies-probe.txt), local stack, as a plain student A). `storage.objects` has only INSERT (`TO authenticated`, `WITH CHECK (bucket_id = …)`) and SELECT (public) policies for `association-images` and `event-images`, and **no UPDATE or DELETE policies**. As a result:
-  - A **can upload into B's profile folder** (`users/<B>/…`);
-  - A **can upload into a club folder it doesn't administer** (`<clubId>/logo/…`);
-  - A **can upload into another club's event folder** (`event-images/<eventId>/…`);
-  - A **can't replace its own photo** (upsert is denied: `403 new row violates row-level security policy`);
-  - A **can't delete its own photo.** The API returns **no error and 0 objects**, and the file stays: the same silent-failure pattern as finding 7.
-- **Suggested severity: medium.**
-  - Anyone signed in can put arbitrary files at paths that look like another user's or a club's images, in two **public** buckets, and use them as free public file hosting.
-  - Users can never remove or replace their own photos, which is a privacy concern alongside finding 16.
-  - The app shows only URLs stored in rows the user controls, so a planted file isn't displayed unless someone links it.
-- **Suggested direction (not done):** path-scoped INSERT, UPDATE and DELETE policies: `users/<auth.uid()>/…` for the owner, and `<clubId>/…` for that club's admins.
+17. **Storage write policies let any user write anywhere in the image buckets, and no one can replace or delete their own photo (a defect; medium; open, not fixed in the finding 16 PR).** Numbered 25 Nov from the storage-policy probe.
+   - **What the probe showed** ([evidence/storage-policies-probe.txt](evidence/storage-policies-probe.txt), local stack, as a plain student A). `storage.objects` has only INSERT (`TO authenticated`, `WITH CHECK (bucket_id = …)`) and SELECT (public) policies for `association-images` and `event-images`, and **no UPDATE or DELETE policies**. As a result:
+     - A **can upload into B's profile folder** (`users/<B>/…`);
+     - A **can upload into a club folder it doesn't administer** (`<clubId>/logo/…`);
+     - A **can upload into another club's event folder** (`event-images/<eventId>/…`);
+     - A **can't replace its own photo** (upsert is denied: `403 new row violates row-level security policy`);
+     - A **can't delete its own photo.** The API returns **no error and 0 objects**, and the file stays: the same silent-failure pattern as finding 7.
+   - **Severity: medium.**
+     - Anyone signed in can put arbitrary files at paths that look like another user's or a club's images, in two **public** buckets, and use them as free public file hosting.
+     - Users can never remove or replace their own photos, which is a privacy concern alongside finding 16.
+     - The app shows only URLs stored in rows the user controls, so a planted file isn't displayed unless someone links it.
+   - **Suggested direction (not done):** path-scoped INSERT, UPDATE and DELETE policies: `users/<auth.uid()>/…` for the owner, and `<clubId>/…` for that club's admins.
 
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.
 - **O7: `delete-account` is not atomic** (24 Nov, R10 case D8).
   - **What happens:** its steps run as separate requests, not in one transaction. After an injected failure at step 3, steps 1–2 had already committed, and the account could still sign in ([evidence/r10-d8-partial-state.txt](evidence/r10-d8-partial-state.txt)).
   - **Retry:** a retry with the same token completes the deletion (asserted in D8).
+  - **Since the finding 16 fix (25 Nov):** Storage is cleaned first (step 0), so a storage failure leaves the account fully intact (S5). The opposite case remains: if a later row delete fails, the photos are already gone while the account still exists. A retry completes it.
   - **Risk: low.** The user sees the error and can retry, and no other user's data is affected.
 
 **Open questions** (unverified; these are not findings until checked):
