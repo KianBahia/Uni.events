@@ -55,7 +55,7 @@ Added 24 Nov. This is a second job in the same workflow. It runs in parallel wit
 | 3 | Set up Supabase CLI | `supabase/setup-cli@v1`, pinned to **3.4.0** (the version used locally) |
 | 4 | Start local Supabase | `supabase start -x …`, which applies all migrations and `supabase/seed.sql`. Run with `EXPO_PUSH_URL=http://host.docker.internal:54390/--/api/v2/push/send` (R7, see below) |
 | 5 | Install dependencies | `npm ci` |
-| 6 | Run DB tests | `npm run test:db` (RLS decision table, R2 state table on Supabase, smoke test) |
+| 6 | Run DB tests | `npm run test:db` (RLS decision table, R2 state table on Supabase, R7 push fan-out with an Expo capture server, smoke test) |
 | 7 | Stop local Supabase | `supabase stop --no-backup`; runs **always** |
 
 - **Excluded services** (not needed by the tests, skipped to save time): `realtime`, `storage-api`, `imgproxy`, `mailpit`, `postgres-meta`, `studio`, `logflare`, `vector` and `supavisor`.
