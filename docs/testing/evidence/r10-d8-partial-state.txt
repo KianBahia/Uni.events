@@ -1,0 +1,30 @@
+R10 D8: partial state after an injected failure in delete-account (recorded evidence, NOT asserted)
+Date: 2026-11-24. Branch test/r10-delete-account. Local stack only (127.0.0.1).
+Command: npx jest -c jest.db.config.js --runInBand __tests__/db/deleteAccount.db.test.ts --verbose
+
+Setup: victim V seeded into every user-owned public table. A temporary local trigger
+(BEFORE DELETE ON association_admins, raising for V) makes the function's 3rd step fail.
+The function's steps, in order: 1 event_attendees, 2 user_association_subscriptions,
+3 association_admins, 4 friend_requests, 5 users, 6 auth.admin.deleteUser.
+
+Response: HTTP 500 {"error": "Failed deleting from association_admins: R10 fault injection"}
+Victim can still sign in with its password: True
+
+Victim's rows per (table.column) after the failed call (seeded value was 1 for each public row):
+  event_attendees.user_id                  0
+  user_association_subscriptions.user_id   0
+  association_admins.user_id               1
+  friend_requests.requester_id             1
+  friend_requests.addressee_id             0
+  user_follows.follower_id                 1
+  user_follows.following_id                1
+  push_tokens.user_id                      1
+  users.id                                 1
+  auth.users.id                            1
+  auth.identities.user_id                  1
+  auth.sessions.user_id                    1
+
+Reading: steps 1-2 had already committed (rows = 0), steps 3-6 never ran (admin link, friend
+request, follows, push token, users row and auth user all still present). The deletes are not in one
+transaction, so a mid-way failure leaves a half-deleted account that can still sign in.
+After the trigger was dropped, a retry with the same token returned 200 and left 0 rows (asserted in D8).

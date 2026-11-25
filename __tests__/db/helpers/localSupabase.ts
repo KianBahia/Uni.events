@@ -9,11 +9,13 @@ import { randomUUID } from 'crypto';
 import * as os from 'os';
 import * as path from 'path';
 import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
+import { Client as PgClient } from 'pg';
 
 export interface LocalEnv {
   apiUrl: string;
   anonKey: string;
   serviceRoleKey: string;
+  dbUrl: string;
 }
 
 const HELP = 'Local Supabase not available: run `supabase start` first (see docs/testing/db-environment.md).';
@@ -56,7 +58,8 @@ export function getLocalEnv(): LocalEnv {
   const apiUrl = vars.API_URL;
   const anonKey = vars.ANON_KEY ?? vars.PUBLISHABLE_KEY;
   const serviceRoleKey = vars.SERVICE_ROLE_KEY ?? vars.SECRET_KEY;
-  if (!apiUrl || !anonKey || !serviceRoleKey) {
+  const dbUrl = vars.DB_URL;
+  if (!apiUrl || !anonKey || !serviceRoleKey || !dbUrl) {
     throw new Error(`${HELP} Cause: \`supabase status -o env\` did not report API_URL and keys.`);
   }
 
@@ -65,8 +68,12 @@ export function getLocalEnv(): LocalEnv {
   if (host !== '127.0.0.1' && host !== 'localhost') {
     throw new Error(`Refusing to run DB tests against non-local API_URL host "${host}".`);
   }
+  const dbHost = new URL(dbUrl).hostname;
+  if (dbHost !== '127.0.0.1' && dbHost !== 'localhost') {
+    throw new Error(`Refusing to run DB tests against non-local DB_URL host "${dbHost}".`);
+  }
 
-  cached = { apiUrl, anonKey, serviceRoleKey };
+  cached = { apiUrl, anonKey, serviceRoleKey, dbUrl };
   return cached;
 }
 
@@ -87,6 +94,7 @@ export function anonClient(): SupabaseClient {
 export interface TestUser {
   user: User;
   email: string;
+  password: string;
   /** Client signed in as this user (authenticated role), subject to RLS. */
   client: SupabaseClient;
   /** Deletes the auth user; app rows cascade (users.id references auth.users on delete cascade). */
@@ -122,6 +130,7 @@ export async function createTestUser(displayName = 'DB Test User', domain = 'epf
   return {
     user,
     email,
+    password,
     client,
     cleanup: async () => {
       await client.auth.signOut();
@@ -129,4 +138,57 @@ export async function createTestUser(displayName = 'DB Test User', domain = 'epf
       if (deleteError) throw new Error(`cleanup ${email}: ${deleteError.message}`);
     },
   };
+}
+
+/**
+ * Runs SQL directly against the LOCAL Postgres (as the postgres superuser, so RLS doesn't apply).
+ * Used for schema discovery and local-only fault injection. The connection string comes from
+ * `supabase status` (DB_URL) and getLocalEnv() refuses any non-localhost host. `pg` is used rather
+ * than `supabase db query`, because the CLI prints a banner naming the linked remote project on
+ * every call, and is slower.
+ */
+export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
+  const client = new PgClient({ connectionString: getLocalEnv().dbUrl });
+  await client.connect();
+  try {
+    const res = await client.query(text, params);
+    return res.rows as T[];
+  } finally {
+    await client.end();
+  }
+}
+
+export interface FunctionResponse {
+  status: number;
+  body: Record<string, unknown> | null;
+}
+
+/** Calls a local edge function (served by `supabase start` at /functions/v1/<name>). */
+export async function invokeFunction(
+  name: string,
+  opts: { token?: string; body?: unknown } = {}
+): Promise<FunctionResponse> {
+  const env = getLocalEnv();
+  const headers: Record<string, string> = { apikey: env.anonKey, 'Content-Type': 'application/json' };
+  if (opts.token !== undefined) headers.Authorization = `Bearer ${opts.token}`;
+  const res = await fetch(`${env.apiUrl}/functions/v1/${name}`, {
+    method: 'POST',
+    headers,
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  });
+  const text = await res.text();
+  let body: Record<string, unknown> | null = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = { raw: text };
+  }
+  return { status: res.status, body };
+}
+
+/** The signed-in user's current access token (JWT). */
+export async function accessToken(client: SupabaseClient): Promise<string> {
+  const { data } = await client.auth.getSession();
+  if (!data.session) throw new Error('accessToken: client has no session');
+  return data.session.access_token;
 }

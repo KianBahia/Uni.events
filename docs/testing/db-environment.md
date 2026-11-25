@@ -92,6 +92,11 @@ These are behaviour or policy problems, not missing schema. O1 and O2 will be ch
 
 ## CI
 
-**In CI since 24 Nov, as the `db-tests` job** ([ci.md](ci.md#db-tests-job-db-tests)).
+**In CI since 24 Nov, as the `db-tests` job** ([ci.md](ci.md#db-tests-job-db-tests)). Since R10, `edge-runtime` runs too: `supabase start` serves `supabase/functions/*` at `/functions/v1/<name>` with the local keys injected, so no `functions serve` is needed.
+
+**Helpers added for R10** (`__tests__/db/helpers/localSupabase.ts`):
+- **`sql()`:** direct SQL as `postgres`, via the `pg` dev dependency and `DB_URL` from `supabase status`, with the same localhost guard. It is used for foreign-key discovery and local-only fault injection. `supabase db query` was tried and not used, because it prints a banner naming the linked remote project on every call, and is slower (about 0.5 s per call).
+- **`invokeFunction()`:** calls a local edge function.
+- **`accessToken()`:** returns the signed-in user's JWT.
 - The job starts the local stack on the runner with only Postgres, Auth, PostgREST and Kong, then runs `npm run test:db`. It uses no secrets.
 - The original decision (24 Nov, at setup) was "local only until the R8 tests exist", because of the image pull cost and a suite that was then only a smoke test. The R8 decision table (and the R2 state table on Supabase) made the job worth its run time.

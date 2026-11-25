@@ -56,7 +56,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Untested |
 | R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed locally); finding 13 open |
 | R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth | Partial |
-| R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Partial |
+| R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Partial: D1–D8 pass; open: finding 16 (Storage photos) |
 | R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
 | R12 | Malformed notification payloads ignored | Robustness | Unit | M | EP/BVA | Partial |
 | R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) | Partial |
@@ -187,7 +187,27 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `supabase/functions/delete-account/index.ts:21-67`, `supabase/migrations/add_push_tokens.sql:7`
 - **Approach:** on a local Supabase, seed a user into every table, invoke the function, and assert 0 rows remain. Add a negative case without a JWT.
 - **Justification:** this is a data-protection requirement about what is left in the database, so the evidence has to come from the real database.
-- **Status:** partial. `__tests__/screens/SettingsScreen.test.tsx` only checks that the client calls a mocked function and signs out.
+- **Status:** partial: D1–D8 pass at DB level (24 Nov); open: **finding 16** (Storage photos not deleted).
+  - **Where:** `__tests__/db/deleteAccount.db.test.ts` calls the real `delete-account` function on the local stack (`/functions/v1/delete-account`, served by `supabase start`).
+  - **Independent oracle:** the test discovers, from `pg_catalog`, every foreign key to `public.users` or `auth.users`:
+    - **public:** `users.id`, `event_attendees.user_id`, `user_association_subscriptions.user_id`, `association_admins.user_id`, `user_follows.follower_id`/`following_id`, `friend_requests.requester_id`/`addressee_id`, `push_tokens.user_id`;
+    - **auth:** `identities`, `sessions`, `mfa_factors`, `one_time_tokens`, `oauth_authorizations`, `oauth_consents`, `webauthn_challenges`, `webauthn_credentials`.
+
+    All are `ON DELETE CASCADE`. The victim and a bystander are seeded into every public table.
+  - **Results (all pass):**
+    - D1: the victim deletes itself: 200, 0 rows in every discovered table, the auth user gone, and the old password rejected.
+    - D2: the bystander keeps every row not shared with the victim.
+    - D3: no header gives 401 from the **function's** own check (`Missing Authorization header`).
+    - D4: a garbage JWT gives 401 from the **gateway's** `verify_jwt` (`UNAUTHORIZED_INVALID_JWT_FORMAT`).
+    - D5: a body naming another user is ignored.
+    - D6: the dead token gives 401 from the function's `getUser()` (`Not authenticated`).
+    - D7: a sole club admin's deletion leaves the club and its events with **0 admins**.
+    - D8: an injected mid-way failure returns 500 naming the step, and a retry completes the deletion.
+  - **Tables the function doesn't list:** `user_follows` and `push_tokens` are not in its own delete list. They are removed by the `ON DELETE CASCADE` from `users`; D1 shows 0 rows.
+  - **Atomicity:** recorded as observation **O7** (see §6). D8 shows the deletes are not atomic, but a retry completes them.
+  - **Storage:** recorded as **finding 16** (see §6). Profile photos in Storage are not deleted. Not tested, because `storage-api` is excluded locally.
+  - **Configuration note:** `config.jsonc` sets no per-function `verify_jwt`, so the default (on) applies locally. Production may differ.
+  - **Client side:** `__tests__/screens/SettingsScreen.test.tsx` checks that the client calls the function and signs out.
 
 **R11: Password change re-authenticates.**
 - **Requirement:** a password change requires:
@@ -470,6 +490,23 @@ These issues were found by reading the code. They are inspection results to reus
      - **Fix:** the Settings "Sign Out" first calls `removePushToken()`. That deletes the token saved in this app session for the signed-in user, from memory, with no token or permission call. Then B's save owns the token.
      - **Verified:** CI T4 and T5, and DB test P4.
      - **Accepted residual risk:** if a user never signs out (for example, the app is reinstalled, or the session expires), the token stays with them. The next user's save then fails, now with a logged warning, and they get no pushes on that device until the old row is removed. Closing this would need a `SECURITY DEFINER` RPC to transfer a token, which is left for later.
+
+16. **Account deletion leaves the user's profile photos in Storage (a defect against R10).** Found 24 Nov while preparing the R10 tests.
+   - **Cause:** profile photos are uploaded to the `association-images` bucket under `users/<userId>/…` (`userRepositorySupabase.ts:366`, through `src/model/storage/imageUpload.ts`). The `delete-account` function deletes only database rows and the auth user, never Storage objects.
+   - **Bucket visibility:** checked in the migrations.
+     - `002_rls_policies.sql:115` creates `association-images` with `public = true`.
+     - `association_images_read` (line 129) is `FOR SELECT USING (bucket_id = 'association-images')` with no role, so anyone can read it.
+     - The app builds links with `getPublicUrl` (`imageUpload.ts:33`).
+     - `config.jsonc` defines no buckets, so the migration is the source.
+   - **So old photo URLs stay reachable**, without authentication, after the account is deleted, by anyone who has or can guess the URL. The `users.photo_url` that pointed to it is deleted, so the app itself no longer shows it.
+   - **Severity: medium.** This is personal data (a face photo) kept after an explicit deletion request. That is a privacy and data-protection issue, though the URL still has to be known.
+   - **Test status: untested.** `storage-api` is excluded from the local and CI stack. Testing it means re-enabling `storage-api` and adding a D-case that uploads a photo for V, deletes the account, and checks that the object is gone.
+
+**Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
+- **O7: `delete-account` is not atomic** (24 Nov, R10 case D8).
+  - **What happens:** its steps run as separate requests, not in one transaction. After an injected failure at step 3, steps 1–2 had already committed, and the account could still sign in ([evidence/r10-d8-partial-state.txt](evidence/r10-d8-partial-state.txt)).
+  - **Retry:** a retry with the same token completes the deletion (asserted in D8).
+  - **Risk: low.** The user sees the error and can retry, and no other user's data is affected.
 
 **Open questions** (unverified; these are not findings until checked):
 - **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:
