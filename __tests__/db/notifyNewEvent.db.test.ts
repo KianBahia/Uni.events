@@ -7,8 +7,12 @@
  * {type:'newEventsFromSubscriptions', eventId, associationId}, channelId 'uni-events-new-events',
  * and the title names the club. Nobody else receives it, and nothing is sent for anything that
  * isn't an event insert. Expo accepts at most 100 messages per request (Expo push API docs).
- * Security expectation: only the database webhook can trigger pushes. A client holding the public
- * anon key, or a signed-in user, must not be able to make the function push (X1, X2).
+ * Security expectation (findings 19-21 fixed behaviour): only the database webhook can trigger
+ * pushes. The webhook sends `Authorization: Bearer <service_role key>`; any other caller (anon
+ * key, a user's JWT, no header) gets 401 and nothing is read or sent. The event is re-read from the
+ * database by record.id, and only the DB's title and association_id are used; an unknown event id
+ * gets 200 and no push. Expo is called in chunks of at most 100 messages, each response is checked,
+ * and the real sent count is reported. Every DB query error is reported as a 500 naming the step.
  *
  * The DB webhook is not defined in the repo (only in the dashboard, index.ts:15-22), so the test
  * calls the function the way the webhook does: POST {type:'INSERT', table:'events', record} with
@@ -31,15 +35,21 @@
  * Edge cases:
  *   E1 not an events INSERT (UPDATE; INSERT on another table) -> 200, no request to Expo
  *   E2 no subscribers -> no request;  E3 every subscriber muted -> no request
- *   E4 101 tokens -> every Expo request has at most 100 messages, and all 101 are sent
- *   E5 Expo answers DeviceNotRegistered / HTTP 500 -> recorded only (status, body, token kept?)
- *   E6 a DB query error (local revoke, restored after) -> reported with a non-2xx status, not
+ *   E4 101 tokens -> every Expo request has at most 100 messages, all 101 are sent, 200 {sent:101}
+ *   E5 Expo answers DeviceNotRegistered / HTTP 500 -> recorded only (status, body, token kept?);
+ *      error tickets and stale tokens are O8, out of scope
+ *   E6 a DB query error (local revoke, restored after) -> 500 naming the subscriptions step, not
  *      treated as "no subscribers", and nothing sent
- * Security probes:
+ *   E7 101 tokens, Expo fails the 2nd request (HTTP 500) -> non-2xx naming chunk 2 of 2, sent = 100
+ * Security probes (finding 19):
  *   X1 only the public anon key, made-up record (real club id, fake event id, "Click this link")
- *      -> no push. The response and the accepting layer are recorded.
- *   X2 a signed-in student of U1, record naming a club of U2 -> no push. Who would be notified is
- *      recorded; the same record via the webhook path (service role) is recorded, not asserted.
+ *      -> 401, no push
+ *   X2 a signed-in student of U1, record naming a club of U2 -> 401, no push (the same made-up
+ *      record via the webhook key is recorded: the event doesn't exist, so nothing is sent)
+ *   X3 no Authorization header at all -> 401, no push
+ *   X4 the webhook's key, but a made-up event id -> 200, no push
+ *   X5 the webhook's key, the real event id, but a forged title and association_id in the payload
+ *      -> the push uses the DB's title and club, and goes to that club's subscribers only
  */
 import { execFileSync } from 'child_process';
 import { randomUUID } from 'crypto';
@@ -55,7 +65,7 @@ const CAPTURE_URL = `http://host.docker.internal:${PORT}/--/api/v2/push/send`;
 const CHANNEL = 'uni-events-new-events';
 
 type Message = { to: string; title: string; body: string; data: Record<string, unknown>; channelId?: string; sound?: string };
-type Mode = 'ok' | 'deviceNotRegistered' | 'http500';
+type Mode = 'ok' | 'deviceNotRegistered' | 'http500' | 'failSecond';
 
 // ── capture server (stands in for Expo) ─────────────────────────────
 const captured: Array<{ path: string; messages: Message[] }> = [];
@@ -77,7 +87,7 @@ function startCapture(): Promise<void> {
       }
       captured.push({ path: req.url ?? '', messages });
       res.setHeader('Content-Type', 'application/json');
-      if (mode === 'http500') {
+      if (mode === 'http500' || (mode === 'failSecond' && captured.length === 2)) {
         res.statusCode = 500;
         res.end(JSON.stringify({ errors: [{ code: 'INTERNAL_SERVER_ERROR', message: 'capture server: simulated failure' }] }));
       } else if (messages.length > 100) {
@@ -295,15 +305,29 @@ describe('R7 edge cases', () => {
     expect(captured).toHaveLength(0);
   });
 
-  // DIVERGES (finding 20, medium): all 101 messages go in ONE request (index.ts:124-142), which Expo
-  // rejects (more than 100); the function still answers 200 {sent:101}. Run 1: sizes [101].
-  it.failing('E4 101 tokens -> every Expo request has at most 100 messages, and all 101 are sent', async () => {
+  // Finding 20: chunks of at most 100, each checked, real count reported.
+  it('E4 101 tokens -> every Expo request has at most 100 messages, all 101 are sent, 200 {sent:101}', async () => {
     const ev = await newEvent(club.BIG, U1, 'R7 big');
     const res = await webhook(insertOf(ev));
     const sizes = captured.map((r) => r.messages.length);
     obs('E4', { status: res.status, body: res.body, requests: captured.length, sizes });
     for (const s of sizes) expect(s).toBeLessThanOrEqual(100);
     expect(tokensSent()).toEqual([...bigTokens].sort());
+    expect(res.status).toBe(200);
+    expect(res.body?.sent).toBe(101);
+  });
+
+  // Finding 20: a failed chunk is reported, the others are still sent, and only accepted ones count.
+  it('E7 101 tokens, Expo fails the 2nd request -> non-2xx naming chunk 2 of 2, sent = 100', async () => {
+    mode = 'failSecond';
+    const ev = await newEvent(club.BIG, U1, 'R7 big, chunk fails');
+    const res = await webhook(insertOf(ev));
+    const sizes = captured.map((r) => r.messages.length);
+    obs('E7', { status: res.status, body: res.body, requests: captured.length, sizes });
+    expect(captured).toHaveLength(2);
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(JSON.stringify(res.body)).toMatch(/chunk 2\/2/);
+    expect(res.body?.sent).toBe(100);
   });
 
   it('E5 Expo answers DeviceNotRegistered for one token -> recorded (status, body, token kept?)', async () => {
@@ -334,47 +358,70 @@ describe('R7 edge cases', () => {
       if (hadSelect) await sql('grant select on public.user_association_subscriptions to service_role');
     });
 
-    // DIVERGES (finding 21, low-medium): query errors are discarded (index.ts:76-112 read only
-    // `data`), so a failed query answers 200 "No subscribers". Run 1: 200 "No subscribers".
-    it.failing('E6 the error is reported with a non-2xx status, not treated as "no subscribers"', async () => {
+    // Finding 21: every query's error is checked; the response names the failing step.
+    it('E6 the error is reported as a 500 naming the subscriptions step, not treated as "no subscribers"', async () => {
       const res = await webhook(insertOf(eventK));
       obs('E6', { status: res.status, body: res.body, requests: captured.length });
       expect(captured).toHaveLength(0);
-      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.status).toBe(500);
+      expect(JSON.stringify(res.body)).toMatch(/subscri/i);
     });
   });
 });
 
-describe('R7 security probes', () => {
-  // DIVERGES (finding 19, high): the function never checks its caller and trusts the payload. Run 1:
-  // the anon JWT (and, locally, no Authorization header at all) -> 200 {sent:3}, every K subscriber
-  // got "Click this link".
-  it.failing('X1 only the public anon key + a made-up record -> no push', async () => {
+describe('R7 security probes (finding 19)', () => {
+  // Only the webhook's service-role bearer token may trigger a push; the gateway is not relied on.
+  it('X1 only the public anon key + a made-up record -> 401, no push', async () => {
     captured.length = 0;
     const record = { id: randomUUID(), association_id: club.K.id, title: 'Click this link' };
-    // Layer evidence: no Authorization header at all (only apikey), recorded.
-    const noAuth = await invokeFunction(FN, { body: insertOf(record) });
-    const noAuthRequests = captured.length;
-    captured.length = 0;
     const res = await invokeFunction(FN, { token: getLocalEnv().anonKey, body: insertOf(record) });
-    obs('X1', {
-      noAuthHeader: { status: noAuth.status, requests: noAuthRequests },
-      anonJwt: { status: res.status, body: res.body, requests: captured.length, titles: sent().map((m) => m.body), recipients: sent().length },
-    });
+    obs('X1', { status: res.status, body: res.body, requests: captured.length, recipients: sent().length });
     expect(captured).toHaveLength(0);
+    expect(res.status).toBe(401);
   });
 
-  // DIVERGES (finding 19): a U1 student's JWT pushed to the U2 club's subscriber. Run 1: 200 {sent:1}.
-  it.failing('X2 a signed-in U1 student, record naming a U2 club -> no push', async () => {
+  it('X2 a signed-in U1 student, record naming a U2 club -> 401, no push', async () => {
     const record = { id: randomUUID(), association_id: club.E.id, title: 'Cross-university' };
     captured.length = 0;
     const res = await invokeFunction(FN, { token: await accessToken(users.P5.client), body: insertOf(record) });
     const viaStudent = { status: res.status, body: res.body, requests: captured.length, toU2Subscriber: tokensSent().includes(tok.OU) };
+    // Recorded: the same made-up record via the webhook key. The event doesn't exist, so nothing is sent.
     const viaWebhook = await webhook(insertOf(record));
     obs('X2', {
       viaStudentJwt: viaStudent,
-      viaServiceRole: { status: viaWebhook.status, body: viaWebhook.body, toU2Subscriber: tokensSent().includes(tok.OU) },
+      viaServiceRole: { status: viaWebhook.status, body: viaWebhook.body, requests: captured.length, toU2Subscriber: tokensSent().includes(tok.OU) },
     });
     expect(viaStudent.requests).toBe(0);
+    expect(viaStudent.status).toBe(401);
+  });
+
+  it('X3 no Authorization header at all -> 401, no push', async () => {
+    captured.length = 0;
+    const record = { id: randomUUID(), association_id: club.K.id, title: 'Click this link' };
+    const res = await invokeFunction(FN, { body: insertOf(record) });
+    obs('X3', { status: res.status, body: res.body, requests: captured.length });
+    expect(captured).toHaveLength(0);
+    expect(res.status).toBe(401);
+  });
+
+  it('X4 the webhook key but a made-up event id -> 200, no push', async () => {
+    const res = await webhook(insertOf({ id: randomUUID(), association_id: club.K.id, title: 'Click this link' }));
+    obs('X4', { status: res.status, body: res.body, requests: captured.length });
+    expect(captured).toHaveLength(0);
+    expect(res.status).toBe(200);
+  });
+
+  it('X5 the webhook key, the real event id, forged title and club -> DB values, real club\'s subscribers only', async () => {
+    const res = await webhook(insertOf({ ...eventK, title: 'Forged', association_id: club.Z.id }));
+    const msgs = sent();
+    obs('X5', { status: res.status, body: res.body, requests: captured.length, recipients: msgs.length, toZSubscriber: tokensSent().includes(tok.P6) });
+    expect(res.status).toBe(200);
+    expect(tokensSent()).toEqual([tok.P1, tok.P2a, tok.P2b].sort());
+    for (const m of msgs) {
+      expect(m.data).toEqual({ type: 'newEventsFromSubscriptions', eventId: eventK.id, associationId: club.K.id });
+      expect(m.title).toContain(club.K.name);
+      expect(m.body).toContain('R7 Spring Party');
+      expect(JSON.stringify(m)).not.toContain('Forged');
+    }
   });
 });

@@ -593,19 +593,28 @@ These issues were found by reading the code. They are inspection results to reus
      - **A shared secret** that only the DB webhook sends, for example a custom header configured on the webhook and stored as a function secret. The function rejects calls without it, before doing anything else.
      - **Re-read the event from the database by `record.id`,** with the service role. Use the stored `association_id` and `title`, and don't trust the payload. If the event doesn't exist, send nothing.
      - **Optionally,** set `verify_jwt` to accept only the service role, so it doesn't rely on the gateway alone.
-   - Tests: X1 and X2 in `__tests__/db/notifyNewEvent.db.test.ts`, marked `it.failing`.
+   - Tests: X1 and X2 in `__tests__/db/notifyNewEvent.db.test.ts`.
+   - **TDD in progress (25 Nov, branch `fix/f19-21-notify-new-event`). RED.**
+     - **The fix will require:** only `Authorization: Bearer <service_role key>`, which is what the real webhook sends, compared in constant time; anything else gets 401 before any DB read, and a missing key on the server gets 500 (fail closed). The event is re-read from the database by `record.id`, and only its stored title and club are used; an unknown event gets 200 and no push.
+     - **Tests:** `it.failing` is removed from X1 and X2, which now expect 401 and 0 requests. New tests: X3 (no `Authorization` header → 401), X4 (the webhook key with a made-up event id → 200, no push), and X5 (the webhook key with the real event id but a forged title and club → the stored values go to the real club's subscribers only).
+     - **Red run:** all 5 fail as predicted. Every one answered 200 and pushed: X1 3 recipients, X2 the U2 subscriber, X3 3, X4 3, and X5 pushed the forged title to club Z's subscriber. Evidence: [evidence/f19-21-red.txt](evidence/f19-21-red.txt).
 
 20. **More than 100 recipients are sent in one Expo request, so nobody gets the notification (a defect against R7; functional; medium; open).** Found 25 Nov by R7 case E4.
    - **Cause:** `index.ts:124-142` puts every message in a single `fetch`. The comment "Expo chunks them automatically up to 100" is wrong: Expo's push API accepts at most 100 messages per request and rejects the whole request otherwise.
    - **Effect:** with 101 tokens, there is 1 request of 101 messages, which the capture server rejects as Expo would (`400 PUSH_TOO_MANY_NOTIFICATIONS`). The function still answers `200 {"sent":101}`, because the Expo response is only logged (`:144-145`). So for any club with more than 100 subscribed devices, **no one** is notified, and nothing reports it.
    - **Fix direction (not done):** send in chunks of at most 100 and check each response.
-   - Test: E4, marked `it.failing`.
+   - Test: E4.
+   - **TDD RED (25 Nov):**
+     - **E4** no longer uses `it.failing`. It also expects `200 {sent:101}`.
+     - **New E7:** the capture server fails the 2nd request with HTTP 500. The test expects 2 requests, a non-2xx status naming chunk 2/2, and `sent` = 100.
+     - **Red run:** both fail as predicted, with 1 request of 101 and `200 {sent:101}`.
 
 21. **A database error in `notify-new-event` is silently treated as "no subscribers" (a defect; robustness; low to medium; open).** Found 25 Nov by R7 case E6.
    - **Cause:** the four queries (`index.ts:76-112`) read only `data` and discard `error`.
    - **Effect:** with a local permission error injected on `user_association_subscriptions` (`revoke select` from `service_role`, restored after), the function answered `200 "No subscribers"` and sent nothing. Notifications are lost with no error signal, which is the same silent-success pattern as findings 7 and 17.
    - **Fix direction (not done):** check `error` on each query and return a 5xx.
-   - Test: E6, marked `it.failing`.
+   - Test: E6.
+   - **TDD RED (25 Nov):** E6 no longer uses `it.failing`, and expects a 500 naming the subscriptions step. The red run answered `200 "No subscribers"`, as predicted.
 
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.
