@@ -53,7 +53,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Partial |
 | R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Covered |
 | R6 | Admin event form validation | Functional | Unit | M | EP/BVA | Untested |
-| R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Partial: P1–P6 and E1–E3 pass; findings 19, 20 and 21 open; O8 |
+| R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Covered: 22/22 (findings 19–21 fixed locally); O8 open |
 | R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed locally); finding 13 open |
 | R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth | Partial |
 | R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Covered: D1–D8 and S1–S5 pass (finding 16 fixed locally) |
@@ -143,7 +143,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `supabase/functions/notify-new-event/index.ts:53-135`
 - **Approach:** run the function with `supabase functions serve` against a local Supabase, stub the Expo push URL to capture requests, and partition users (subscribed or not, muted or not, with or without a token).
 - **Justification:** the logic is a chain of DB queries. Only a real database shows whether the joins and filters select the right recipients.
-- **Status: partial (25 Nov).** The test is `__tests__/db/notifyNewEvent.db.test.ts`, with 18 tests that take about 2 s.
+- **Status: covered (25 Nov, after the findings 19–21 fix).** The test is `__tests__/db/notifyNewEvent.db.test.ts`: 22 tests (18 from R7, plus E7 and X3–X5 from the fix), all passing, in about 2 s. Before the fix it was partial: R7's run 1 is described below.
   - **Setup:** the local stack runs the real function. `EXPO_PUSH_URL` points it at a capture server in the test, and nothing is sent to Expo. The function is called the way the DB webhook would call it.
   - **Recipients and payload are correct.** P1–P6 pass: one push per token of each subscribed user with notifications on (two devices give two pushes); muted users, users without a token, non-subscribers and other clubs' subscribers get nothing. The payload `data`, the `channelId` and the club name in the title are exact.
   - **E1–E3 pass:** no request is sent for a non-insert, for a club with no subscribers, or when every subscriber is muted.
@@ -153,7 +153,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
     - X1 and X2 (callers that aren't the webhook can push): **finding 19**.
     - E5 (Expo error tickets) is recorded as **O8**.
   - **The DB webhook is not defined in the repo.** No migration or config creates it; it exists only in the dashboard, as described in `index.ts:15-22`. Locally, nothing calls the function on insert, so whether the production webhook is configured (and the EarlyDrop in `TODO.md`) stays unverified.
-  - Evidence: [evidence/r7-run1.txt](evidence/r7-run1.txt).
+  - Evidence: [evidence/r7-run1.txt](evidence/r7-run1.txt), then [evidence/f19-21-green.txt](evidence/f19-21-green.txt) after the fix.
 
 **R8: RLS: university isolation and write rights.**
 - **Requirement:** for an authenticated user:
@@ -368,8 +368,8 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 7 | R1, R2 (against the fake), R5, R8, R10, R11, R19 |
-| Partial | 7 | R3, R4, R7, R9, R12, R13, R17 |
+| Covered | 8 | R1, R2 (against the fake), R5, R7, R8, R10, R11, R19 |
+| Partial | 6 | R3, R4, R9, R12, R13, R17 |
 | Untested | 5 | R6, R14, R15, R16, R18 |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
@@ -578,7 +578,7 @@ These issues were found by reading the code. They are inspection results to reus
    - **Cause:** in create mode, `useAddEditAssociationViewModel.ts:160-168` builds the payload with `logo_url: form.logoUrl` and `banner_url: form.bannerUrl` **before** the images are uploaded at `:186-192`. The URLs returned by `uploadAssociationImage` (`:190`, `:192`) are discarded, and no update follows.
    - **Effect:** an app admin picks a logo or banner while creating a club. The files are uploaded, but the club row never points to them, so the images never appear and the files are orphaned. Edit mode is not affected.
 
-19. **Anyone holding the app's public key can make `notify-new-event` push any text to the subscribers of any club, in any university (a defect; security; high; open, not fixed in the R7 PR).** Found 25 Nov by R7 probes X1 and X2 ([evidence/r7-run1.txt](evidence/r7-run1.txt)).
+19. **Anyone holding the app's public key can make `notify-new-event` push any text to the subscribers of any club, in any university (a defect; security; high; fixed locally, production pending: K deploys the function from the dashboard, with no webhook change).** Found 25 Nov by R7 probes X1 and X2 ([evidence/r7-run1.txt](evidence/r7-run1.txt)).
    - **What happened:**
      - **X1:** a call with only the public anon key and a made-up record (a real club id, a fake event id, and the title "Click this link") returned `200 {"sent":3}`. Every subscriber of the club with notifications on got "New <club> event", with the body `"Click this link" — would you like to enrol?`.
      - **Locally,** even a call with no `Authorization` header (only the `apikey`) got through and pushed.
@@ -598,8 +598,23 @@ These issues were found by reading the code. They are inspection results to reus
      - **The fix will require:** only `Authorization: Bearer <service_role key>`, which is what the real webhook sends, compared in constant time; anything else gets 401 before any DB read, and a missing key on the server gets 500 (fail closed). The event is re-read from the database by `record.id`, and only its stored title and club are used; an unknown event gets 200 and no push.
      - **Tests:** `it.failing` is removed from X1 and X2, which now expect 401 and 0 requests. New tests: X3 (no `Authorization` header → 401), X4 (the webhook key with a made-up event id → 200, no push), and X5 (the webhook key with the real event id but a forged title and club → the stored values go to the real club's subscribers only).
      - **Red run:** all 5 fail as predicted. Every one answered 200 and pushed: X1 3 recipients, X2 the U2 subscriber, X3 3, X4 3, and X5 pushed the forged title to club Z's subscriber. Evidence: [evidence/f19-21-red.txt](evidence/f19-21-red.txt).
+   - **GREEN (25 Nov).** Only `supabase/functions/notify-new-event/index.ts` changed.
+     - **Caller check first,** before the body is parsed or anything is read:
+       - a missing `SUPABASE_SERVICE_ROLE_KEY` → `500` (fails closed);
+       - the bearer token is compared with the service-role key in constant time (SHA-256 of both, then every byte compared);
+       - anything else → `401 {"error":"Unauthorized"}`;
+       - the gateway's `verify_jwt` is no longer relied on.
+     - **The event is re-read** by `record.id` (`events`, `maybeSingle`). An unknown or malformed id → `200 "Event not found"`, with no push. Only the stored `title` and `association_id` are used.
+     - **Results:** X1, X2 and X3 → 401 with 0 requests. X4 → 200 "Event not found". X5 pushed the stored title to K's 3 subscriber tokens and nothing to Z.
+     - **Not tested:** the "key missing" path would need the stack restarted with a modified environment, so it's covered by code review only.
+     - Evidence: [evidence/f19-21-green.txt](evidence/f19-21-green.txt).
+   - **Production check after deploy:**
+     1. K creates a test event in a club with **no** subscribers.
+     2. K confirms in the function's Logs/Invocations that it returned 200 "No subscribers", not 401.
 
-20. **More than 100 recipients are sent in one Expo request, so nobody gets the notification (a defect against R7; functional; medium; open).** Found 25 Nov by R7 case E4.
+     That proves the real webhook's key still passes the new check, without pushing anyone.
+
+20. **More than 100 recipients are sent in one Expo request, so nobody gets the notification (a defect against R7; functional; medium; fixed locally, production pending: K deploys the function).** Found 25 Nov by R7 case E4.
    - **Cause:** `index.ts:124-142` puts every message in a single `fetch`. The comment "Expo chunks them automatically up to 100" is wrong: Expo's push API accepts at most 100 messages per request and rejects the whole request otherwise.
    - **Effect:** with 101 tokens, there is 1 request of 101 messages, which the capture server rejects as Expo would (`400 PUSH_TOO_MANY_NOTIFICATIONS`). The function still answers `200 {"sent":101}`, because the Expo response is only logged (`:144-145`). So for any club with more than 100 subscribed devices, **no one** is notified, and nothing reports it.
    - **Fix direction (not done):** send in chunks of at most 100 and check each response.
@@ -608,13 +623,19 @@ These issues were found by reading the code. They are inspection results to reus
      - **E4** no longer uses `it.failing`. It also expects `200 {sent:101}`.
      - **New E7:** the capture server fails the 2nd request with HTTP 500. The test expects 2 requests, a non-2xx status naming chunk 2/2, and `sent` = 100.
      - **Red run:** both fail as predicted, with 1 request of 101 and `200 {sent:101}`.
+   - **GREEN (25 Nov):**
+     - **What changed:** messages are now sent in chunks of at most 100. A chunk counts only if its HTTP status is 2xx and its body has a `data` array as long as the chunk. Every chunk is attempted. `sent` counts accepted chunks only, and any failure answers `502` naming the chunk.
+     - **E4:** 2 requests (100 + 1), `200 {sent:101}`.
+     - **E7:** `502`, "Expo push failed for chunk 2/2: HTTP 500 …", `sent` 100, `failedChunks` [2].
+     - **Per-ticket errors** are still out of scope (O8).
 
-21. **A database error in `notify-new-event` is silently treated as "no subscribers" (a defect; robustness; low to medium; open).** Found 25 Nov by R7 case E6.
+21. **A database error in `notify-new-event` is silently treated as "no subscribers" (a defect; robustness; low to medium; fixed locally, production pending: K deploys the function).** Found 25 Nov by R7 case E6.
    - **Cause:** the four queries (`index.ts:76-112`) read only `data` and discard `error`.
    - **Effect:** with a local permission error injected on `user_association_subscriptions` (`revoke select` from `service_role`, restored after), the function answered `200 "No subscribers"` and sent nothing. Notifications are lost with no error signal, which is the same silent-success pattern as findings 7 and 17.
    - **Fix direction (not done):** check `error` on each query and return a 5xx.
    - Test: E6.
    - **TDD RED (25 Nov):** E6 no longer uses `it.failing`, and expects a 500 naming the subscriptions step. The red run answered `200 "No subscribers"`, as predicted.
+   - **GREEN (25 Nov):** every query (event, club, subscriptions, push tokens, preferences) now checks `error`, and returns `500 "Failed reading <step>: …"` with no Expo request. E6 now answers `500 "Failed reading subscriptions: permission denied for table user_association_subscriptions"` with 0 requests.
 
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.
@@ -628,6 +649,9 @@ These issues were found by reading the code. They are inspection results to reus
   - When Expo answers HTTP 500, the function also answers `200 {"sent":3}`.
   - Expo's documentation asks senders to stop sending to `DeviceNotRegistered` tokens. R7 doesn't require it, so this is an observation, not a finding.
   - **Risk: low:** stale tokens accumulate, and delivery failures are invisible.
+
+**Before publication** (to do before the repo or the app is made public):
+- **Rotate the service-role key and update the webhook's `Authorization` header** (findings 19–21). The new caller check trusts exactly that key, so it must not have been exposed. After rotating, run the production check under finding 19 again.
 
 **Open questions** (unverified; these are not findings until checked):
 - **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:
