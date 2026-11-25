@@ -533,7 +533,7 @@ These issues were found by reading the code. They are inspection results to reus
      order by objects desc;
      ```
 
-17. **Storage write policies let any user write anywhere in the image buckets, and no one can replace or delete their own photo (a defect; medium; open, not fixed in the finding 16 PR).** Numbered 25 Nov from the storage-policy probe.
+17. **Storage write policies let any user write anywhere in the image buckets, and no one can replace or delete their own photo (a defect; medium; fixed locally, production pending: K applies 009 in the SQL Editor).** Numbered 25 Nov from the storage-policy probe.
    - **What the probe showed** ([evidence/storage-policies-probe.txt](evidence/storage-policies-probe.txt), local stack, as a plain student A). `storage.objects` has only INSERT (`TO authenticated`, `WITH CHECK (bucket_id = …)`) and SELECT (public) policies for `association-images` and `event-images`, and **no UPDATE or DELETE policies**. As a result:
      - A **can upload into B's profile folder** (`users/<B>/…`);
      - A **can upload into a club folder it doesn't administer** (`<clubId>/logo/…`);
@@ -545,6 +545,28 @@ These issues were found by reading the code. They are inspection results to reus
      - Users can never remove or replace their own photos, which is a privacy concern alongside finding 16.
      - The app shows only URLs stored in rows the user controls, so a planted file isn't displayed unless someone links it.
    - **Suggested direction (not done):** path-scoped INSERT, UPDATE and DELETE policies: `users/<auth.uid()>/…` for the owner, and `<clubId>/…` for that club's admins.
+   - **TDD in progress (25 Nov, branch `fix/f17-storage-policies`). RED.**
+     - **The rules being tested** come from the app's real call sites. Club images are `association-images/<clubId>/{logo,banner}/…` (`associationRepositorySupabase.ts:103`). Event images are `event-images/<clubId>/events/…` (`useAddEditEventViewModel.ts:171`), keyed on the **club**, not the event. Profile photos are `association-images/users/<uid>/…` (`userRepositorySupabase.ts:365`).
+     - **Who may write.** Only the owner may insert, upsert or delete a profile photo. Club and event folders are writable only by that club's admin or an app admin of the club's own university. Everything else is denied, and a non-uuid club folder is denied without a server error.
+     - **The test:** `__tests__/db/storagePolicies.db.test.ts` is a decision table of 7 actors × 9 paths × 3 operations (insert, upsert over an existing file, delete), minus anon on its own profile: **186 cells**. The oracle is effect-based, checked as postgres on `storage.objects`.
+     - **Red run:** **66 of 186 cells fail, exactly as predicted.** 42 are inserts that must be denied but succeed (other users' profiles, foreign clubs, other universities, random and non-uuid paths). 24 are upserts and deletes that must be allowed but are denied (own photo, own club). The other 120 cells pass as guards. The file takes about 6 s. Evidence: [evidence/f17-red.txt](evidence/f17-red.txt).
+   - **Prep commit before green:** F16 S2 seeded a club image as a plain student, which the fix forbids. Its setup now makes that user the club's admin first. Only the setup changed, and S2 passed before and after the fix.
+   - **GREEN (25 Nov).** Migration `supabase/migrations/009_fix_storage_policies.sql`:
+     - **Drops** the two bucket-wide INSERT policies.
+     - **Adds 9 per-operation policies,** each `TO authenticated`: INSERT, UPDATE (needed for upsert) and DELETE for profile photos, club images and event images. Each is scoped by path through `storage.foldername(name)`.
+     - **Adds `public.can_manage_club_files(text)`** (`SECURITY DEFINER`, `STABLE`, `search_path = public`). It checks the folder against the uuid format before casting, so a non-uuid folder is denied with a 403 rather than a cast error. The club must be in the actor's university, and the actor must be its admin or an app admin. `EXECUTE` is revoked from `anon` and `public` and granted to `authenticated`.
+     - **Reads** stay public and unchanged.
+   - **Result:** all 186 cells pass: the 66 red cells flipped, and the 120 guards are unchanged. `test:db` gives 348/348 twice, with identical results and no leftovers. F16 S1–S5 and R10 D1–D8 pass. Evidence: [evidence/f17-green.txt](evidence/f17-green.txt).
+   - **App regression check:**
+     - Club logo and banner uploads (edit by the club's admin or an app admin; create by an app admin after the row exists), event images (`<clubId>/events/`) and profile photos (`users/<uid>/`, real `uploadImage` in F16) are all allowed.
+     - `delete-account` uses the service role and is unaffected.
+     - Only the uncalled `uploadEventImage` path is now denied.
+   - **Production pending:** K applies `009_fix_storage_policies.sql` in the SQL Editor. Files planted before the fix are not removed by it.
+   - **Code-review note:** `eventRepositorySupabase.uploadEventImage` (`:75`) writes to `event-images/<eventId>/…` and has no caller. 009 denies that path. It's left in place for now.
+
+18. **A new club's logo and banner are never shown (a defect; low; functional; open, not fixed in the finding 17 PR).** Found 25 Nov while mapping the storage call sites for finding 17.
+   - **Cause:** in create mode, `useAddEditAssociationViewModel.ts:160-168` builds the payload with `logo_url: form.logoUrl` and `banner_url: form.bannerUrl` **before** the images are uploaded at `:186-192`. The URLs returned by `uploadAssociationImage` (`:190`, `:192`) are discarded, and no update follows.
+   - **Effect:** an app admin picks a logo or banner while creating a club. The files are uploaded, but the club row never points to them, so the images never appear and the files are orphaned. Edit mode is not affected.
 
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.

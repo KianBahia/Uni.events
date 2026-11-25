@@ -1,0 +1,2074 @@
+Finding 17 TDD: GREEN run of npm run test:db (verbatim; UUIDs redacted as <uuid>)
+Date: 2026-11-25. Branch fix/f17-storage-policies, migration 009_fix_storage_policies.sql applied by supabase db reset (local). Command: npm run test:db -- --verbose. Local stack http://127.0.0.1:54321 with edge-runtime and storage-api.
+Expected green: all 186 cells pass (66 red cells flipped, 120 guards unchanged); all other suites pass. Run 2 gave identical results.
+-----
+
+> uni-events@1.0.0 test:db
+> jest -c jest.db.config.js --runInBand --verbose
+
+  console.log
+    OBS {"id":"OS:ownProfile:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:ownProfile:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:ownProfile:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:otherProfile:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:otherProfile:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:otherProfile:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:clubC:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:clubC:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:clubC:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:clubD:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:clubD:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:clubD:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:clubE:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:clubE:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:clubE:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:eventC:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:eventC:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:eventC:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:random:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:random:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:random:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:nonUuidClub:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:nonUuidClub:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:nonUuidClub:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:nonUuidEvent:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:nonUuidEvent:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OS:nonUuidEvent:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:ownProfile:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:ownProfile:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:ownProfile:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:otherProfile:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:otherProfile:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:otherProfile:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:clubC:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:clubC:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:clubC:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:clubD:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:clubD:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:clubD:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:clubE:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:clubE:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:clubE:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:eventC:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:eventC:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:eventC:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:random:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:random:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:random:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:nonUuidClub:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:nonUuidClub:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:nonUuidClub:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:nonUuidEvent:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:nonUuidEvent:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"S2:nonUuidEvent:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:ownProfile:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:ownProfile:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:ownProfile:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:otherProfile:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:otherProfile:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:otherProfile:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:clubC:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:clubC:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:clubC:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:clubD:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:clubD:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:clubD:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:clubE:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:clubE:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:clubE:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:eventC:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:eventC:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:eventC:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:random:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:random:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:random:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:nonUuidClub:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:nonUuidClub:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:nonUuidClub:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:nonUuidEvent:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:nonUuidEvent:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"CA:nonUuidEvent:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:ownProfile:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:ownProfile:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:ownProfile:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:otherProfile:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:otherProfile:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:otherProfile:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:clubC:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:clubC:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:clubC:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:clubD:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:clubD:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:clubD:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:clubE:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:clubE:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:clubE:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:eventC:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:eventC:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:eventC:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:random:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:random:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:random:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:nonUuidClub:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:nonUuidClub:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:nonUuidClub:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:nonUuidEvent:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:nonUuidEvent:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OA:nonUuidEvent:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:ownProfile:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:ownProfile:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:ownProfile:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:otherProfile:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:otherProfile:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:otherProfile:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:clubC:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:clubC:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:clubC:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:clubD:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:clubD:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:clubD:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:clubE:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:clubE:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:clubE:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:eventC:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:eventC:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:eventC:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:random:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:random:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:random:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:nonUuidClub:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:nonUuidClub:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:nonUuidClub:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:nonUuidEvent:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:nonUuidEvent:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"AA:nonUuidEvent:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:ownProfile:insert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:ownProfile:upsert","response":{"error":null},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:ownProfile:delete","response":{"error":null,"status":"removed 1"},"effect":true}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:otherProfile:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:otherProfile:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:otherProfile:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:clubC:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:clubC:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:clubC:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:clubD:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:clubD:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:clubD:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:clubE:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:clubE:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:clubE:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:eventC:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:eventC:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:eventC:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:random:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:random:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:random:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:nonUuidClub:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:nonUuidClub:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:nonUuidClub:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:nonUuidEvent:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:nonUuidEvent:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"OU:nonUuidEvent:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:otherProfile:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:otherProfile:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:otherProfile:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:clubC:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:clubC:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:clubC:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:clubD:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:clubD:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:clubD:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:clubE:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:clubE:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:clubE:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:eventC:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:eventC:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:eventC:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:random:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:random:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:random:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:nonUuidClub:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:nonUuidClub:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:nonUuidClub:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:nonUuidEvent:insert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:nonUuidEvent:upsert","response":{"error":"new row violates row-level security policy","status":"403"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+  console.log
+    OBS {"id":"ANON:nonUuidEvent:delete","response":{"error":null,"status":"removed 0"},"effect":false}
+
+      at Object.log (__tests__/db/storagePolicies.db.test.ts:156:15)
+
+PASS __tests__/db/storagePolicies.db.test.ts (5.424 s)
+  F17 storage write policies: decision table
+    ✓ the table has 186 unique cells (2 ms)
+    ✓ OS:ownProfile:insert -> allow (57 ms)
+    ✓ OS:ownProfile:upsert -> allow (34 ms)
+    ✓ OS:ownProfile:delete -> allow (27 ms)
+    ✓ OS:otherProfile:insert -> deny (13 ms)
+    ✓ OS:otherProfile:upsert -> deny (27 ms)
+    ✓ OS:otherProfile:delete -> deny (18 ms)
+    ✓ OS:clubC:insert -> deny (15 ms)
+    ✓ OS:clubC:upsert -> deny (33 ms)
+    ✓ OS:clubC:delete -> deny (26 ms)
+    ✓ OS:clubD:insert -> deny (13 ms)
+    ✓ OS:clubD:upsert -> deny (29 ms)
+    ✓ OS:clubD:delete -> deny (18 ms)
+    ✓ OS:clubE:insert -> deny (15 ms)
+    ✓ OS:clubE:upsert -> deny (31 ms)
+    ✓ OS:clubE:delete -> deny (21 ms)
+    ✓ OS:eventC:insert -> deny (20 ms)
+    ✓ OS:eventC:upsert -> deny (30 ms)
+    ✓ OS:eventC:delete -> deny (22 ms)
+    ✓ OS:random:insert -> deny (15 ms)
+    ✓ OS:random:upsert -> deny (26 ms)
+    ✓ OS:random:delete -> deny (19 ms)
+    ✓ OS:nonUuidClub:insert -> deny (13 ms)
+    ✓ OS:nonUuidClub:upsert -> deny (31 ms)
+    ✓ OS:nonUuidClub:delete -> deny (26 ms)
+    ✓ OS:nonUuidEvent:insert -> deny (11 ms)
+    ✓ OS:nonUuidEvent:upsert -> deny (26 ms)
+    ✓ OS:nonUuidEvent:delete -> deny (17 ms)
+    ✓ S2:ownProfile:insert -> allow (14 ms)
+    ✓ S2:ownProfile:upsert -> allow (25 ms)
+    ✓ S2:ownProfile:delete -> allow (17 ms)
+    ✓ S2:otherProfile:insert -> deny (10 ms)
+    ✓ S2:otherProfile:upsert -> deny (23 ms)
+    ✓ S2:otherProfile:delete -> deny (17 ms)
+    ✓ S2:clubC:insert -> deny (10 ms)
+    ✓ S2:clubC:upsert -> deny (22 ms)
+    ✓ S2:clubC:delete -> deny (17 ms)
+    ✓ S2:clubD:insert -> deny (10 ms)
+    ✓ S2:clubD:upsert -> deny (23 ms)
+    ✓ S2:clubD:delete -> deny (16 ms)
+    ✓ S2:clubE:insert -> deny (10 ms)
+    ✓ S2:clubE:upsert -> deny (25 ms)
+    ✓ S2:clubE:delete -> deny (19 ms)
+    ✓ S2:eventC:insert -> deny (12 ms)
+    ✓ S2:eventC:upsert -> deny (25 ms)
+    ✓ S2:eventC:delete -> deny (15 ms)
+    ✓ S2:random:insert -> deny (13 ms)
+    ✓ S2:random:upsert -> deny (28 ms)
+    ✓ S2:random:delete -> deny (17 ms)
+    ✓ S2:nonUuidClub:insert -> deny (11 ms)
+    ✓ S2:nonUuidClub:upsert -> deny (27 ms)
+    ✓ S2:nonUuidClub:delete -> deny (18 ms)
+    ✓ S2:nonUuidEvent:insert -> deny (13 ms)
+    ✓ S2:nonUuidEvent:upsert -> deny (26 ms)
+    ✓ S2:nonUuidEvent:delete -> deny (20 ms)
+    ✓ CA:ownProfile:insert -> allow (16 ms)
+    ✓ CA:ownProfile:upsert -> allow (30 ms)
+    ✓ CA:ownProfile:delete -> allow (18 ms)
+    ✓ CA:otherProfile:insert -> deny (10 ms)
+    ✓ CA:otherProfile:upsert -> deny (22 ms)
+    ✓ CA:otherProfile:delete -> deny (15 ms)
+    ✓ CA:clubC:insert -> allow (26 ms)
+    ✓ CA:clubC:upsert -> allow (31 ms)
+    ✓ CA:clubC:delete -> allow (15 ms)
+    ✓ CA:clubD:insert -> deny (9 ms)
+    ✓ CA:clubD:upsert -> deny (20 ms)
+    ✓ CA:clubD:delete -> deny (14 ms)
+    ✓ CA:clubE:insert -> deny (9 ms)
+    ✓ CA:clubE:upsert -> deny (20 ms)
+    ✓ CA:clubE:delete -> deny (14 ms)
+    ✓ CA:eventC:insert -> allow (16 ms)
+    ✓ CA:eventC:upsert -> allow (30 ms)
+    ✓ CA:eventC:delete -> allow (15 ms)
+    ✓ CA:random:insert -> deny (8 ms)
+    ✓ CA:random:upsert -> deny (21 ms)
+    ✓ CA:random:delete -> deny (14 ms)
+    ✓ CA:nonUuidClub:insert -> deny (8 ms)
+    ✓ CA:nonUuidClub:upsert -> deny (25 ms)
+    ✓ CA:nonUuidClub:delete -> deny (18 ms)
+    ✓ CA:nonUuidEvent:insert -> deny (12 ms)
+    ✓ CA:nonUuidEvent:upsert -> deny (27 ms)
+    ✓ CA:nonUuidEvent:delete -> deny (16 ms)
+    ✓ OA:ownProfile:insert -> allow (15 ms)
+    ✓ OA:ownProfile:upsert -> allow (26 ms)
+    ✓ OA:ownProfile:delete -> allow (19 ms)
+    ✓ OA:otherProfile:insert -> deny (10 ms)
+    ✓ OA:otherProfile:upsert -> deny (25 ms)
+    ✓ OA:otherProfile:delete -> deny (19 ms)
+    ✓ OA:clubC:insert -> deny (13 ms)
+    ✓ OA:clubC:upsert -> deny (23 ms)
+    ✓ OA:clubC:delete -> deny (20 ms)
+    ✓ OA:clubD:insert -> allow (17 ms)
+    ✓ OA:clubD:upsert -> allow (31 ms)
+    ✓ OA:clubD:delete -> allow (18 ms)
+    ✓ OA:clubE:insert -> deny (12 ms)
+    ✓ OA:clubE:upsert -> deny (25 ms)
+    ✓ OA:clubE:delete -> deny (20 ms)
+    ✓ OA:eventC:insert -> deny (11 ms)
+    ✓ OA:eventC:upsert -> deny (26 ms)
+    ✓ OA:eventC:delete -> deny (16 ms)
+    ✓ OA:random:insert -> deny (11 ms)
+    ✓ OA:random:upsert -> deny (22 ms)
+    ✓ OA:random:delete -> deny (18 ms)
+    ✓ OA:nonUuidClub:insert -> deny (11 ms)
+    ✓ OA:nonUuidClub:upsert -> deny (25 ms)
+    ✓ OA:nonUuidClub:delete -> deny (19 ms)
+    ✓ OA:nonUuidEvent:insert -> deny (12 ms)
+    ✓ OA:nonUuidEvent:upsert -> deny (21 ms)
+    ✓ OA:nonUuidEvent:delete -> deny (16 ms)
+    ✓ AA:ownProfile:insert -> allow (17 ms)
+    ✓ AA:ownProfile:upsert -> allow (28 ms)
+    ✓ AA:ownProfile:delete -> allow (20 ms)
+    ✓ AA:otherProfile:insert -> deny (11 ms)
+    ✓ AA:otherProfile:upsert -> deny (22 ms)
+    ✓ AA:otherProfile:delete -> deny (16 ms)
+    ✓ AA:clubC:insert -> allow (17 ms)
+    ✓ AA:clubC:upsert -> allow (30 ms)
+    ✓ AA:clubC:delete -> allow (20 ms)
+    ✓ AA:clubD:insert -> allow (15 ms)
+    ✓ AA:clubD:upsert -> allow (34 ms)
+    ✓ AA:clubD:delete -> allow (19 ms)
+    ✓ AA:clubE:insert -> deny (12 ms)
+    ✓ AA:clubE:upsert -> deny (29 ms)
+    ✓ AA:clubE:delete -> deny (18 ms)
+    ✓ AA:eventC:insert -> allow (17 ms)
+    ✓ AA:eventC:upsert -> allow (31 ms)
+    ✓ AA:eventC:delete -> allow (20 ms)
+    ✓ AA:random:insert -> deny (13 ms)
+    ✓ AA:random:upsert -> deny (27 ms)
+    ✓ AA:random:delete -> deny (19 ms)
+    ✓ AA:nonUuidClub:insert -> deny (13 ms)
+    ✓ AA:nonUuidClub:upsert -> deny (25 ms)
+    ✓ AA:nonUuidClub:delete -> deny (16 ms)
+    ✓ AA:nonUuidEvent:insert -> deny (13 ms)
+    ✓ AA:nonUuidEvent:upsert -> deny (27 ms)
+    ✓ AA:nonUuidEvent:delete -> deny (21 ms)
+    ✓ OU:ownProfile:insert -> allow (17 ms)
+    ✓ OU:ownProfile:upsert -> allow (31 ms)
+    ✓ OU:ownProfile:delete -> allow (19 ms)
+    ✓ OU:otherProfile:insert -> deny (12 ms)
+    ✓ OU:otherProfile:upsert -> deny (26 ms)
+    ✓ OU:otherProfile:delete -> deny (24 ms)
+    ✓ OU:clubC:insert -> deny (13 ms)
+    ✓ OU:clubC:upsert -> deny (24 ms)
+    ✓ OU:clubC:delete -> deny (18 ms)
+    ✓ OU:clubD:insert -> deny (16 ms)
+    ✓ OU:clubD:upsert -> deny (26 ms)
+    ✓ OU:clubD:delete -> deny (18 ms)
+    ✓ OU:clubE:insert -> deny (13 ms)
+    ✓ OU:clubE:upsert -> deny (26 ms)
+    ✓ OU:clubE:delete -> deny (18 ms)
+    ✓ OU:eventC:insert -> deny (16 ms)
+    ✓ OU:eventC:upsert -> deny (27 ms)
+    ✓ OU:eventC:delete -> deny (19 ms)
+    ✓ OU:random:insert -> deny (11 ms)
+    ✓ OU:random:upsert -> deny (24 ms)
+    ✓ OU:random:delete -> deny (18 ms)
+    ✓ OU:nonUuidClub:insert -> deny (12 ms)
+    ✓ OU:nonUuidClub:upsert -> deny (26 ms)
+    ✓ OU:nonUuidClub:delete -> deny (19 ms)
+    ✓ OU:nonUuidEvent:insert -> deny (14 ms)
+    ✓ OU:nonUuidEvent:upsert -> deny (26 ms)
+    ✓ OU:nonUuidEvent:delete -> deny (17 ms)
+    ✓ ANON:otherProfile:insert -> deny (11 ms)
+    ✓ ANON:otherProfile:upsert -> deny (22 ms)
+    ✓ ANON:otherProfile:delete -> deny (15 ms)
+    ✓ ANON:clubC:insert -> deny (12 ms)
+    ✓ ANON:clubC:upsert -> deny (23 ms)
+    ✓ ANON:clubC:delete -> deny (17 ms)
+    ✓ ANON:clubD:insert -> deny (13 ms)
+    ✓ ANON:clubD:upsert -> deny (26 ms)
+    ✓ ANON:clubD:delete -> deny (18 ms)
+    ✓ ANON:clubE:insert -> deny (11 ms)
+    ✓ ANON:clubE:upsert -> deny (27 ms)
+    ✓ ANON:clubE:delete -> deny (15 ms)
+    ✓ ANON:eventC:insert -> deny (10 ms)
+    ✓ ANON:eventC:upsert -> deny (20 ms)
+    ✓ ANON:eventC:delete -> deny (14 ms)
+    ✓ ANON:random:insert -> deny (9 ms)
+    ✓ ANON:random:upsert -> deny (21 ms)
+    ✓ ANON:random:delete -> deny (18 ms)
+    ✓ ANON:nonUuidClub:insert -> deny (14 ms)
+    ✓ ANON:nonUuidClub:upsert -> deny (25 ms)
+    ✓ ANON:nonUuidClub:delete -> deny (16 ms)
+    ✓ ANON:nonUuidEvent:insert -> deny (11 ms)
+    ✓ ANON:nonUuidEvent:upsert -> deny (24 ms)
+    ✓ ANON:nonUuidEvent:delete -> deny (16 ms)
+
+  console.log
+    OBS {"id":"S0-E1","result":"success","before":[],"after":["A->B:pending"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S0-E2","result":"success","before":[],"after":["B->A:pending"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S0-E3","result":"success","before":[],"after":[]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S0-E4","result":"success","before":[],"after":[]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S0-E5","result":"success","before":[],"after":[]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S1-E1","result":"success","before":["A->B:pending"],"after":["A->B:pending"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S1-E2","result":"success","before":["A->B:pending"],"after":["A->B:accepted"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S1-E3","result":"success","before":["A->B:pending"],"after":["A->B:pending"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S1-E4","result":"success","before":["A->B:pending"],"after":["A->B:pending"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S1-E5","result":"success","before":["A->B:pending"],"after":["A->B:pending"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S2-E1","result":"success","before":["B->A:pending"],"after":["B->A:accepted"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S2-E2","result":"success","before":["B->A:pending"],"after":["B->A:pending"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S2-E3","result":"success","before":["B->A:pending"],"after":["B->A:accepted"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S2-E4","result":"success","before":["B->A:pending"],"after":[]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S2-E5","result":"success","before":["B->A:pending"],"after":["B->A:pending"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S3-E1","result":"success","before":["A->B:accepted"],"after":["A->B:accepted"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S3-E2","result":"success","before":["A->B:accepted"],"after":["A->B:accepted"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S3-E3","result":"success","before":["A->B:accepted"],"after":["A->B:accepted"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S3-E4","result":"success","before":["A->B:accepted"],"after":["A->B:accepted"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"S3-E5","result":"success","before":["A->B:accepted"],"after":[]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"I1","result":"rejected: Cannot friend yourself","before":[],"after":[]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"I2","result":"rejected: Not authenticated","before":[],"after":[]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"I3","result":"rejected: Not authenticated","before":["B->A:pending"],"after":["B->A:pending"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"I4","result":"rejected: Not authenticated","before":["B->A:pending"],"after":["B->A:pending"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+  console.log
+    OBS {"id":"I5","result":"rejected: Not authenticated","before":["A->B:accepted"],"after":["A->B:accepted"]}
+
+      at Object.log (__tests__/db/friendRequestStateMachine.supabase.test.ts:148:15)
+
+PASS __tests__/db/friendRequestStateMachine.supabase.test.ts (6.324 s)
+  R2 friend-request state machine (userRepositorySupabase, local Supabase)
+    ✓ table has exactly one row per cell: 4 states x 5 events + 5 invalid = 25 (590 ms)
+    ✓ S0-E1: S0 + E1 (238 ms)
+    ✓ S0-E2: S0 + E2 (234 ms)
+    ✓ S0-E3: S0 + E3 (finding 7) (230 ms)
+    ✓ S0-E4: S0 + E4 (finding 7) (225 ms)
+    ✓ S0-E5: S0 + E5 (finding 7) (226 ms)
+    ✓ S1-E1: S1 + E1 (225 ms)
+    ✓ S1-E2: S1 + E2 (226 ms)
+    ✓ S1-E3: S1 + E3 (finding 7) (227 ms)
+    ✓ S1-E4: S1 + E4 (finding 7) (232 ms)
+    ✓ S1-E5: S1 + E5 (finding 7) (230 ms)
+    ✓ S2-E1: S2 + E1 (229 ms)
+    ✓ S2-E2: S2 + E2 (227 ms)
+    ✓ S2-E3: S2 + E3 (232 ms)
+    ✓ S2-E4: S2 + E4 (228 ms)
+    ✓ S2-E5: S2 + E5 (finding 7) (220 ms)
+    ✓ S3-E1: S3 + E1 (229 ms)
+    ✓ S3-E2: S3 + E2 (225 ms)
+    ✓ S3-E3: S3 + E3 (finding 7) (228 ms)
+    ✓ S3-E4: S3 + E4 (finding 7) (225 ms)
+    ✓ S3-E5: S3 + E5 (227 ms)
+    ✓ I1: S0 + I1 (228 ms)
+    ✓ I2: S0 + I2 (223 ms)
+    ✓ I3: S2 + I3 (237 ms)
+    ✓ I4: S2 + I4 (224 ms)
+    ✓ I5: S3 + I5 (225 ms)
+
+  console.log
+    OBS {"id":"discovered","fks":["association_admins.user_id -> users","auth.identities.user_id -> auth.users","auth.mfa_factors.user_id -> auth.users","auth.oauth_authorizations.user_id -> auth.users","auth.oauth_consents.user_id -> auth.users","auth.one_time_tokens.user_id -> auth.users","auth.sessions.user_id -> auth.users","auth.webauthn_challenges.user_id -> auth.users","auth.webauthn_credentials.user_id -> auth.users","event_attendees.user_id -> users","friend_requests.addressee_id -> users","friend_requests.requester_id -> users","push_tokens.user_id -> users","user_association_subscriptions.user_id -> users","user_follows.follower_id -> users","user_follows.following_id -> users","users.id -> auth.users"]}
+
+      at Object.log (__tests__/db/deleteAccount.db.test.ts:138:11)
+
+  console.log
+    OBS {"id":"D1","status":200,"body":{"success":true},"before":{"association_admins.user_id":1,"auth.identities.user_id":1,"auth.mfa_factors.user_id":0,"auth.oauth_authorizations.user_id":0,"auth.oauth_consents.user_id":0,"auth.one_time_tokens.user_id":0,"auth.sessions.user_id":1,"auth.webauthn_challenges.user_id":0,"auth.webauthn_credentials.user_id":0,"event_attendees.user_id":1,"friend_requests.addressee_id":0,"friend_requests.requester_id":1,"push_tokens.user_id":1,"user_association_subscriptions.user_id":1,"user_follows.follower_id":1,"user_follows.following_id":1,"users.id":1,"auth.users.id":1}}
+
+      at Object.log (__tests__/db/deleteAccount.db.test.ts:174:13)
+
+  console.log
+    OBS {"id":"D3","status":401,"body":{"error":"Missing Authorization header"}}
+
+      at Object.log (__tests__/db/deleteAccount.db.test.ts:201:13)
+
+  console.log
+    OBS {"id":"D4","status":401,"body":{"code":"UNAUTHORIZED_INVALID_JWT_FORMAT","message":"Invalid JWT format","msg":"Invalid JWT format"}}
+
+      at Object.log (__tests__/db/deleteAccount.db.test.ts:211:13)
+
+  console.log
+    OBS {"id":"D6","status":401,"body":{"error":"Not authenticated"}}
+
+      at Object.log (__tests__/db/deleteAccount.db.test.ts:238:13)
+
+  console.log
+    OBS {"id":"D7","clubRemains":1,"eventRemains":1,"remainingAdmins":0}
+
+      at Object.log (__tests__/db/deleteAccount.db.test.ts:255:13)
+
+  console.log
+    OBS {"id":"D8-partial","status":500,"body":{"error":"Failed deleting from association_admins: R10 fault injection"},"partial":{"association_admins.user_id":1,"auth.identities.user_id":1,"auth.mfa_factors.user_id":0,"auth.oauth_authorizations.user_id":0,"auth.oauth_consents.user_id":0,"auth.one_time_tokens.user_id":0,"auth.sessions.user_id":1,"auth.webauthn_challenges.user_id":0,"auth.webauthn_credentials.user_id":0,"event_attendees.user_id":0,"friend_requests.addressee_id":0,"friend_requests.requester_id":1,"push_tokens.user_id":1,"user_association_subscriptions.user_id":0,"user_follows.follower_id":1,"user_follows.following_id":1,"users.id":1,"auth.users.id":1},"victimCanStillSignIn":true}
+
+      at Object.log (__tests__/db/deleteAccount.db.test.ts:280:13)
+
+PASS __tests__/db/deleteAccount.db.test.ts (5.113 s)
+  R10 delete-account
+    ✓ discovered user-owned tables all have a seeding recipe (oracle guard) (343 ms)
+    ✓ D1 the victim deletes itself: 200, no rows anywhere, auth user gone, old password rejected (586 ms)
+    ✓ D2 isolation: the bystander keeps every row not shared with the victim (572 ms)
+    ✓ D3 no Authorization header: 401 and nothing deleted (542 ms)
+    ✓ D4 garbage JWT: 401 and nothing deleted (557 ms)
+    ✓ D5 a body naming the bystander is ignored: only the caller is deleted (751 ms)
+    ✓ D6 the dead token after deletion is rejected cleanly (non-2xx JSON error) (337 ms)
+    ✓ D7 the only admin of a club deletes their account: club and events remain, only the admin link goes (355 ms)
+    ✓ D8 fault injection: a failing middle step returns a non-2xx error naming it, and a retry completes (656 ms)
+
+  console.log
+    OBS {"id":"S1","status":200,"body":{"success":true},"objects":0,"url1":400,"url2":400}
+
+      at Object.log (__tests__/db/deleteAccountStorage.db.test.ts:111:13)
+
+  console.log
+    OBS {"id":"S4","status":200,"left":0}
+
+      at Object.log (__tests__/db/deleteAccountStorage.db.test.ts:160:13)
+
+  console.log
+    OBS {"id":"S5","status":500,"body":{"error":"Failed deleting profile photos: remove users/<uuid>: database error, code: P0001"},"usersRow":1,"authRow":1}
+
+      at Object.log (__tests__/db/deleteAccountStorage.db.test.ts:185:13)
+
+PASS __tests__/db/deleteAccountStorage.db.test.ts
+  finding 16: delete-account removes the user's profile photos
+    ✓ S1 the victim's photos are removed and their public URLs stop serving the image (713 ms)
+    ✓ S2 the bystander's photos and a club image are untouched (412 ms)
+    ✓ S3 a user with no photos still deletes fine (273 ms)
+    ✓ S4 more than one list() page of photos (105) is removed completely (516 ms)
+    ✓ S5 if removing the photos fails, the function reports the photo step and the account stays intact (300 ms)
+
+  console.log
+    OBS {"id":"associations:SELECT:own:S","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:own:CA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:own:OA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:own:AA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:other:S","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:other:CA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:other:OA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:SELECT:other:AA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:own:S","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:own:CA","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:own:OA","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:other:S","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:other:CA","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:other:OA","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:INSERT:other:AA","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:UPDATE:other:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"associations:DELETE:other:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:SELECT:own:S","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:SELECT:own:CA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:SELECT:own:OA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:SELECT:own:AA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:SELECT:other:S","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:SELECT:other:CA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:SELECT:other:OA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:SELECT:other:AA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:INSERT:own:S","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:INSERT:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:INSERT:own:OA","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:INSERT:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:INSERT:other:S","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:INSERT:other:CA","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:INSERT:other:OA","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:INSERT:other:AA","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:UPDATE:other:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:DELETE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:DELETE:own:CA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:DELETE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:DELETE:own:AA","error":null,"apiRows":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:DELETE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:DELETE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:DELETE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"events:DELETE:other:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:own:S","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:own:CA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:own:OA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:own:AA","error":null,"apiRows":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:other:S","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:other:CA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:other:OA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:SELECT:other:AA","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:own:S","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:own:CA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:own:OA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:own:AA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:other:S","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:other:CA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:other:OA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:INSERT:other:AA","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:own:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:own:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:UPDATE:other:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:own:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:own:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:own:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:own:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:other:S","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:other:CA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:other:OA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"event_attendees:DELETE:other:AA","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N1:associations:SELECT","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N2:associations:INSERT","error":"42501 new row violates row-level security policy for table \"associations\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N3:associations:UPDATE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N4:associations:DELETE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N5:events:SELECT","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N6:events:INSERT","error":"42501 new row violates row-level security policy for table \"events\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N7:events:UPDATE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N8:events:DELETE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N9:event_attendees:SELECT","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N10:event_attendees:INSERT","error":"42501 new row violates row-level security policy for table \"event_attendees\"","apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N11:event_attendees:UPDATE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"N12:event_attendees:DELETE","error":null,"apiRows":null,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:222:13)
+
+  console.log
+    OBS {"id":"X1","error":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:273:17)
+
+  console.log
+    OBS {"id":"X2","error":null,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:273:17)
+
+  console.log
+    OBS {"id":"P1","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:304:13)
+
+  console.log
+    OBS {"id":"P2","error":null,"apiRows":0,"effect":false}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:304:13)
+
+  console.log
+    OBS {"id":"P3","result":{"success":true},"owners":["S"]}
+
+      at Object.log (__tests__/db/rlsPolicies.db.test.ts:323:13)
+
+  console.log
+    OBS {"id":"P4","saveA":{"success":true},"removeA":{"success":true},"saveB":{"success":true},"owners":["B"]}
+
+      at Object.log (__tests__/db/rlsPolicies.db.test.ts:338:13)
+
+  console.log
+    OBS {"id":"F1","storedAuthEmailDomain":"epfl.ch","usersRow":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:362:17)
+
+  console.log
+    OBS {"id":"F2","storedAuthEmailDomain":"epfl.ch","usersRow":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:362:17)
+
+  console.log
+    OBS {"id":"F3","storedAuthEmailDomain":"epfl.ch","usersRow":1,"effect":true}
+
+      at log (__tests__/db/rlsPolicies.db.test.ts:362:17)
+
+PASS __tests__/db/rlsPolicies.db.test.ts
+  R8 RLS decision table (96 cells)
+    ✓ the table has 96 unique cells (1 ms)
+    ✓ associations:SELECT:own:S -> allow (R8 read clause) (17 ms)
+    ✓ associations:SELECT:own:CA -> allow (R8 read clause) (6 ms)
+    ✓ associations:SELECT:own:OA -> allow (R8 read clause) (5 ms)
+    ✓ associations:SELECT:own:AA -> allow (R8 read clause) (6 ms)
+    ✓ associations:SELECT:other:S -> deny (R8 read clause) (4 ms)
+    ✓ associations:SELECT:other:CA -> deny (R8 read clause) (4 ms)
+    ✓ associations:SELECT:other:OA -> deny (R8 read clause) (3 ms)
+    ✓ associations:SELECT:other:AA -> deny (R8 read clause) (3 ms)
+    ✓ associations:INSERT:own:S -> deny (R8 write clause, D2) (2 ms)
+    ✓ associations:INSERT:own:CA -> deny (R8 write clause, D2) (2 ms)
+    ✓ associations:INSERT:own:OA -> deny (R8 write clause, D2) (3 ms)
+    ✓ associations:INSERT:own:AA -> allow (R8 write clause, D2) (2 ms)
+    ✓ associations:INSERT:other:S -> deny (D1) (3 ms)
+    ✓ associations:INSERT:other:CA -> deny (D1) (2 ms)
+    ✓ associations:INSERT:other:OA -> deny (D1) (3 ms)
+    ✓ associations:INSERT:other:AA -> deny (D1) (2 ms)
+    ✓ associations:UPDATE:own:S -> deny (R8 write clause, D3) (5 ms)
+    ✓ associations:UPDATE:own:CA -> allow (R8 write clause, D3) (6 ms)
+    ✓ associations:UPDATE:own:OA -> deny (R8 write clause, D3) (5 ms)
+    ✓ associations:UPDATE:own:AA -> allow (R8 write clause, D3) (6 ms)
+    ✓ associations:UPDATE:other:S -> deny (D1) (4 ms)
+    ✓ associations:UPDATE:other:CA -> deny (D1) (6 ms)
+    ✓ associations:UPDATE:other:OA -> deny (D1) (4 ms)
+    ✓ associations:UPDATE:other:AA -> deny (D1) (4 ms)
+    ✓ associations:DELETE:own:S -> deny (R8 write clause, D3) (5 ms)
+    ✓ associations:DELETE:own:CA -> allow (R8 write clause, D3) (5 ms)
+    ✓ associations:DELETE:own:OA -> deny (R8 write clause, D3) (4 ms)
+    ✓ associations:DELETE:own:AA -> allow (R8 write clause, D3) (5 ms)
+    ✓ associations:DELETE:other:S -> deny (D1) (4 ms)
+    ✓ associations:DELETE:other:CA -> deny (D1) (4 ms)
+    ✓ associations:DELETE:other:OA -> deny (D1) (5 ms)
+    ✓ associations:DELETE:other:AA -> deny (D1) (4 ms)
+    ✓ events:SELECT:own:S -> allow (R8 read clause) (4 ms)
+    ✓ events:SELECT:own:CA -> allow (R8 read clause) (3 ms)
+    ✓ events:SELECT:own:OA -> allow (R8 read clause) (4 ms)
+    ✓ events:SELECT:own:AA -> allow (R8 read clause) (3 ms)
+    ✓ events:SELECT:other:S -> deny (R8 read clause) (5 ms)
+    ✓ events:SELECT:other:CA -> deny (R8 read clause) (3 ms)
+    ✓ events:SELECT:other:OA -> deny (R8 read clause) (4 ms)
+    ✓ events:SELECT:other:AA -> deny (R8 read clause) (4 ms)
+    ✓ events:INSERT:own:S -> deny (R8 write clause) (4 ms)
+    ✓ events:INSERT:own:CA -> allow (R8 write clause) (4 ms)
+    ✓ events:INSERT:own:OA -> deny (R8 write clause) (4 ms)
+    ✓ events:INSERT:own:AA -> allow (R8 write clause) (4 ms)
+    ✓ events:INSERT:other:S -> deny (D1) (5 ms)
+    ✓ events:INSERT:other:CA -> deny (D1) (2 ms)
+    ✓ events:INSERT:other:OA -> deny (D1) (3 ms)
+    ✓ events:INSERT:other:AA -> deny (D1) (4 ms)
+    ✓ events:UPDATE:own:S -> deny (R8 write clause) (5 ms)
+    ✓ events:UPDATE:own:CA -> allow (R8 write clause) (6 ms)
+    ✓ events:UPDATE:own:OA -> deny (R8 write clause) (4 ms)
+    ✓ events:UPDATE:own:AA -> allow (R8 write clause) (7 ms)
+    ✓ events:UPDATE:other:S -> deny (D1) (6 ms)
+    ✓ events:UPDATE:other:CA -> deny (D1) (6 ms)
+    ✓ events:UPDATE:other:OA -> deny (D1) (5 ms)
+    ✓ events:UPDATE:other:AA -> deny (D1) (7 ms)
+    ✓ events:DELETE:own:S -> deny (R8 write clause) (5 ms)
+    ✓ events:DELETE:own:CA -> allow (R8 write clause) (6 ms)
+    ✓ events:DELETE:own:OA -> deny (R8 write clause) (4 ms)
+    ✓ events:DELETE:own:AA -> allow (R8 write clause) (5 ms)
+    ✓ events:DELETE:other:S -> deny (D1) (5 ms)
+    ✓ events:DELETE:other:CA -> deny (D1) (6 ms)
+    ✓ events:DELETE:other:OA -> deny (D1) (6 ms)
+    ✓ events:DELETE:other:AA -> deny (D1) (8 ms)
+    ✓ event_attendees:SELECT:own:S -> allow (R8 read clause) (5 ms)
+    ✓ event_attendees:SELECT:own:CA -> allow (R8 read clause) (5 ms)
+    ✓ event_attendees:SELECT:own:OA -> allow (R8 read clause) (3 ms)
+    ✓ event_attendees:SELECT:own:AA -> allow (R8 read clause) (4 ms)
+    ✓ event_attendees:SELECT:other:S -> deny (R8 read clause) (4 ms)
+    ✓ event_attendees:SELECT:other:CA -> deny (R8 read clause) (5 ms)
+    ✓ event_attendees:SELECT:other:OA -> deny (R8 read clause) (4 ms)
+    ✓ event_attendees:SELECT:other:AA -> deny (R8 read clause) (4 ms)
+    ✓ event_attendees:INSERT:own:S -> deny (R8 owner clause, D4) (4 ms)
+    ✓ event_attendees:INSERT:own:CA -> deny (R8 owner clause, D4) (5 ms)
+    ✓ event_attendees:INSERT:own:OA -> deny (R8 owner clause, D4) (7 ms)
+    ✓ event_attendees:INSERT:own:AA -> deny (R8 owner clause, D4) (5 ms)
+    ✓ event_attendees:INSERT:other:S -> deny (D1) (3 ms)
+    ✓ event_attendees:INSERT:other:CA -> deny (D1) (3 ms)
+    ✓ event_attendees:INSERT:other:OA -> deny (D1) (3 ms)
+    ✓ event_attendees:INSERT:other:AA -> deny (D1) (3 ms)
+    ✓ event_attendees:UPDATE:own:S -> deny (R8 owner clause, D4) (5 ms)
+    ✓ event_attendees:UPDATE:own:CA -> deny (R8 owner clause, D4) (4 ms)
+    ✓ event_attendees:UPDATE:own:OA -> deny (R8 owner clause, D4) (4 ms)
+    ✓ event_attendees:UPDATE:own:AA -> deny (R8 owner clause, D4) (4 ms)
+    ✓ event_attendees:UPDATE:other:S -> deny (D1) (4 ms)
+    ✓ event_attendees:UPDATE:other:CA -> deny (D1) (3 ms)
+    ✓ event_attendees:UPDATE:other:OA -> deny (D1) (4 ms)
+    ✓ event_attendees:UPDATE:other:AA -> deny (D1) (3 ms)
+    ✓ event_attendees:DELETE:own:S -> deny (R8 owner clause, D4) (4 ms)
+    ✓ event_attendees:DELETE:own:CA -> deny (R8 owner clause, D4) (3 ms)
+    ✓ event_attendees:DELETE:own:OA -> deny (R8 owner clause, D4) (4 ms)
+    ✓ event_attendees:DELETE:own:AA -> deny (R8 owner clause, D4) (5 ms)
+    ✓ event_attendees:DELETE:other:S -> deny (D1) (3 ms)
+    ✓ event_attendees:DELETE:other:CA -> deny (D1) (3 ms)
+    ✓ event_attendees:DELETE:other:OA -> deny (D1) (4 ms)
+    ✓ event_attendees:DELETE:other:AA -> deny (D1) (3 ms)
+  R8 anon (D5): N1-N12
+    ✓ N1:associations:SELECT -> deny (5 ms)
+    ✓ N2:associations:INSERT -> deny (3 ms)
+    ✓ N3:associations:UPDATE -> deny (8 ms)
+    ✓ N4:associations:DELETE -> deny (7 ms)
+    ✓ N5:events:SELECT -> deny (6 ms)
+    ✓ N6:events:INSERT -> deny (4 ms)
+    ✓ N7:events:UPDATE -> deny (4 ms)
+    ✓ N8:events:DELETE -> deny (4 ms)
+    ✓ N9:event_attendees:SELECT -> deny (3 ms)
+    ✓ N10:event_attendees:INSERT -> deny (2 ms)
+    ✓ N11:event_attendees:UPDATE -> deny (4 ms)
+    ✓ N12:event_attendees:DELETE -> deny (5 ms)
+  R8 self-enrolment: X1-X2
+    ✓ X1 student enrols itself in the own-university event -> true (3 ms)
+    ✓ X2 student enrols itself in the other-university event -> false (15 ms)
+  push_tokens policies: P1-P4
+    ✓ P1 user B cannot read user A's push token (O2) (7 ms)
+    ✓ P2 an anonymous client cannot read user A's push token (O2) (4 ms)
+    ✓ P3 the app's token save (pushTokens.savePushToken) stores the token for the signed-in user (finding 15) (8 ms)
+    ✓ P4 same device, new user: after A signs out (removePushToken), B's save owns the token (findings 14/15 edge case) (12 ms)
+  handle_new_user domain case: F1-F3
+    ✓ F1 auth user on epfl.ch gets a public.users row for EPFL (R9; finding 1) (59 ms)
+    ✓ F2 auth user on EPFL.CH gets a public.users row for EPFL (R9; finding 1) (53 ms)
+    ✓ F3 auth user on Epfl.Ch gets a public.users row for EPFL (R9; finding 1) (60 ms)
+
+PASS __tests__/db/smoke.test.ts
+  local Supabase smoke test
+    ✓ S1 schema and seed are applied: universities contains epfl.ch (438 ms)
+    S2 trigger and RLS
+      ✓ the handle_new_user trigger created the public.users row (seen by the service client) (3 ms)
+      ✓ an anonymous client cannot read users (RLS is on) (2 ms)
+
+Test Suites: 6 passed, 6 total
+Tests:       348 passed, 348 total
+Snapshots:   0 total
+Time:        21.487 s, estimated 23 s
+Ran all test suites.
