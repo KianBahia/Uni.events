@@ -656,6 +656,27 @@ These issues were found by reading the code. They are inspection results to reus
    - **TDD RED (25 Nov):** E6 no longer uses `it.failing`, and expects a 500 naming the subscriptions step. The red run answered `200 "No subscribers"`, as predicted.
    - **GREEN (25 Nov):** every query (event, club, subscriptions, push tokens, preferences) now checks `error`, and returns `500 "Failed reading <step>: …"` with no Expo request. E6 now answers `500 "Failed reading subscriptions: permission denied for table user_association_subscriptions"` with 0 requests.
 
+22. **The same event can show a different price on its card and on its details page (a defect; functional; low; open, not fixed).** Found 25 Nov while scoping mutation testing ([mutation-analysis.md](mutation-analysis.md)).
+   - **Cause:** two price formatters exist.
+     - `EventCard` (lists, Home, calendar) uses `formatEventPrice` (`src/model/event/Event.ts:26-30`).
+     - The details screen has its own private copy, `formatPrice` (`app/event-details/[id]/index.tsx:24-28`).
+     - They treat a missing or zero amount differently.
+   - **Effect:** they differ on 8 of 36 inputs (every `price_type` × amounts `null`, 0, 25, 12.5, 0.005, 999999.99 × currency `CHF` or `null`). Both functions were run on the same inputs, with no app change. Free events, and paid or donation events with a non-zero amount, match.
+
+     | Input (`price_type`, `price_amount`, `price_currency`) | Card (`formatEventPrice`) | Details page |
+     |---|---|---|
+     | paid, `null`, CHF | Free | Paid |
+     | paid, `null`, `null` | Free | Paid |
+     | paid, 0, CHF | CHF 0.00 | Paid |
+     | paid, 0, `null` | CHF 0.00 | Paid |
+     | donation, `null`, CHF | Free | Donation |
+     | donation, `null`, `null` | Free | Donation |
+     | donation, 0, CHF | CHF 0.00 | Donation |
+     | donation, 0, `null` | CHF 0.00 | Donation |
+   - **Which output is right is a spec question.** R1's current spec matches the card ("Free" when the amount is null). But "Free" for an event whose type is `paid` or `donation` is itself questionable: a paid event with no amount entered isn't necessarily free. The fix should decide the rule first, then use one formatter in both places.
+   - **Severity: low.** It's a display inconsistency; no data or access is affected. It only happens for paid or donation events saved without an amount, or with 0.
+   - **Fix direction (not done):** decide the null/0 rule for `paid` and `donation` (update R1), then make the details screen use `formatEventPrice`.
+
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.
 - **O7: `delete-account` is not atomic** (24 Nov, R10 case D8).

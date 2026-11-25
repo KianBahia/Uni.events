@@ -117,6 +117,38 @@ describe('useChangePasswordViewModel', () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
+  // ── R11: minimum password length boundary (MIN_PASSWORD_LENGTH = 6) ──
+
+  describe('R11 new-password length boundary', () => {
+    it('5 characters (one below the minimum) is rejected without calling supabase', async () => {
+      const { result } = renderHook(() => useChangePasswordViewModel());
+      act(() => {
+        result.current.setOldPassword('correctpass');
+        result.current.setNewPassword('12345');
+        result.current.setConfirmPassword('12345');
+      });
+      await act(async () => { await result.current.submit(jest.fn()); });
+      expect(result.current.error).toBe('New password must be at least 6 characters.');
+      expect(mockSignIn).not.toHaveBeenCalled();
+    });
+
+    it('exactly 6 characters (the minimum) is accepted and the change proceeds', async () => {
+      mockSignIn.mockResolvedValueOnce({ data: {}, error: null });
+      mockUpdateUser.mockResolvedValueOnce({ data: {}, error: null });
+      const { result } = renderHook(() => useChangePasswordViewModel());
+      act(() => {
+        result.current.setOldPassword('correctpass');
+        result.current.setNewPassword('123456');
+        result.current.setConfirmPassword('123456');
+      });
+      const onSuccess = jest.fn();
+      await act(async () => { await result.current.submit(onSuccess); });
+      expect(result.current.error).toBeNull();
+      expect(mockUpdateUser).toHaveBeenCalledWith({ password: '123456' });
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
   // ── Forgot password (reset via email) ─────────────────────────────
 
   it('sends a reset email to the current user and shows a confirmation', async () => {

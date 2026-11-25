@@ -128,6 +128,22 @@ describe('useManageFriendsViewModel', () => {
 
   // ── removeFriend ─────────────────────────────────────────────────
 
+  // Friends list (Manage Friends, user-visible): shown alphabetically by name, whatever the order
+  // the friendships were made in. Two or more friends, so the ordering is actually exercised.
+  it('friends list: two friends made in reverse order are shown alphabetically', async () => {
+    for (const friend of ['user303', 'user202']) { // Charlie first, then Bella
+      userRepositoryLocal.simulateLogin('user101');
+      await userRepositoryLocal.sendFriendRequest(friend);
+      userRepositoryLocal.simulateLogin(friend);
+      await userRepositoryLocal.acceptFriendRequest('user101');
+    }
+    userRepositoryLocal.simulateLogin('user101');
+
+    const { result } = renderHook(() => useManageFriendsViewModel());
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+    expect(result.current.friends.map((u) => u.display_name)).toEqual(['Bella', 'Charlie']);
+  });
+
   it('removeFriend removes an existing friend from the list', async () => {
     userRepositoryLocal.simulateLogin('user202');
     await userRepositoryLocal.sendFriendRequest('user101');

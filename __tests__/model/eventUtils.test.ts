@@ -26,6 +26,11 @@ describe('formatEventPrice', () => {
     expect(formatEventPrice({ price_type: 'free', price_amount: null, price_currency: null })).toBe('Free');
   });
 
+  // R1 partition "free with an amount": price_type 'free' wins over a stored amount.
+  it('R1: returns "Free" for a free event even when an amount is stored', () => {
+    expect(formatEventPrice({ price_type: 'free', price_amount: 10, price_currency: 'CHF' })).toBe('Free');
+  });
+
   it('returns "Free" when price_amount is null even if type is paid', () => {
     expect(formatEventPrice({ price_type: 'paid', price_amount: null, price_currency: 'CHF' })).toBe('Free');
   });
