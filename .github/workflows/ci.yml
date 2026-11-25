@@ -103,7 +103,12 @@ jobs:
 
       # The DB tests need Postgres, Auth (gotrue), PostgREST, the Kong gateway, the edge runtime
       # (R10 calls the delete-account function) and storage-api (finding 16: profile photos).
+      # EXPO_PUSH_URL (R7) reaches notify-new-event through config.jsonc edge_runtime.secrets and
+      # points it at the test's capture server on the runner host. On Linux the CLI maps
+      # host.docker.internal to the host gateway, so the function container can reach it.
       - name: Start local Supabase (migrations + seed)
+        env:
+          EXPO_PUSH_URL: http://host.docker.internal:54390/--/api/v2/push/send
         run: >
           supabase start
           -x realtime,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor
