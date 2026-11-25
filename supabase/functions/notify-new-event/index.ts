@@ -5,6 +5,23 @@
  * table. Looks up all users subscribed to that association, fetches their push
  * tokens, and sends an Expo push notification to each device.
  *
+ * WHO MAY CALL IT (finding 19)
+ * ────────────────────────────
+ * Only the database webhook. It sends `Authorization: Bearer <service_role key>`; any other caller
+ * (the public anon key, a user's JWT, no header) gets 401 before anything is read or sent. The
+ * check is done here, not left to the gateway's verify_jwt, which accepts any valid JWT. If the
+ * function has no SUPABASE_SERVICE_ROLE_KEY, it fails closed (500).
+ * The payload is not trusted: the event is re-read from the database by record.id, and only the
+ * stored title and association_id are used. An unknown event id sends nothing (200).
+ *
+ * ERRORS (findings 20, 21)
+ * ────────────────────────
+ * Every query's error is checked and reported as a 500 naming the step, with nothing sent.
+ * Expo accepts at most 100 messages per request, so messages go in chunks of 100. Each chunk's
+ * HTTP status and body are checked; `sent` counts only accepted chunks, and a failed chunk is
+ * reported with a 502 naming it. (Per-ticket errors such as DeviceNotRegistered are not handled:
+ * docs/testing/requirements.md, O8.)
+ *
  * HOW TO DEPLOY
  * ─────────────
  * 1. Install the Supabase CLI:  npm install -g supabase
@@ -20,26 +37,24 @@
  *   • Events:   INSERT
  *   • Type:     Supabase Edge Functions
  *   • Function: notify-new-event
+ *   • Headers:  Authorization: Bearer <service_role key>
  *
  * REQUIRED DATABASE TABLES (run these SQL migrations in the Supabase SQL editor)
  * ───────────────────────────────────────────────────────────────────────────────
- * See supabase/migrations/add_push_tokens.sql
+ * See supabase/migrations/006_add_push_tokens.sql
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 // Overridable for local tests only (they point it at a capture server); unset or empty = Expo.
 const EXPO_PUSH_URL = Deno.env.get('EXPO_PUSH_URL') || 'https://exp.host/--/api/v2/push/send'
+const EXPO_CHUNK = 100 // Expo's documented maximum number of messages per request
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 interface WebhookPayload {
-  type: 'INSERT'
+  type: string
   table: string
-  record: {
-    id: string
-    association_id: string
-    title: string
-    [key: string]: unknown
-  }
+  record?: { id?: unknown; [key: string]: unknown }
 }
 
 interface ExpoPushMessage {
@@ -51,69 +66,107 @@ interface ExpoPushMessage {
   channelId?: string
 }
 
+function json(body: unknown, status: number) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+/** Compares two secrets in constant time (SHA-256 both, then compare every byte). */
+async function sameSecret(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder()
+  const [ha, hb] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ])
+  const x = new Uint8Array(ha)
+  const y = new Uint8Array(hb)
+  let diff = 0
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i]
+  return diff === 0
+}
+
+const failed = (step: string, error: { message?: string }) =>
+  json({ error: `Failed reading ${step}: ${error.message ?? String(error)}` }, 500)
+
 Deno.serve(async (req: Request) => {
-  console.log('notify-new-event: request received', req.method)
   try {
-    const body = await req.text()
-    console.log('notify-new-event: raw body', body.slice(0, 200))
+    // 0. Only the database webhook (service-role bearer token) may call this function.
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    if (!serviceRoleKey) {
+      return json({ error: 'Server missing SUPABASE_SERVICE_ROLE_KEY' }, 500)
+    }
+    const bearer = (req.headers.get('Authorization') ?? '').match(/^Bearer\s+(.+)$/i)?.[1]?.trim()
+    if (!bearer || !(await sameSecret(bearer, serviceRoleKey))) {
+      return json({ error: 'Unauthorized' }, 401)
+    }
 
-    const payload: WebhookPayload = JSON.parse(body)
-    console.log('notify-new-event: payload type', payload.type, 'table', payload.table)
-
+    const payload: WebhookPayload = JSON.parse(await req.text())
     if (payload.type !== 'INSERT' || payload.table !== 'events') {
       return new Response('Not an event insert', { status: 200 })
     }
 
-    const { id: eventId, association_id: associationId, title: eventTitle } = payload.record
+    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, serviceRoleKey)
+
+    // 1. Re-read the event: never trust the payload's title or association_id.
+    const recordId = payload.record?.id
+    if (typeof recordId !== 'string' || !UUID.test(recordId)) {
+      return new Response('Event not found', { status: 200 })
+    }
+    const { data: event, error: eventError } = await supabase
+      .from('events')
+      .select('id, title, association_id')
+      .eq('id', recordId)
+      .maybeSingle()
+    if (eventError) return failed('event', eventError)
+    if (!event) return new Response('Event not found', { status: 200 })
+
+    const eventId: string = event.id
+    const associationId: string = event.association_id
+    const eventTitle: string = event.title
     console.log('notify-new-event: event', eventId, 'assoc', associationId)
 
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    )
-    console.log('notify-new-event: supabase client created')
-
-    // 1. Find the association name
-    const { data: association } = await supabase
+    // 2. The association name
+    const { data: association, error: associationError } = await supabase
       .from('associations')
       .select('name')
       .eq('id', associationId)
-      .single()
-
+      .maybeSingle()
+    if (associationError) return failed('club', associationError)
     const assocName = association?.name ?? 'A club'
 
-    // 2. Find all users subscribed to this association
-    const { data: subscriptions } = await supabase
+    // 3. Users subscribed to this association
+    const { data: subscriptions, error: subscriptionsError } = await supabase
       .from('user_association_subscriptions')
       .select('user_id')
       .eq('association_id', associationId)
-
+    if (subscriptionsError) return failed('subscriptions', subscriptionsError)
     if (!subscriptions?.length) {
       return new Response('No subscribers', { status: 200 })
     }
 
     const userIds = subscriptions.map((s: { user_id: string }) => s.user_id)
 
-    // 3. Fetch their push tokens and check notification preferences
-    const { data: tokenRows } = await supabase
+    // 4. Their push tokens
+    const { data: tokenRows, error: tokensError } = await supabase
       .from('push_tokens')
       .select('token, user_id')
       .in('user_id', userIds)
-
+    if (tokensError) return failed('push tokens', tokensError)
     if (!tokenRows?.length) {
       return new Response('No push tokens', { status: 200 })
     }
 
-    // 4. Filter to users who have new-event notifications enabled
-    //    (preference stored as a column on the users table — add it via migration)
-    const { data: userPrefs } = await supabase
+    // 5. Only users who have new-event notifications enabled
+    const { data: userPrefs, error: prefsError } = await supabase
       .from('users')
       .select('id, notif_new_events')
       .in('id', userIds)
       .eq('notif_new_events', true)
+    if (prefsError) return failed('notification preferences', prefsError)
 
     const enabledUserIds = new Set((userPrefs ?? []).map((u: { id: string }) => u.id))
-
     const tokens = tokenRows
       .filter((r: { user_id: string; token: string }) => enabledUserIds.has(r.user_id))
       .map((r: { token: string }) => r.token)
@@ -122,7 +175,7 @@ Deno.serve(async (req: Request) => {
       return new Response('All subscribers have notifications muted', { status: 200 })
     }
 
-    // 5. Build notification messages (Expo chunks them automatically up to 100)
+    // 6. Build the messages from the stored event
     const messages: ExpoPushMessage[] = tokens.map((token: string) => ({
       to: token,
       sound: 'default',
@@ -132,23 +185,49 @@ Deno.serve(async (req: Request) => {
       channelId: 'uni-events-new-events',
     }))
 
-    // 6. Send to Expo push service
-    const response = await fetch(EXPO_PUSH_URL, {
-      method: 'POST',
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(messages),
-    })
+    // 7. Send in chunks of at most 100; check every chunk; count only accepted ones.
+    const chunks: ExpoPushMessage[][] = []
+    for (let i = 0; i < messages.length; i += EXPO_CHUNK) chunks.push(messages.slice(i, i + EXPO_CHUNK))
 
-    const result = await response.json()
-    console.log('Expo push result:', JSON.stringify(result))
+    let sent = 0
+    const failures: { chunk: number; reason: string }[] = []
+    for (const [index, chunk] of chunks.entries()) {
+      const label = `${index + 1}/${chunks.length}`
+      try {
+        const response = await fetch(EXPO_PUSH_URL, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify(chunk),
+        })
+        const text = await response.text()
+        let result: { data?: unknown } | null = null
+        try {
+          result = JSON.parse(text)
+        } catch {
+          result = null
+        }
+        if (!response.ok) {
+          failures.push({ chunk: index + 1, reason: `chunk ${label}: HTTP ${response.status} ${text.slice(0, 200)}` })
+        } else if (!Array.isArray(result?.data) || result.data.length !== chunk.length) {
+          failures.push({ chunk: index + 1, reason: `chunk ${label}: unexpected response ${text.slice(0, 200)}` })
+        } else {
+          sent += chunk.length
+        }
+      } catch (err) {
+        failures.push({ chunk: index + 1, reason: `chunk ${label}: ${String(err)}` })
+      }
+    }
 
-    return new Response(JSON.stringify({ sent: tokens.length }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    if (failures.length) {
+      console.error('notify-new-event: Expo push failed', JSON.stringify(failures))
+      return json({
+        error: `Expo push failed for ${failures.map((f) => f.reason).join('; ')}`,
+        sent,
+        failedChunks: failures.map((f) => f.chunk),
+      }, 502)
+    }
+
+    return json({ sent }, 200)
   } catch (err) {
     console.error('notify-new-event error:', err)
     return new Response(String(err), { status: 500 })
