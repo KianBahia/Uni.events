@@ -58,7 +58,9 @@ Added 24 Nov. This is a second job in the same workflow. It runs in parallel wit
 | 6 | Run DB tests | `npm run test:db` (RLS decision table, R2 state table on Supabase, smoke test) |
 | 7 | Stop local Supabase | `supabase stop --no-backup`; runs **always** |
 
-- **Excluded services** (not needed by the tests, skipped to save time): `realtime`, `storage-api`, `imgproxy`, `mailpit`, `postgres-meta`, `studio`, `logflare`, `vector` and `supavisor`. `edge-runtime` is **no longer excluded** (24 Nov, R10), because the tests call the `delete-account` function. The extra CI cost is the edge-runtime image pull, plus esm.sh downloads on the function's first call. A network failure there is reported as a test failure, with no retries.
+- **Excluded services** (not needed by the tests, skipped to save time): `realtime`, `storage-api`, `imgproxy`, `mailpit`, `postgres-meta`, `studio`, `logflare`, `vector` and `supavisor`.
+  - **`edge-runtime`** is no longer excluded (24 Nov, R10), because the tests call the `delete-account` function. The extra CI cost is the edge-runtime image pull, plus esm.sh downloads on the function's first call. A network failure there is reported as a test failure, with no retries.
+  - **`storage-api`** is no longer excluded (25 Nov, finding 16), because the tests upload and check profile photos. Locally, start went from 6–7 s to 8 s with images cached; in CI the cost is the storage-api image pull (about 1.4 GB uncompressed).
   - **What runs:** Postgres, Auth (`gotrue`), PostgREST (`rest`) and the Kong gateway.
   - **Verified locally** with exactly this list: all migrations apply (the storage schema used by migration 002 ships in the Postgres image), and `test:db` passes 147/147. Start took about 7 s with cached images; first runs pull images, so CI is slower.
 - **No secrets.** The tests read the runner's own local URL and keys from `supabase status`, and the helper refuses any API URL that isn't localhost. The real project is never contacted.

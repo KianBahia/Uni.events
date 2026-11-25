@@ -500,9 +500,46 @@ These issues were found by reading the code. They are inspection results to reus
      - `config.jsonc` defines no buckets, so the migration is the source.
    - **So old photo URLs stay reachable**, without authentication, after the account is deleted, by anyone who has or can guess the URL. The `users.photo_url` that pointed to it is deleted, so the app itself no longer shows it.
    - **Severity: medium.** This is personal data (a face photo) kept after an explicit deletion request. That is a privacy and data-protection issue, though the URL still has to be known.
-   - **Test status: untested.** `storage-api` is excluded from the local and CI stack. Testing it means re-enabling `storage-api` and adding a D-case that uploads a photo for V, deletes the account, and checks that the object is gone.
+   - **Test status: red on 25 Nov** (TDD, branch `fix/f16-delete-account-photos`). `storage-api` is now enabled locally and in CI. `__tests__/db/deleteAccountStorage.db.test.ts` uploads photos with the real `uploadImage`, as the user:
+     - **S1 fails:** 2 objects remain under `users/<V>/`, and both public URLs still return 200.
+     - **S4 fails:** 105 objects remain.
+     - **S5 fails:** an injected storage failure isn't noticed; the function returns 200 and deletes the account.
+     - **S2 and S3 pass:** they are guards.
+     - Evidence: [f16-red.txt](evidence/f16-red.txt).
+   - **Limitation, not tested:** the local test can prove the object is removed, but production may serve a CDN-cached copy of a public URL for a while after deletion.
+   - **Finding the photos orphaned before the fix.** Accounts deleted before this fix left their photos behind. The owner can list them with this **read-only** query. It is **not run by these tests and not against production by us**; the owner runs it in the dashboard SQL editor:
+     ```sql
+     -- Folders under association-images/users/ whose user no longer exists (read-only).
+     select split_part(o.name, '/', 2) as user_id,
+            count(*)                   as objects,
+            min(o.created_at)          as oldest,
+            max(o.created_at)          as newest
+     from storage.objects o
+     where o.bucket_id = 'association-images'
+       and o.name like 'users/%/%'
+       and not exists (
+         select 1 from public.users u
+         where u.id::text = split_part(o.name, '/', 2)
+       )
+     group by 1
+     order by objects desc;
+     ```
+
+**Candidate finding (25 Nov, report only, not fixed; for the owner to number): storage write policies.**
+- **What the probe showed** ([evidence/storage-policies-probe.txt](evidence/storage-policies-probe.txt), local stack, as a plain student A). `storage.objects` has only INSERT (`TO authenticated`, `WITH CHECK (bucket_id = …)`) and SELECT (public) policies for `association-images` and `event-images`, and **no UPDATE or DELETE policies**. As a result:
+  - A **can upload into B's profile folder** (`users/<B>/…`);
+  - A **can upload into a club folder it doesn't administer** (`<clubId>/logo/…`);
+  - A **can upload into another club's event folder** (`event-images/<eventId>/…`);
+  - A **can't replace its own photo** (upsert is denied: `403 new row violates row-level security policy`);
+  - A **can't delete its own photo.** The API returns **no error and 0 objects**, and the file stays: the same silent-failure pattern as finding 7.
+- **Suggested severity: medium.**
+  - Anyone signed in can put arbitrary files at paths that look like another user's or a club's images, in two **public** buckets, and use them as free public file hosting.
+  - Users can never remove or replace their own photos, which is a privacy concern alongside finding 16.
+  - The app shows only URLs stored in rows the user controls, so a planted file isn't displayed unless someone links it.
+- **Suggested direction (not done):** path-scoped INSERT, UPDATE and DELETE policies: `users/<auth.uid()>/…` for the owner, and `<clubId>/…` for that club's admins.
 
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
+- **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.
 - **O7: `delete-account` is not atomic** (24 Nov, R10 case D8).
   - **What happens:** its steps run as separate requests, not in one transaction. After an injected failure at step 3, steps 1–2 had already committed, and the account could still sign in ([evidence/r10-d8-partial-state.txt](evidence/r10-d8-partial-state.txt)).
   - **Retry:** a retry with the same token completes the deletion (asserted in D8).

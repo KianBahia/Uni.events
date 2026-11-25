@@ -92,7 +92,7 @@ These are behaviour or policy problems, not missing schema. O1 and O2 will be ch
 
 ## CI
 
-**In CI since 24 Nov, as the `db-tests` job** ([ci.md](ci.md#db-tests-job-db-tests)). Since R10, `edge-runtime` runs too: `supabase start` serves `supabase/functions/*` at `/functions/v1/<name>` with the local keys injected, so no `functions serve` is needed.
+**In CI since 24 Nov, as the `db-tests` job** ([ci.md](ci.md#db-tests-job-db-tests)). Since R10, `edge-runtime` runs too: `supabase start` serves `supabase/functions/*` at `/functions/v1/<name>` with the local keys injected, so no `functions serve` is needed. Since finding 16 (25 Nov), `storage-api` runs as well: migration 002's buckets (`event-images`, `association-images`, both public) exist, and the tests upload through the real `uploadImage`. A temporary trigger on `storage.objects` (owned by `supabase_storage_admin`) can be created and dropped as `postgres` for local fault injection.
 
 **Helpers added for R10** (`__tests__/db/helpers/localSupabase.ts`):
 - **`sql()`:** direct SQL as `postgres`, via the `pg` dev dependency and `DB_URL` from `supabase status`, with the same localhost guard. It is used for foreign-key discovery and local-only fault injection. `supabase db query` was tried and not used, because it prints a banner naming the linked remote project on every call, and is slower (about 0.5 s per call).
