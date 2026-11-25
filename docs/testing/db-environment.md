@@ -30,16 +30,22 @@ supabase stop           # stops the containers (add --no-backup to discard the d
 
 **Expo capture URL (R7, 25 Nov).** `notify-new-event` reads `EXPO_PUSH_URL`, falling back to Expo's real URL when it's unset or empty.
 - **How it reaches the function:** `config.jsonc` passes the variable to the locally served functions (`edge_runtime.secrets`: `"EXPO_PUSH_URL": "env(EXPO_PUSH_URL)"`). The value is read from the shell that runs `supabase start`.
-- **For the R7 test,** start the stack with:
+- **For the R7 test,** start the stack with both variables, and run the tests with the same secret:
   ```bash
-  EXPO_PUSH_URL=http://host.docker.internal:54390/--/api/v2/push/send supabase start
+  export NOTIFY_WEBHOOK_SECRET=local-only-r7-webhook-secret
+  EXPO_PUSH_URL=http://host.docker.internal:31390/--/api/v2/push/send supabase start
+  npm run test:db
   ```
+- **`NOTIFY_WEBHOOK_SECRET` (finding 19 follow-up, 25 Nov).** `notify-new-event` requires the header `x-webhook-secret` to equal this variable. It's passed to the function the same way (`edge_runtime.secrets`: `"NOTIFY_WEBHOOK_SECRET": "env(NOTIFY_WEBHOOK_SECRET)"`).
+  - **The value:** locally and in CI it's a fixed, non-secret test value (`local-only-r7-webhook-secret`). Production uses its own value, which K sets in Edge Functions > Secrets.
+  - **The guard:** the R7 test reads it from `process.env`, and refuses to run unless the edge-runtime container has the same value (compared, never printed).
 - **A plain `supabase start`** (variable unset) still works; verified 25 Nov. The variable is then absent from the function container, and the function uses Expo. The R7 test refuses to run in that case: it checks the container's value before any call, so a test never sends a request to the real Expo.
 - **Restart to change it:** the value is fixed when the stack starts.
 - **Networking:**
-  - The function runs in a container. It reaches the capture server the test starts on the host through `host.docker.internal`, port 54390.
+  - The function runs in a container. It reaches the capture server the test starts on the host through `host.docker.internal`, port 31390. The port is chosen below 32768, outside the ephemeral source-port ranges of Linux (32768–60999) and macOS (49152–65535), so a client socket can't already be holding it (the earlier 54390 could be, and was on CI).
   - On macOS, Docker Desktop provides that name. On Linux (CI), the Supabase CLI maps it to the Docker host gateway.
-  - That's why the capture server listens on `0.0.0.0:54390`, and only while the R7 test file runs.
+  - That's why the capture server listens on `0.0.0.0:31390`, and only while the R7 test file runs.
+  - **Preflight:** when the R7 file loads, it checks the function's `EXPO_PUSH_URL` and `NOTIFY_WEBHOOK_SECRET`, and that 31390 is free. If anything fails, one test (`R7 preflight`) fails with the reason, the R7 tests are skipped, and the function is never called.
   - Verified locally 25 Nov: the served function posted to the host capture server (`200 {"sent":1}`, 1 request captured).
 
 On 24 Nov, `supabase db reset` applied cleanly:

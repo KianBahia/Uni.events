@@ -53,7 +53,7 @@ Added 24 Nov. This is a second job in the same workflow. It runs in parallel wit
 | 1 | Check out repository | `actions/checkout@v7` |
 | 2 | Set up Node 22 | `actions/setup-node@v7` with the npm cache |
 | 3 | Set up Supabase CLI | `supabase/setup-cli@v1`, pinned to **3.4.0** (the version used locally) |
-| 4 | Start local Supabase | `supabase start -x …`, which applies all migrations and `supabase/seed.sql`. Run with `EXPO_PUSH_URL=http://host.docker.internal:54390/--/api/v2/push/send` (R7, see below) |
+| 4 | Start local Supabase | `supabase start -x …`, which applies all migrations and `supabase/seed.sql`. Run with `EXPO_PUSH_URL=http://host.docker.internal:31390/--/api/v2/push/send` (R7, see below) |
 | 5 | Install dependencies | `npm ci` |
 | 6 | Run DB tests | `npm run test:db` (RLS decision table, R2 state table on Supabase, R7 push fan-out with an Expo capture server, smoke test) |
 | 7 | Stop local Supabase | `supabase stop --no-backup`; runs **always** |
@@ -63,8 +63,12 @@ Added 24 Nov. This is a second job in the same workflow. It runs in parallel wit
   - **`storage-api`** is no longer excluded (25 Nov, finding 16), because the tests upload and check profile photos. Locally, start went from 6–7 s to 8 s with images cached; in CI the cost is the storage-api image pull (about 1.4 GB uncompressed).
   - **What runs:** Postgres, Auth (`gotrue`), PostgREST (`rest`) and the Kong gateway.
   - **Verified locally** with exactly this list: all migrations apply (the storage schema used by migration 002 ships in the Postgres image), and `test:db` passes 147/147. Start took about 7 s with cached images; first runs pull images, so CI is slower.
+- **`NOTIFY_WEBHOOK_SECRET` (25 Nov, finding 19 follow-up).**
+  - **Where it's set:** at **job level** on `db-tests`, with the fixed, non-secret test value `local-only-r7-webhook-secret`.
+  - **Why job level:** the start step passes it to `notify-new-event` (`config.jsonc` `edge_runtime.secrets`), and the test step reads the same value from `process.env` for the `x-webhook-secret` header.
+  - **Not a repository secret:** production's value is different and set only in the dashboard.
 - **`EXPO_PUSH_URL` (25 Nov, R7).** `notify-new-event` reads this variable through `config.jsonc` (`edge_runtime.secrets`), so the R7 test can point it at a capture server on the runner host instead of Expo.
-  - **How the container reaches the runner:** on Linux, the Supabase CLI maps `host.docker.internal` to the Docker host gateway, and the capture server listens on `0.0.0.0:54390`.
+  - **How the container reaches the runner:** on Linux, the Supabase CLI maps `host.docker.internal` to the Docker host gateway, and the capture server listens on `0.0.0.0:31390`. Port 31390 is deliberately below Linux's ephemeral range (32768–60999): the earlier port 54390 was inside it, and on PR #13 a client socket left by an earlier suite held it, so the listen failed with `EADDRINUSE` (a flaky-test finding; `test-plan.md` v1.31a).
   - **Not yet proven on Linux:** this route has been verified on macOS only. The first CI run of `test/r7-push-fanout` proves it on Linux. The R7 test checks the function's value before calling it and fails with a clear message if the route isn't set up.
   - **Not a secret:** it's a local URL.
 - **No secrets.** The tests read the runner's own local URL and keys from `supabase status`, and the helper refuses any API URL that isn't localhost. The real project is never contacted.

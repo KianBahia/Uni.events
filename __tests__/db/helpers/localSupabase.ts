@@ -166,11 +166,12 @@ export interface FunctionResponse {
 /** Calls a local edge function (served by `supabase start` at /functions/v1/<name>). */
 export async function invokeFunction(
   name: string,
-  opts: { token?: string; body?: unknown } = {}
+  opts: { token?: string; body?: unknown; headers?: Record<string, string> } = {}
 ): Promise<FunctionResponse> {
   const env = getLocalEnv();
   const headers: Record<string, string> = { apikey: env.anonKey, 'Content-Type': 'application/json' };
   if (opts.token !== undefined) headers.Authorization = `Bearer ${opts.token}`;
+  Object.assign(headers, opts.headers ?? {});
   const res = await fetch(`${env.apiUrl}/functions/v1/${name}`, {
     method: 'POST',
     headers,

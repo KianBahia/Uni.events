@@ -85,6 +85,10 @@ jobs:
     name: db-tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Fixed, non-secret local test value (finding 19). Job level, so the start step passes it to
+    # notify-new-event (config.jsonc edge_runtime.secrets) and the test step reads the same value.
+    env:
+      NOTIFY_WEBHOOK_SECRET: local-only-r7-webhook-secret
 
     steps:
       - name: Check out repository
@@ -108,7 +112,7 @@ jobs:
       # host.docker.internal to the host gateway, so the function container can reach it.
       - name: Start local Supabase (migrations + seed)
         env:
-          EXPO_PUSH_URL: http://host.docker.internal:54390/--/api/v2/push/send
+          EXPO_PUSH_URL: http://host.docker.internal:31390/--/api/v2/push/send
         run: >
           supabase start
           -x realtime,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor

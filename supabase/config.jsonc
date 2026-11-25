@@ -460,10 +460,13 @@
     // The Deno major version to use.
     "deno_version": 2,
 
-    // Local only. Lets the DB tests point notify-new-event at a capture server instead of Expo
-    // (docs/testing/db-environment.md). Unset = the function's default Expo URL.
+    // Local only (docs/testing/db-environment.md). EXPO_PUSH_URL lets the DB tests point
+    // notify-new-event at a capture server instead of Expo (unset = Expo). NOTIFY_WEBHOOK_SECRET is
+    // the value the function requires in the x-webhook-secret header (finding 19); locally and in CI
+    // it is a fixed test value. Production sets its own value in Edge Functions > Secrets.
     "secrets": {
-      "EXPO_PUSH_URL": "env(EXPO_PUSH_URL)"
+      "EXPO_PUSH_URL": "env(EXPO_PUSH_URL)",
+      "NOTIFY_WEBHOOK_SECRET": "env(NOTIFY_WEBHOOK_SECRET)"
     },
   },
 
