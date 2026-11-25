@@ -9,7 +9,7 @@
  *   S1 V uploads 2 photos the way the app does, then deletes the account -> 200; nothing is left
  *      under users/<V>/; the old public URLs no longer return the image
  *   S2 the bystander's photos (users/<B>/) and a club image (<clubId>/logo/, the path used by
- *      associationRepositorySupabase.ts:103) are untouched
+ *      associationRepositorySupabase.ts:103, uploaded by B as that club's admin) are untouched
  *   S3 a user with no photos still deletes fine (200)
  *   S4 more than one list() page (105 objects; list() returns 100 per page by default) -> all removed
  *   S5 storage is cleaned FIRST: if removing the photos fails (local fault-injection trigger on
@@ -120,6 +120,9 @@ describe('finding 16: delete-account removes the user\'s profile photos', () => 
     const b1 = await appUpload(B, `users/${B.user.id}`);
     await sleep(5);
     const b2 = await appUpload(B, `users/${B.user.id}`);
+    // The club image is uploaded the app's way by that club's admin (finding 17: only a club's admin
+    // or an app admin may write under <clubId>/). The row cascades when the club is deleted.
+    await sql('insert into public.association_admins (user_id, association_id) values ($1, $2)', [B.user.id, clubId]);
     const clubUrl = await appUpload(B, `${clubId}/logo`); // associationRepositorySupabase.ts:103 prefix
     expect(vUrl).toBeTruthy();
 
