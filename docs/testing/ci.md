@@ -21,8 +21,9 @@ The workflow has a single job, `test`, running on `ubuntu-latest`.
 | 3 | Install dependencies | `npm ci` deletes any `node_modules` and installs exactly what is in `package-lock.json`. It fails if the lockfile and `package.json` disagree. |
 | 4 | Type check | `npx tsc --noEmit` type-checks the app, tests and mocks under `strict` mode without producing output. Deno edge functions in `supabase/functions` are excluded because they are type-checked by Deno, not Node. |
 | 5 | Tests with coverage | `npm run test:coverage -- --ci` runs all Jest tests once and collects coverage from every file in `src/` and `app/`. `--ci` makes Jest fail on missing snapshots instead of writing them. |
-| 6 | Upload coverage report | `actions/upload-artifact@v7` uploads `coverage/` (HTML, lcov, JSON summary) as the `coverage` artifact. Runs **always**, even after a failure. |
-| 7 | Write coverage summary | Writes the line, statement, branch and function totals as a table to the run's summary page. Runs **always**. If no coverage was produced (because an earlier step failed), it prints "No coverage produced" and still passes. |
+| 6 | Performance budget (R14) | `npm run test:perf -- --ci` (`jest.perf.config.js`, `__tests__/perf/` only): times the Home filter and the calendar month render path with 1000 seeded events, and fails if any p95 is over 16 ms. The timing table (with the runner's CPU, OS and Node version) is printed in this step's log, so each CI run records a runner measurement next to the local one in `docs/testing/evidence/r14-perf.txt`. The default `npm test` and coverage run ignore `__tests__/perf/`. |
+| 7 | Upload coverage report | `actions/upload-artifact@v7` uploads `coverage/` (HTML, lcov, JSON summary) as the `coverage` artifact. Runs **always**, even after a failure. |
+| 8 | Write coverage summary | Writes the line, statement, branch and function totals as a table to the run's summary page. Runs **always**. If no coverage was produced (because an earlier step failed), it prints "No coverage produced" and still passes. |
 
 ## Why this order
 

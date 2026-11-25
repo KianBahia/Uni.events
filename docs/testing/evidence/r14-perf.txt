@@ -1,0 +1,55 @@
+R14 performance budget (seed 20261125; 20 warm-up + 200 measured runs; nearest-rank percentiles; times in ms)
+Environment: Node v23.9.0; CPU Apple M4 Pro (14 cores); OS darwin 27.2.0 (arm64)
+Date: 2026-11-25T19:33:34.311Z
+
+| Scenario | min | p50 | p95 | p99 | max | budget 16 ms | device-adjusted 4 ms (info) | note |
+|---|---|---|---|---|---|---|---|---|
+| Home filter: All, empty query | 0.006 | 0.007 | 0.008 | 0.009 | 0.013 | within | within | 1000 events shown |
+| Home filter: All, query 'mu' | 0.034 | 0.040 | 0.080 | 0.084 | 0.088 | within | within | 410 events shown |
+| Home filter: For You, empty query | 0.162 | 0.179 | 0.194 | 0.203 | 0.207 | within | within | 281 events shown |
+| Home filter: For You, query 'mu' | 0.088 | 0.098 | 0.110 | 0.122 | 0.320 | within | within | 106 events shown |
+| Calendar render path (busiest month 2026-06, 35 cells) | 0.009 | 0.009 | 0.013 | 0.017 | 0.018 | within | within | 283 events in the month |
+
+Scaling of the calendar render path (characterisation):
+| N | p95 (ms) | ratio to N=250 | grid cells |
+|---|---|---|---|
+| 250 | 0.013 | 1.00 | 35 |
+| 500 | 0.012 | 0.92 | 35 |
+| 1000 | 0.016 | 1.22 | 35 |
+| 2000 | 0.016 | 1.23 | 35 |
+
+First render after a data change (r14FirstRender.perf.test.ts, same method):
+| Scenario | min | p50 | p95 | p99 | max | budget 16 ms | device-adjusted 4 ms (info) | note |
+|---|---|---|---|---|---|---|---|---|
+| Calendar FIRST render after a data change (index rebuild + render path) | 0.342 | 0.370 | 0.393 | 0.553 | 1.466 | within | within | worst case: index built from 1000 events |
+
+====================================================================================================
+Before / after, both machines (finding 35). Times are p95 in ms.
+- RED (commit 191cbb0), local M4 Pro: calendar render path p95 8.804 (Home filter p95 <= 0.174). Full RED table below.
+- RED (commit 191cbb0), CI GitHub ubuntu runner (2 vCPU): calendar render path p95 18.81 -> FAILED the 16 ms budget
+  (finding 35). The 4 Home filter scenarios passed. The scaling characterisation took 14.5 s on the runner.
+- GREEN (day index), local M4 Pro: calendar render path p95 0.013; first render after a data change p95 0.393 (table above).
+- GREEN, CI GitHub ubuntu runner: calendar render path p95 ____ ; first render p95 ____ ; Home filter p95 ____   <- fill from the CI log
+Speed-up (local, render path): 8.804 / 0.013 ~ 680x. Scaling before was linear (2.19 / 4.22 / 8.59 / 17.49 ms at N = 250/500/1000/2000),
+after it is flat (0.013 / 0.012 / 0.016 / 0.016 ms).
+
+--- RED local table (commit 191cbb0, as committed then) ---
+R14 performance budget (seed 20261125; 20 warm-up + 200 measured runs; nearest-rank percentiles; times in ms)
+Environment: Node v23.9.0; CPU Apple M4 Pro (14 cores); OS darwin 27.2.0 (arm64)
+Date: 2026-11-25T19:19:04.003Z
+
+| Scenario | min | p50 | p95 | p99 | max | budget 16 ms | device-adjusted 4 ms (info) | note |
+|---|---|---|---|---|---|---|---|---|
+| Home filter: All, empty query | 0.006 | 0.007 | 0.008 | 0.010 | 0.846 | within | within | 1000 events shown |
+| Home filter: All, query 'mu' | 0.029 | 0.034 | 0.044 | 0.047 | 0.549 | within | within | 410 events shown |
+| Home filter: For You, empty query | 0.143 | 0.158 | 0.174 | 0.185 | 0.189 | within | within | 281 events shown |
+| Home filter: For You, query 'mu' | 0.100 | 0.107 | 0.118 | 0.134 | 0.142 | within | within | 106 events shown |
+| Calendar render path (busiest month 2026-06, 35 cells) | 8.169 | 8.615 | 8.804 | 9.223 | 9.610 | within | OVER | 283 events in the month |
+
+Scaling of the calendar render path (characterisation):
+| N | p95 (ms) | ratio to N=250 | grid cells |
+|---|---|---|---|
+| 250 | 2.194 | 1.00 | 35 |
+| 500 | 4.225 | 1.93 | 35 |
+| 1000 | 8.586 | 3.91 | 35 |
+| 2000 | 17.486 | 7.97 | 35 |
