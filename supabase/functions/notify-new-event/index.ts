@@ -7,10 +7,14 @@
  *
  * WHO MAY CALL IT (finding 19)
  * ────────────────────────────
- * Only the database webhook. It sends `Authorization: Bearer <service_role key>`; any other caller
- * (the public anon key, a user's JWT, no header) gets 401 before anything is read or sent. The
- * check is done here, not left to the gateway's verify_jwt, which accepts any valid JWT. If the
- * function has no SUPABASE_SERVICE_ROLE_KEY, it fails closed (500).
+ * Only the database webhook. It sends the header `x-webhook-secret`, which must equal the
+ * function secret NOTIFY_WEBHOOK_SECRET (compared in constant time). Any caller without it, or with
+ * a wrong value, gets 401 before anything is read or sent; the public anon key or a user's JWT is
+ * not enough. If NOTIFY_WEBHOOK_SECRET is not set, the function fails closed (500).
+ * The Authorization header is not part of this check. An earlier version compared the bearer with
+ * SUPABASE_SERVICE_ROLE_KEY, but in production the webhook's bearer is not that (now deprecated)
+ * key, so the real webhook got 401. The check is done here, not left to the gateway's verify_jwt,
+ * which accepts any valid JWT. SUPABASE_SERVICE_ROLE_KEY is still used for the database client.
  * The payload is not trusted: the event is re-read from the database by record.id, and only the
  * stored title and association_id are used. An unknown event id sends nothing (200).
  *
@@ -37,7 +41,8 @@
  *   • Events:   INSERT
  *   • Type:     Supabase Edge Functions
  *   • Function: notify-new-event
- *   • Headers:  Authorization: Bearer <service_role key>
+ *   • Headers:  x-webhook-secret: <the value of NOTIFY_WEBHOOK_SECRET>
+ *               (set NOTIFY_WEBHOOK_SECRET in Edge Functions > Secrets first)
  *
  * REQUIRED DATABASE TABLES (run these SQL migrations in the Supabase SQL editor)
  * ───────────────────────────────────────────────────────────────────────────────
@@ -92,14 +97,21 @@ const failed = (step: string, error: { message?: string }) =>
 
 Deno.serve(async (req: Request) => {
   try {
-    // 0. Only the database webhook (service-role bearer token) may call this function.
+    // 0. Only the database webhook may call this function: it sends x-webhook-secret, which must
+    //    equal NOTIFY_WEBHOOK_SECRET. The Authorization header plays no part in this check.
+    const webhookSecret = Deno.env.get('NOTIFY_WEBHOOK_SECRET')
+    if (!webhookSecret) {
+      return json({ error: 'Server missing NOTIFY_WEBHOOK_SECRET' }, 500)
+    }
+    const presented = req.headers.get('x-webhook-secret')
+    if (!presented || !(await sameSecret(presented, webhookSecret))) {
+      return json({ error: 'Unauthorized' }, 401)
+    }
+
+    // The database client still needs the service-role key.
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
     if (!serviceRoleKey) {
       return json({ error: 'Server missing SUPABASE_SERVICE_ROLE_KEY' }, 500)
-    }
-    const bearer = (req.headers.get('Authorization') ?? '').match(/^Bearer\s+(.+)$/i)?.[1]?.trim()
-    if (!bearer || !(await sameSecret(bearer, serviceRoleKey))) {
-      return json({ error: 'Unauthorized' }, 401)
     }
 
     const payload: WebhookPayload = JSON.parse(await req.text())

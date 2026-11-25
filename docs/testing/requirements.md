@@ -578,7 +578,7 @@ These issues were found by reading the code. They are inspection results to reus
    - **Cause:** in create mode, `useAddEditAssociationViewModel.ts:160-168` builds the payload with `logo_url: form.logoUrl` and `banner_url: form.bannerUrl` **before** the images are uploaded at `:186-192`. The URLs returned by `uploadAssociationImage` (`:190`, `:192`) are discarded, and no update follows.
    - **Effect:** an app admin picks a logo or banner while creating a club. The files are uploaded, but the club row never points to them, so the images never appear and the files are orphaned. Edit mode is not affected.
 
-19. **Anyone holding the app's public key can make `notify-new-event` push any text to the subscribers of any club, in any university (a defect; security; high; fixed locally, production pending: K deploys the function from the dashboard, with no webhook change).** Found 25 Nov by R7 probes X1 and X2 ([evidence/r7-run1.txt](evidence/r7-run1.txt)).
+19. **Anyone holding the app's public key can make `notify-new-event` push any text to the subscribers of any club, in any university (a defect; security; high; fixed locally, production pending: K sets `NOTIFY_WEBHOOK_SECRET`, adds the `x-webhook-secret` header to the webhook, and deploys; steps below).** Found 25 Nov by R7 probes X1 and X2 ([evidence/r7-run1.txt](evidence/r7-run1.txt)).
    - **What happened:**
      - **X1:** a call with only the public anon key and a made-up record (a real club id, a fake event id, and the title "Click this link") returned `200 {"sent":3}`. Every subscriber of the club with notifications on got "New <club> event", with the body `"Click this link" — would you like to enrol?`.
      - **Locally,** even a call with no `Authorization` header (only the `apikey`) got through and pushed.
@@ -621,6 +621,17 @@ These issues were found by reading the code. They are inspection results to reus
        - X7: a wrong secret (same length, and short) → 401.
        - X8: the right secret with a bearer that isn't the service-role key, as in production → 200, pushed.
      - **Red run:** exactly X6–X8 fail. X6 and X7 answered 200 and pushed. X8 answered 401, which reproduces the production symptom. Evidence: [evidence/f19-secret-red.txt](evidence/f19-secret-red.txt).
+     - **CI harness fix in between:** the capture server's port moved to 31390, and a single preflight failure replaces the per-test errors (`test-plan.md` v1.31a). The red run was confirmed again locally and on CI: exactly X6–X8 fail.
+     - **GREEN (25 Nov):** only `notify-new-event/index.ts` changed.
+       - **The check now:** the header `x-webhook-secret` must equal `NOTIFY_WEBHOOK_SECRET`, compared with the existing constant-time `sameSecret`. A missing `NOTIFY_WEBHOOK_SECRET` gives 500, and a missing or wrong header gives 401, before anything is read.
+       - **`Authorization`** is no longer read. `SUPABASE_SERVICE_ROLE_KEY` is still used for the database client, and is checked after authorisation.
+       - Everything else from the F19–21 fix is unchanged (re-reading the event, chunks, error reporting).
+       - **Results:** all 25 R7 tests pass. X6 and X7 (both variants) → 401 with 0 requests; X8 → 200 `{sent:3}`; X1–X5 are unchanged. `test:db` 373/373 twice, identical; only X6–X8 flipped. Evidence: [evidence/f19-secret-green.txt](evidence/f19-secret-green.txt).
+     - **Production steps for K:**
+       1. In the dashboard, under **Edge Functions > Secrets**, set `NOTIFY_WEBHOOK_SECRET` to a long random value (for example `openssl rand -hex 32`). Don't reuse the local test value.
+       2. In **Database > Webhooks**, edit the **"notification"** webhook and add the HTTP header `x-webhook-secret: <that value>`. The existing `Authorization` header can stay; it's no longer checked.
+       3. Deploy the function from the dashboard.
+       4. Re-run the no-subscriber check (below): a test event in a club with no subscribers must give 200 "No subscribers" in Logs/Invocations, not 401.
 
 20. **More than 100 recipients are sent in one Expo request, so nobody gets the notification (a defect against R7; functional; medium; fixed locally, production pending: K deploys the function).** Found 25 Nov by R7 case E4.
    - **Cause:** `index.ts:124-142` puts every message in a single `fetch`. The comment "Expo chunks them automatically up to 100" is wrong: Expo's push API accepts at most 100 messages per request and rejects the whole request otherwise.
@@ -659,7 +670,8 @@ These issues were found by reading the code. They are inspection results to reus
   - **Risk: low:** stale tokens accumulate, and delivery failures are invisible.
 
 **Before publication** (to do before the repo or the app is made public):
-- **Rotate the service-role key and update the webhook's `Authorization` header** (findings 19–21). The new caller check trusts exactly that key, so it must not have been exposed. After rotating, run the production check under finding 19 again.
+- **Rotate `NOTIFY_WEBHOOK_SECRET`, and update the "notification" webhook's `x-webhook-secret` header to match, if the value may ever have been exposed** (finding 19). The function's caller check trusts exactly that value. After rotating, run the no-subscriber check under finding 19 again.
+- **Rotate the service-role key** (finding 19 history). The function no longer compares it with the webhook's bearer, but it still gives full database access, so it must not have been exposed.
 
 **Open questions** (unverified; these are not findings until checked):
 - **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:
