@@ -63,6 +63,10 @@ Added 24 Nov. This is a second job in the same workflow. It runs in parallel wit
   - **`storage-api`** is no longer excluded (25 Nov, finding 16), because the tests upload and check profile photos. Locally, start went from 6–7 s to 8 s with images cached; in CI the cost is the storage-api image pull (about 1.4 GB uncompressed).
   - **What runs:** Postgres, Auth (`gotrue`), PostgREST (`rest`) and the Kong gateway.
   - **Verified locally** with exactly this list: all migrations apply (the storage schema used by migration 002 ships in the Postgres image), and `test:db` passes 147/147. Start took about 7 s with cached images; first runs pull images, so CI is slower.
+- **`NOTIFY_WEBHOOK_SECRET` (25 Nov, finding 19 follow-up).**
+  - **Where it's set:** at **job level** on `db-tests`, with the fixed, non-secret test value `local-only-r7-webhook-secret`.
+  - **Why job level:** the start step passes it to `notify-new-event` (`config.jsonc` `edge_runtime.secrets`), and the test step reads the same value from `process.env` for the `x-webhook-secret` header.
+  - **Not a repository secret:** production's value is different and set only in the dashboard.
 - **`EXPO_PUSH_URL` (25 Nov, R7).** `notify-new-event` reads this variable through `config.jsonc` (`edge_runtime.secrets`), so the R7 test can point it at a capture server on the runner host instead of Expo.
   - **How the container reaches the runner:** on Linux, the Supabase CLI maps `host.docker.internal` to the Docker host gateway, and the capture server listens on `0.0.0.0:54390`.
   - **Not yet proven on Linux:** this route has been verified on macOS only. The first CI run of `test/r7-push-fanout` proves it on Linux. The R7 test checks the function's value before calling it and fails with a clear message if the route isn't set up.

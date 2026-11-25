@@ -613,6 +613,14 @@ These issues were found by reading the code. They are inspection results to reus
      2. K confirms in the function's Logs/Invocations that it returned 200 "No subscribers", not 401.
 
      That proves the real webhook's key still passes the new check, without pushing anyone.
+   - **Production check result (25 Nov, by K): the real webhook got 401.**
+     - **Why:** its `Authorization` bearer is **not** identical to the function's `SUPABASE_SERVICE_ROLE_KEY`, which is now marked deprecated because the project uses the new API keys. So the service-role comparison rejects the real webhook, and no pushes are sent.
+     - **The follow-up fix (TDD, branch `fix/f19-webhook-secret`):** a dedicated secret. The function will require the header `x-webhook-secret` to equal `NOTIFY_WEBHOOK_SECRET`, compared in constant time. A missing variable gives 500; a missing or wrong header gives 401. `Authorization` is no longer part of the check.
+     - **RED:** the test's `webhook()` now sends `x-webhook-secret` as well. New tests:
+       - X6: a service-role bearer without the secret → 401.
+       - X7: a wrong secret (same length, and short) → 401.
+       - X8: the right secret with a bearer that isn't the service-role key, as in production → 200, pushed.
+     - **Red run:** exactly X6–X8 fail. X6 and X7 answered 200 and pushed. X8 answered 401, which reproduces the production symptom. Evidence: [evidence/f19-secret-red.txt](evidence/f19-secret-red.txt).
 
 20. **More than 100 recipients are sent in one Expo request, so nobody gets the notification (a defect against R7; functional; medium; fixed locally, production pending: K deploys the function).** Found 25 Nov by R7 case E4.
    - **Cause:** `index.ts:124-142` puts every message in a single `fetch`. The comment "Expo chunks them automatically up to 100" is wrong: Expo's push API accepts at most 100 messages per request and rejects the whole request otherwise.

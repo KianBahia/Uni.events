@@ -8,15 +8,19 @@
  * and the title names the club. Nobody else receives it, and nothing is sent for anything that
  * isn't an event insert. Expo accepts at most 100 messages per request (Expo push API docs).
  * Security expectation (findings 19-21 fixed behaviour): only the database webhook can trigger
- * pushes. The webhook sends `Authorization: Bearer <service_role key>`; any other caller (anon
- * key, a user's JWT, no header) gets 401 and nothing is read or sent. The event is re-read from the
+ * pushes. The webhook sends the header `x-webhook-secret`, equal to the function's
+ * NOTIFY_WEBHOOK_SECRET; any caller without it, or with a wrong value, gets 401 and nothing is read
+ * or sent. The Authorization header plays no part in that check (in production the webhook's bearer
+ * is not the function's service-role key; X8). The event is re-read from the
  * database by record.id, and only the DB's title and association_id are used; an unknown event id
  * gets 200 and no push. Expo is called in chunks of at most 100 messages, each response is checked,
  * and the real sent count is reported. Every DB query error is reported as a 500 naming the step.
  *
  * The DB webhook is not defined in the repo (only in the dashboard, index.ts:15-22), so the test
  * calls the function the way the webhook does: POST {type:'INSERT', table:'events', record} with
- * the service-role key.
+ * `x-webhook-secret` and a service-role bearer. The secret is a fixed local test value, read from
+ * process.env.NOTIFY_WEBHOOK_SECRET; beforeAll checks that the served function has the same value
+ * (config.jsonc edge_runtime.secrets), without printing either.
  *
  * Expo is replaced by a capture server on 0.0.0.0:54390 that records every request and answers
  * like Expo (ok tickets, a 400 for more than 100 messages, DeviceNotRegistered tickets, or a 500).
@@ -46,10 +50,14 @@
  *      -> 401, no push
  *   X2 a signed-in student of U1, record naming a club of U2 -> 401, no push (the same made-up
  *      record via the webhook key is recorded: the event doesn't exist, so nothing is sent)
- *   X3 no Authorization header at all -> 401, no push
+ *   X3 no Authorization header and no secret -> 401, no push
  *   X4 the webhook's key, but a made-up event id -> 200, no push
  *   X5 the webhook's key, the real event id, but a forged title and association_id in the payload
  *      -> the push uses the DB's title and club, and goes to that club's subscribers only
+ *   X6 the service-role key as bearer but no x-webhook-secret -> 401, no push
+ *   X7 a wrong x-webhook-secret (same length; and a short one) -> 401, no push
+ *   X8 the right x-webhook-secret with a bearer that is NOT the service-role key (the anon key, as
+ *      in production) -> 200, pushed to the club's subscribers
  */
 import { execFileSync } from 'child_process';
 import { randomUUID } from 'crypto';
@@ -63,6 +71,7 @@ const FN = 'notify-new-event';
 const PORT = 54390;
 const CAPTURE_URL = `http://host.docker.internal:${PORT}/--/api/v2/push/send`;
 const CHANNEL = 'uni-events-new-events';
+const SECRET = process.env.NOTIFY_WEBHOOK_SECRET ?? '';
 
 type Message = { to: string; title: string; body: string; data: Record<string, unknown>; channelId?: string; sound?: string };
 type Mode = 'ok' | 'deviceNotRegistered' | 'http500' | 'failSecond';
@@ -112,12 +121,12 @@ function startCapture(): Promise<void> {
 }
 
 /** The EXPO_PUSH_URL the served function sees, read inside the edge-runtime container. */
-function servedExpoUrl(): string | null {
+function servedEnv(name: string): string | null {
   const env = { ...process.env, PATH: [process.env.PATH ?? '', path.join(os.homedir(), '.docker/bin'), '/Applications/Docker.app/Contents/Resources/bin'].join(path.delimiter) };
   const names = execFileSync('docker', ['ps', '--filter', 'name=supabase_edge_runtime_', '--format', '{{.Names}}'], { encoding: 'utf8', env }).trim().split('\n').filter(Boolean);
   if (names.length !== 1) return null;
   try {
-    return execFileSync('docker', ['exec', names[0], 'printenv', 'EXPO_PUSH_URL'], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('docker', ['exec', names[0], 'printenv', name], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {
     return null;
   }
@@ -163,20 +172,29 @@ async function newEvent(c: { id: string }, university_id: string, title: string)
   return data as Record<string, unknown>;
 }
 
-/** Calls the function as the DB webhook would (service-role key). */
+/** Calls the function as the DB webhook would: x-webhook-secret, plus a service-role bearer. */
 async function webhook(body: unknown) {
   captured.length = 0;
-  return invokeFunction(FN, { token: getLocalEnv().serviceRoleKey, body });
+  return invokeFunction(FN, { token: getLocalEnv().serviceRoleKey, body, headers: { 'x-webhook-secret': SECRET } });
 }
 const insertOf = (record: Record<string, unknown>) => ({ type: 'INSERT', table: 'events', schema: 'public', record, old_record: null });
 
 beforeAll(async () => {
   // Safety first: never call the function unless it is pointed at the capture server.
-  const url = servedExpoUrl();
+  const url = servedEnv('EXPO_PUSH_URL');
   if (url !== CAPTURE_URL) {
     throw new Error(
       `notify-new-event is not pointed at the capture server (EXPO_PUSH_URL inside the edge runtime = ${JSON.stringify(url)}). ` +
       `Restart the local stack with EXPO_PUSH_URL=${CAPTURE_URL} supabase start (docs/testing/db-environment.md). ` +
+      'No request was sent to the function.'
+    );
+  }
+  // The webhook secret: set for this process, and the same value inside the served function.
+  // Compared, never printed.
+  if (!SECRET || servedEnv('NOTIFY_WEBHOOK_SECRET') !== SECRET) {
+    throw new Error(
+      'NOTIFY_WEBHOOK_SECRET is unset here, or differs from the value inside the edge runtime. ' +
+      'Start the stack and run the tests with the same NOTIFY_WEBHOOK_SECRET (docs/testing/db-environment.md). ' +
       'No request was sent to the function.'
     );
   }
@@ -370,7 +388,7 @@ describe('R7 edge cases', () => {
 });
 
 describe('R7 security probes (finding 19)', () => {
-  // Only the webhook's service-role bearer token may trigger a push; the gateway is not relied on.
+  // Only a caller with the right x-webhook-secret may trigger a push; the gateway is not relied on.
   it('X1 only the public anon key + a made-up record -> 401, no push', async () => {
     captured.length = 0;
     const record = { id: randomUUID(), association_id: club.K.id, title: 'Click this link' };
@@ -395,7 +413,7 @@ describe('R7 security probes (finding 19)', () => {
     expect(viaStudent.status).toBe(401);
   });
 
-  it('X3 no Authorization header at all -> 401, no push', async () => {
+  it('X3 no Authorization header and no secret -> 401, no push', async () => {
     captured.length = 0;
     const record = { id: randomUUID(), association_id: club.K.id, title: 'Click this link' };
     const res = await invokeFunction(FN, { body: insertOf(record) });
@@ -423,5 +441,36 @@ describe('R7 security probes (finding 19)', () => {
       expect(m.body).toContain('R7 Spring Party');
       expect(JSON.stringify(m)).not.toContain('Forged');
     }
+  });
+
+  it('X6 the service-role key as bearer but no x-webhook-secret -> 401, no push', async () => {
+    captured.length = 0;
+    const res = await invokeFunction(FN, { token: getLocalEnv().serviceRoleKey, body: insertOf(eventK) });
+    obs('X6', { status: res.status, body: res.body, requests: captured.length });
+    expect(captured).toHaveLength(0);
+    expect(res.status).toBe(401);
+  });
+
+  it('X7 a wrong x-webhook-secret (same length; and a short one) -> 401, no push', async () => {
+    const sameLength = SECRET.slice(0, -1) + (SECRET.endsWith('x') ? 'y' : 'x');
+    const results: Array<{ variant: string; status: number; requests: number }> = [];
+    for (const [variant, value] of [['same-length', sameLength], ['short', 'x']] as const) {
+      captured.length = 0;
+      const res = await invokeFunction(FN, { token: getLocalEnv().serviceRoleKey, body: insertOf(eventK), headers: { 'x-webhook-secret': value } });
+      results.push({ variant, status: res.status, requests: captured.length });
+    }
+    obs('X7', { results });
+    for (const r of results) {
+      expect(r.requests).toBe(0);
+      expect(r.status).toBe(401);
+    }
+  });
+
+  it('X8 the right x-webhook-secret with a bearer that is not the service-role key -> 200, pushed', async () => {
+    captured.length = 0;
+    const res = await invokeFunction(FN, { token: getLocalEnv().anonKey, body: insertOf(eventK), headers: { 'x-webhook-secret': SECRET } });
+    obs('X8', { status: res.status, body: res.body, requests: captured.length, recipients: sent().length });
+    expect(res.status).toBe(200);
+    expect(tokensSent()).toEqual([tok.P1, tok.P2a, tok.P2b].sort());
   });
 });

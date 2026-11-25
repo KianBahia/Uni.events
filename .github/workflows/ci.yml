@@ -85,6 +85,10 @@ jobs:
     name: db-tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Fixed, non-secret local test value (finding 19). Job level, so the start step passes it to
+    # notify-new-event (config.jsonc edge_runtime.secrets) and the test step reads the same value.
+    env:
+      NOTIFY_WEBHOOK_SECRET: local-only-r7-webhook-secret
 
     steps:
       - name: Check out repository
