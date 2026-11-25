@@ -101,11 +101,12 @@ jobs:
         with:
           version: 3.4.0
 
-      # Only Postgres, Auth (gotrue), PostgREST and the Kong gateway are needed by the DB tests.
+      # The DB tests need Postgres, Auth (gotrue), PostgREST, the Kong gateway, and the edge runtime
+      # (R10 calls the delete-account function at /functions/v1/delete-account).
       - name: Start local Supabase (migrations + seed)
         run: >
           supabase start
-          -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor
 
       - name: Install dependencies (clean, from lockfile)
         run: npm ci
