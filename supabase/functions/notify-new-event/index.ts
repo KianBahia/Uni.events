@@ -28,7 +28,8 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
+// Overridable for local tests only (they point it at a capture server); unset or empty = Expo.
+const EXPO_PUSH_URL = Deno.env.get('EXPO_PUSH_URL') || 'https://exp.host/--/api/v2/push/send'
 
 interface WebhookPayload {
   type: 'INSERT'
