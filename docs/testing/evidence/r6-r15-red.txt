@@ -1,0 +1,533 @@
+R6 + R15 RED: first full run of the three new test files (unedited Jest output; before any test was marked it.failing)
+Date: 2026-11-25. Branch test/r6-r15-event-form. Node v23.9.0, Jest 29.7.0 (jest-expo). No app/ or src/ change.
+Command: npx jest --watchAll=false --verbose __tests__/hooks/useAddEditEventViewModel.validation.test.ts __tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts __tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts
+TZ: UTC for validation and nominatimRate (jest.globalSetup.js); Europe/Zurich for editRoundTrip (test-utils/jestEnvironmentEuropeZurich.js; guard test passed).
+Network: none (strict fetch guard in all three files).
+====================================================================================================
+  console.log
+    OBS {"case":"10 Feb 00:30 local","loaded":"2026-02-09T23:30:00.000Z","saved":"2026-02-08T23:30:00.000Z"}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts:107:13)
+
+  console.log
+    OBS {"case":"DST gap 2026-03-29 02:30 local","savedStart":"2026-03-29T01:30:00.000Z"}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts:158:13)
+
+FAIL __tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts
+  time-zone guard: this file really runs in Europe/Zurich
+    ✓ winter offset is UTC+1, summer offset is UTC+2, and Intl reports Europe/Zurich (32 ms)
+  R6 edit round trip: saving an unchanged event keeps its start and end (examples)
+    ✕ 10 Feb 2026 00:30 local (2026-02-09T23:30Z) is saved unchanged (66 ms)
+    ✓ 10 Feb 2026 23:30 local (2026-02-10T22:30Z) is saved unchanged (52 ms)
+  R6 edit round trip: property over instants in 2026-2027 (PBT)
+    ✕ for any start (and optional end), load + save unchanged keeps both instants (280 ms)
+  DST, documented (not a requirement): what the form does with a missing local time
+    ✓ 29 Mar 2026 02:30 local does not exist (02:00-03:00 is skipped); record what is saved (4 ms)
+
+  ● R6 edit round trip: saving an unchanged event keeps its start and end (examples) › 10 Feb 2026 00:30 local (2026-02-09T23:30Z) is saved unchanged
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "2026-02-09T23:30:00.000Z"
+    Received: "2026-02-08T23:30:00.000Z"
+
+      106 |     // eslint-disable-next-line no-console
+      107 |     console.log(`OBS ${JSON.stringify({ case: '10 Feb 00:30 local', loaded: start, saved: saved?.start_date })}`);
+    > 108 |     expect(saved?.start_date).toBe(start);
+          |                               ^
+      109 |   });
+      110 |
+      111 |   it('10 Feb 2026 23:30 local (2026-02-10T22:30Z) is saved unchanged', async () => {
+
+      at Object.toBe (__tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts:108:31)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R6 edit round trip: property over instants in 2026-2027 (PBT) › for any start (and optional end), load + save unchanged keeps both instants
+
+    Property failed after 2 tests
+    { seed: 20261125, path: "1:0:0:0", endOnFailure: true }
+    Counterexample: [1767222000000,null]
+    Shrunk 3 time(s)
+
+    Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+
+      at buildError (node_modules/fast-check/lib/cjs/fast-check.js:2512:16)
+      at asyncThrowIfFailed (node_modules/fast-check/lib/cjs/fast-check.js:2524:8)
+
+    Cause:
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+        "end_date": null,
+    -   "start_date": "2025-12-31T23:00:00.000Z",
+    +   "start_date": "2025-12-30T23:00:00.000Z",
+      }
+
+      137 |         const saved = await loadAndSaveUnchanged(makeEvent(start, end));
+      138 |         expect(saved).not.toBeNull();
+    > 139 |         expect({ start_date: saved!.start_date, end_date: saved!.end_date }).toEqual({ start_date: start, end_date: end });
+          |                                                                              ^
+      140 |       }),
+      141 |       { numRuns: 200, seed: FC_SEED }
+      142 |     );
+
+      at toEqual (__tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts:139:78)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  console.log
+    OBS {"startDateRaw":"2026-02-30","startTimeRaw":"10:00","savedStart":"2026-03-02T10:00:00.000Z"}
+
+      at log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:157:52)
+
+  console.log
+    OBS {"startDateRaw":"2026-02-31","startTimeRaw":"10:00","savedStart":"2026-03-03T10:00:00.000Z"}
+
+      at log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:157:52)
+
+  console.log
+    OBS {"startDateRaw":"2026-04-31","startTimeRaw":"10:00","savedStart":"2026-05-01T10:00:00.000Z"}
+
+      at log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:157:52)
+
+  console.log
+    OBS {"startDateRaw":"2027-02-29","startTimeRaw":"10:00","savedStart":"2027-03-01T10:00:00.000Z"}
+
+      at log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:157:52)
+
+  console.log
+    OBS {"startDateRaw":"2026-02-10","startTimeRaw":"24:00","savedStart":"2026-02-11T00:00:00.000Z"}
+
+      at log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:157:52)
+
+  console.log
+    OBS {"case":"end-before-start","savedStart":"2026-02-10T18:00:00.000Z","savedEnd":"2026-02-10T17:00:00.000Z"}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:167:52)
+
+  console.log
+    OBS {"case":"end-date-without-time","savedEnd":null}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:175:52)
+
+  console.log
+    OBS {"case":"price-abc","savedAmount":"NaN"}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:187:52)
+
+  console.log
+    OBS {"case":"price-negative","savedAmount":-5}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:194:52)
+
+  console.log
+    OBS {"case":"price-comma","savedAmount":1}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:202:13)
+
+FAIL __tests__/hooks/useAddEditEventViewModel.validation.test.ts
+  R6 title and description: empty or whitespace-only is refused (EP)
+    ✓ title empty -> title error, nothing saved (10 ms)
+    ✓ title one space -> title error, nothing saved (1 ms)
+    ✓ title tab and newline -> title error, nothing saved
+    ✓ description empty -> description error, nothing saved
+    ✓ description one space -> description error, nothing saved (1 ms)
+    ✓ description tab and newline -> description error, nothing saved
+    ✓ title single character -> saved once, title trimmed (1 ms)
+    ✓ title padded with spaces (saved trimmed) -> saved once, title trimmed
+    ✓ description single character -> saved once, description trimmed (1 ms)
+    ✓ description padded with spaces (saved trimmed) -> saved once, description trimmed (1 ms)
+    ✓ an empty form shows all three errors at once and saves nothing
+  R6 start date/time: missing (EP)
+    ✓ date missing -> date error, nothing saved (1 ms)
+    ✓ time missing -> date error, nothing saved (1 ms)
+    ✓ both missing -> date error, nothing saved
+  R6 start date/time: valid boundaries save the exact instant typed (BVA, TZ=UTC)
+    ✓ first minute of the day 2026-02-10 00:00 -> saved once as 2026-02-10T00:00:00.000Z
+    ✓ last minute of the day 2026-02-10 23:59 -> saved once as 2026-02-10T23:59:00.000Z
+    ✓ leap day 2028-02-29 12:00 -> saved once as 2028-02-29T12:00:00.000Z
+  R6 start date/time: invalid values are refused (BVA)
+    ✕ day 30 in February (2026-02-30 10:00) -> date error, nothing saved (2 ms)
+    ✕ day 31 in February (2026-02-31 10:00) -> date error, nothing saved
+    ✕ day 31 in April (2026-04-31 10:00) -> date error, nothing saved (1 ms)
+    ✕ 29 February in a non-leap year (2027-02-29 10:00) -> date error, nothing saved
+    ✓ day 32 (2026-02-32 10:00) -> date error, nothing saved (1 ms)
+    ✓ month 13 (2026-13-01 10:00) -> date error, nothing saved
+    ✓ month without leading zero (2026-2-10 10:00) -> date error, nothing saved
+    ✕ hour 24:00 (2026-02-10 24:00) -> date error, nothing saved
+    ✓ hour 24:30 (2026-02-10 24:30) -> date error, nothing saved
+    ✓ minute 60 (2026-02-10 23:60) -> date error, nothing saved (1 ms)
+    ✓ hour without leading zero (2026-02-10 9:00) -> date error, nothing saved
+    ✓ time with seconds (2026-02-10 10:00:00) -> date error, nothing saved
+    ✓ leading space in the date ( 2026-02-10 10:00) -> date error, nothing saved (1 ms)
+  characterisation (not R6): end date
+    ✕ an end before the start is refused
+    ✕ an end date with no end time is refused with an error, not silently dropped (1 ms)
+  characterisation (not R6): price
+    ✕ a non-numeric amount ('abc') is refused, never saved as NaN (1 ms)
+    ✕ a negative amount ('-5') is refused (1 ms)
+    ✕ a Swiss decimal comma ('1,50') is saved as 1.5 or refused, never as 1 (1 ms)
+
+  ● R6 start date/time: invalid values are refused (BVA) › day 30 in February (2026-02-30 10:00) -> date error, nothing saved
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      156 |     // eslint-disable-next-line no-console
+      157 |     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ startDateRaw, startTimeRaw, savedStart: saved().start_date })}`);
+    > 158 |     expect(vm.dateError).not.toBeNull();
+          |                              ^
+      159 |     expect(mockCreateEvent).not.toHaveBeenCalled();
+      160 |   });
+      161 | });
+
+      at toBeNull (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:158:30)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R6 start date/time: invalid values are refused (BVA) › day 31 in February (2026-02-31 10:00) -> date error, nothing saved
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      156 |     // eslint-disable-next-line no-console
+      157 |     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ startDateRaw, startTimeRaw, savedStart: saved().start_date })}`);
+    > 158 |     expect(vm.dateError).not.toBeNull();
+          |                              ^
+      159 |     expect(mockCreateEvent).not.toHaveBeenCalled();
+      160 |   });
+      161 | });
+
+      at toBeNull (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:158:30)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R6 start date/time: invalid values are refused (BVA) › day 31 in April (2026-04-31 10:00) -> date error, nothing saved
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      156 |     // eslint-disable-next-line no-console
+      157 |     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ startDateRaw, startTimeRaw, savedStart: saved().start_date })}`);
+    > 158 |     expect(vm.dateError).not.toBeNull();
+          |                              ^
+      159 |     expect(mockCreateEvent).not.toHaveBeenCalled();
+      160 |   });
+      161 | });
+
+      at toBeNull (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:158:30)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R6 start date/time: invalid values are refused (BVA) › 29 February in a non-leap year (2027-02-29 10:00) -> date error, nothing saved
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      156 |     // eslint-disable-next-line no-console
+      157 |     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ startDateRaw, startTimeRaw, savedStart: saved().start_date })}`);
+    > 158 |     expect(vm.dateError).not.toBeNull();
+          |                              ^
+      159 |     expect(mockCreateEvent).not.toHaveBeenCalled();
+      160 |   });
+      161 | });
+
+      at toBeNull (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:158:30)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R6 start date/time: invalid values are refused (BVA) › hour 24:00 (2026-02-10 24:00) -> date error, nothing saved
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      156 |     // eslint-disable-next-line no-console
+      157 |     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ startDateRaw, startTimeRaw, savedStart: saved().start_date })}`);
+    > 158 |     expect(vm.dateError).not.toBeNull();
+          |                              ^
+      159 |     expect(mockCreateEvent).not.toHaveBeenCalled();
+      160 |   });
+      161 | });
+
+      at toBeNull (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:158:30)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● characterisation (not R6): end date › an end before the start is refused
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      166 |     // eslint-disable-next-line no-console
+      167 |     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ case: 'end-before-start', savedStart: saved().start_date, savedEnd: saved().end_date })}`);
+    > 168 |     expect(vm.dateError).not.toBeNull();
+          |                              ^
+      169 |     expect(mockCreateEvent).not.toHaveBeenCalled();
+      170 |   });
+      171 |
+
+      at Object.toBeNull (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:168:30)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● characterisation (not R6): end date › an end date with no end time is refused with an error, not silently dropped
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      174 |     // eslint-disable-next-line no-console
+      175 |     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ case: 'end-date-without-time', savedEnd: saved().end_date })}`);
+    > 176 |     expect(vm.dateError).not.toBeNull();
+          |                              ^
+      177 |     expect(mockCreateEvent).not.toHaveBeenCalled();
+      178 |   });
+      179 | });
+
+      at Object.toBeNull (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:176:30)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● characterisation (not R6): price › a non-numeric amount ('abc') is refused, never saved as NaN
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: {"association_id": "club-1", "category": "Other", "created_at": "2026-11-25T17:56:34.711Z", "description": "Build a robot", "end_date": null, "id": "new-event-id", "image_url": null, "location_lat": null, "location_lng": null, "location_name": null, "price_amount": NaN, "price_currency": "CHF", "price_type": "paid", "start_date": "2026-02-10T18:00:00.000Z", "tags": [], "title": "Robotics night", "university_id": "uni-1"}
+
+      186 |     // eslint-disable-next-line no-console
+      187 |     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ case: 'price-abc', savedAmount: String(saved().price_amount) })}`);
+    > 188 |     expect(mockCreateEvent).not.toHaveBeenCalled();
+          |                                 ^
+      189 |   });
+      190 |
+      191 |   it("a negative amount ('-5') is refused", async () => {
+
+      at Object.toHaveBeenCalled (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:188:33)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● characterisation (not R6): price › a negative amount ('-5') is refused
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: {"association_id": "club-1", "category": "Other", "created_at": "2026-11-25T17:56:34.712Z", "description": "Build a robot", "end_date": null, "id": "new-event-id", "image_url": null, "location_lat": null, "location_lng": null, "location_name": null, "price_amount": -5, "price_currency": "CHF", "price_type": "paid", "start_date": "2026-02-10T18:00:00.000Z", "tags": [], "title": "Robotics night", "university_id": "uni-1"}
+
+      193 |     // eslint-disable-next-line no-console
+      194 |     if (mockCreateEvent.mock.calls.length) console.log(`OBS ${JSON.stringify({ case: 'price-negative', savedAmount: saved().price_amount })}`);
+    > 195 |     expect(mockCreateEvent).not.toHaveBeenCalled();
+          |                                 ^
+      196 |   });
+      197 |
+      198 |   it("a Swiss decimal comma ('1,50') is saved as 1.5 or refused, never as 1", async () => {
+
+      at Object.toHaveBeenCalled (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:195:33)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● characterisation (not R6): price › a Swiss decimal comma ('1,50') is saved as 1.5 or refused, never as 1
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected value: 1
+    Received array: [1.5, "refused"]
+
+      201 |     // eslint-disable-next-line no-console
+      202 |     console.log(`OBS ${JSON.stringify({ case: 'price-comma', savedAmount: amount })}`);
+    > 203 |     expect([1.5, 'refused']).toContain(amount);
+          |                              ^
+      204 |   });
+      205 | });
+      206 |
+
+      at Object.toContain (__tests__/hooks/useAddEditEventViewModel.validation.test.ts:203:30)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  console.log
+    OBS {"case":"rate-650ms-typing-10s","calls":17,"maxPer1000msWindow":2,"minGapMs":650,"firstTimesMs":[600,1250,1900,2550]}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:147:13)
+
+  console.log
+    OBS {"case":"unmount","baselineTimers":0,"timersAfterUnmount":1,"fetchCalls":1}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:181:13)
+
+FAIL __tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts
+  R15 query length (BVA)
+    ✓ 'ab' (2 characters) sends no request (9 ms)
+    ✓ 'abc' (3 characters) sends exactly 1 request, 600 ms later (44 ms)
+    ✓ 'abc' then 'ab' within 600 ms sends nothing more and clears the suggestions (1 ms)
+    ✕ three spaces ("   ": under 3 meaningful characters) sends no request
+    ✕ two letters and a trailing space ("ab ": under 3 meaningful characters) sends no request (1 ms)
+  R15 debounce timing (BVA, fake timers)
+    ✓ 599 ms after the last key: no request; at 600 ms: exactly 1 (1 ms)
+    ✓ typing a, ab, abc, abcd, abcde 100 ms apart sends 1 request, for abcde, 600 ms after the last key (1 ms)
+  R15 request shape
+    ✓ goes to nominatim.openstreetmap.org with the query URI-encoded, limit=5 and a User-Agent (1 ms)
+  R15 the 1 request/s claim (sliding-window measurement)
+    ✕ a user typing one character every 650 ms for 10 s never causes more than 1 request in any 1000 ms window (3 ms)
+  R15 stale responses
+    ✕ a slow 'Lau' response arriving after 'Lausanne' does not overwrite Lausanne's suggestions (2 ms)
+  R15 unmount during the debounce
+    ✕ unmounting during the 600 ms wait sends no request and leaves no pending timer (1 ms)
+  R15 errors leave a usable form
+    ✓ fetch rejects -> no suggestions, and searching is false again
+    ✓ response not ok (HTTP 503) -> no suggestions, and searching is false again (1 ms)
+
+  ● R15 query length (BVA) › three spaces ("   ": under 3 meaningful characters) sends no request
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "https://nominatim.openstreetmap.org/search?q=%20%20%20&format=json&limit=5", {"headers": {"User-Agent": "Uni.Events/1.0"}}
+
+      85 |     type(q);
+      86 |     await advance(2000);
+    > 87 |     expect(net.mock).not.toHaveBeenCalled();
+         |                          ^
+      88 |   });
+      89 | });
+      90 |
+
+      at toHaveBeenCalled (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:87:26)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R15 query length (BVA) › two letters and a trailing space ("ab ": under 3 meaningful characters) sends no request
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "https://nominatim.openstreetmap.org/search?q=ab%20&format=json&limit=5", {"headers": {"User-Agent": "Uni.Events/1.0"}}
+
+      85 |     type(q);
+      86 |     await advance(2000);
+    > 87 |     expect(net.mock).not.toHaveBeenCalled();
+         |                          ^
+      88 |   });
+      89 | });
+      90 |
+
+      at toHaveBeenCalled (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:87:26)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R15 the 1 request/s claim (sliding-window measurement) › a user typing one character every 650 ms for 10 s never causes more than 1 request in any 1000 ms window
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1
+    Received:    2
+
+      146 |     // eslint-disable-next-line no-console
+      147 |     console.log(`OBS ${JSON.stringify({ case: 'rate-650ms-typing-10s', calls: times.length, maxPer1000msWindow: maxInWindow, minGapMs: minGap, firstTimesMs: times.slice(0, 4) })}`);
+    > 148 |     expect(maxInWindow).toBeLessThanOrEqual(1);
+          |                         ^
+      149 |   });
+      150 | });
+      151 |
+
+      at Object.toBeLessThanOrEqual (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:148:25)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R15 stale responses › a slow 'Lau' response arriving after 'Lausanne' does not overwrite Lausanne's suggestions
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+    -   "Lausanne, Vaud",
+    +   "Lauterbrunnen",
+      ]
+
+      165 |     await act(async () => { releaseLau(nominatimResponse(['Lauterbrunnen'])); await Promise.resolve(); });
+      166 |     await advance(0);
+    > 167 |     expect(hook.result.current.locationSuggestions.map((l) => l.name)).toEqual(['Lausanne, Vaud']);
+          |                                                                        ^
+      168 |   });
+      169 | });
+      170 |
+
+      at Object.toEqual (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:167:72)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R15 unmount during the debounce › unmounting during the 600 ms wait sends no request and leaves no pending timer
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "https://nominatim.openstreetmap.org/search?q=abc&format=json&limit=5", {"headers": {"User-Agent": "Uni.Events/1.0"}}
+
+      180 |     // eslint-disable-next-line no-console
+      181 |     console.log(`OBS ${JSON.stringify({ case: 'unmount', baselineTimers: baseline, timersAfterUnmount: afterUnmount, fetchCalls: net.mock.mock.calls.length })}`);
+    > 182 |     expect(net.mock).not.toHaveBeenCalled(); // main check
+          |                          ^
+      183 |     expect(afterUnmount).toBe(baseline);
+      184 |   });
+      185 | });
+
+      at Object.toHaveBeenCalled (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:182:26)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 3 failed, 3 total
+Tests:       17 failed, 36 passed, 53 total
+Snapshots:   0 total
+Time:        0.951 s, estimated 1 s
+Ran all test suites matching /__tests__\/hooks\/useAddEditEventViewModel.validation.test.ts|__tests__\/hooks\/useAddEditEventViewModel.editRoundTrip.test.ts|__tests__\/hooks\/useAddEditEventViewModel.nominatimRate.test.ts/i.
+====================================================================================================
+SUMMARY (added after the run): 53 tests, 36 passed, 17 failed. Every failure maps to a finding.
+
+| Test | Expected (requirement) | Actual (current code) | Finding |
+|---|---|---|---|
+| validation: day 30 in February (2026-02-30 10:00) | refused, date error | saved as 2026-03-02T10:00Z | 23 |
+| validation: day 31 in February (2026-02-31 10:00) | refused | saved as 2026-03-03T10:00Z | 23 |
+| validation: day 31 in April (2026-04-31 10:00) | refused | saved as 2026-05-01T10:00Z | 23 |
+| validation: 29 February in a non-leap year (2027-02-29 10:00) | refused | saved as 2027-03-01T10:00Z | 23 |
+| validation: hour 24:00 (2026-02-10 24:00) | refused | saved as 2026-02-11T00:00Z | 24 |
+| editRoundTrip: 10 Feb 2026 00:30 local is saved unchanged | start 2026-02-09T23:30Z | saved 2026-02-08T23:30Z (a day early) | 25 |
+| editRoundTrip: property (200 runs, seed 20261125) | load + save keeps start/end | counterexample [1767222000000 = local 1 Jan 2026 00:00, end null] | 25 |
+| nominatimRate: three spaces ("   ") | 0 requests | 1 request | 26 |
+| nominatimRate: "ab " | 0 requests | 1 request | 26 |
+| nominatimRate: 650 ms typing for 10 s, any 1000 ms window | <= 1 request | max 2 per window; 17 calls; min gap 650 ms | 27 |
+| nominatimRate: slow 'Lau' after 'Lausanne' | Lausanne's suggestions kept | overwritten by 'Lauterbrunnen' | 28 |
+| nominatimRate: unmount during the 600 ms wait | 0 requests; timers back to baseline 0 | 1 request; 1 timer pending after unmount | 29 |
+| validation (char.): end before start | refused | saved (start 18:00, end 17:00) | 30 |
+| validation (char.): end date with no end time | refused with an error | saved with end_date null (dropped silently) | 31 |
+| validation (char.): price 'abc' | refused | saved price_amount NaN | 32 |
+| validation (char.): price '-5' | refused | saved -5 | 33 |
+| validation (char.): price '1,50' | 1.5 or refused | saved 1 | 34 |
+
+Passing as expected: title/description EP (11), missing start (3), valid start BVA (3), 8 invalid start rows that V8
+already rejects (02-32, 13-01, 2026-2-10, 24:30, 23:60, 9:00, 10:00:00, leading space), the TZ guard, 10 Feb 23:30 local,
+the DST-gap record (29 Mar 02:30 local saved as 2026-03-29T01:30Z = 03:30 CEST), length BVA (3), timing BVA (2),
+request shape, and both error cases.
+Afterwards the 5 characterisation tests (findings 30-34) were marked it.failing; the R6/R15 requirement tests stay red.
