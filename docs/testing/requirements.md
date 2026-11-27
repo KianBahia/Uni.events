@@ -49,17 +49,17 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 |---|---|---|---|---|---|---|
 | R1 | Event price formatting | Functional | Unit | M | EP/BVA, PBT, fault injection | Covered |
 | R2 | Friend-request lifecycle | Functional | Unit | H | STT | Covered (fake); Supabase: 16/25, 9 fail (finding 7) |
-| R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query | Partial |
+| R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query, ordering rules, PBT | Covered: 15/15 (`hooks/filterHomeEvents.test.ts`) |
 | R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Covered: grid property + BVA, day-list property, Europe/Zurich local day |
 | R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Covered |
 | R6 | Admin event form validation | Functional | Unit | M | EP/BVA, PBT round trip (Europe/Zurich) | Covered: all tests pass; findings 23–25 and 30–34 fixed in code (ships with the next app build) |
-| R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Covered: 22/22 (findings 19–21 fixed locally); O8 open |
-| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed locally); finding 13 open |
-| R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth | Partial |
-| R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Covered: D1–D8 and S1–S5 pass (finding 16 fixed locally) |
+| R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Covered: 22/22 (findings 19–21 fixed in production); O8 open |
+| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed in production); finding 13 open |
+| R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth; DB trigger test (local Supabase) | Partial: real sign-up passes; finding 1 confirmed on the trigger (latent) |
+| R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Covered: D1–D8 and S1–S5 pass (finding 16 fixed in production) |
 | R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
-| R12 | Malformed notification payloads ignored | Robustness | Unit | M | EP/BVA | Partial |
-| R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) | Partial |
+| R12 | Malformed notification payloads ignored | Robustness | Unit | M | EP/BVA | Covered (automated); Q1 pending manual check |
+| R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) at every call site | Partial: findings 44–45 open |
 | R14 | Home filter and calendar render path, 1000 events ≤ 16 ms p95 | Performance | Unit | M | Repeated timing, percentiles, two machines | Covered: finding 35 (calendar 18.81 ms on CI) fixed in code; after: calendar 0.013 ms, first render 0.393 ms locally |
 | R15 | Nominatim request rate bounded | Efficiency (measurable) | Unit | M | BVA with fake timers, call counting, sliding-window rate | Covered: all tests pass; findings 26–29 fixed in code (ships with the next app build) |
 | R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis (TS AST): key parity, placeholders, used keys, hard-coded literals | Partial: audit written, findings 36–37 open |
@@ -103,7 +103,12 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `app/(tabs)/index.tsx:48-58`
 - **Approach:** EP over filter (All / For You) × query (empty / title hit / category hit / no hit), using the local fake repositories.
 - **Justification:** the output is determined by a few independent input classes, so a partition cross-product gives systematic coverage with few tests.
-- **Status:** partial. `__tests__/screens/HomeScreen.test.tsx` covers title search and the empty For You list. Category matching and For You ordering are untested.
+- **Status: covered (27 Nov).** `__tests__/hooks/filterHomeEvents.test.ts` tests the pure `filterHomeEvents` (extracted for R14):
+  - the **EP cross-product** {All, For You} × {empty, title hit, category hit, case-variant hit, no hit} as one table, with the exact output ids and order;
+  - the **For You ordering:** enrolled first (in original order), then non-enrolled events from subscribed clubs; an enrolled event from an unsubscribed club still shows; nothing duplicated; "neither" excluded;
+  - a **fast-check property** (seed 20261127, 200 runs): the output is a subset with no duplicates, and All with an empty query is the input unchanged.
+
+  15/15 pass. The screen-level tests in `HomeScreen.test.tsx` (R3 block) remain. Evidence: [evidence/close-r3-r13-red.txt](evidence/close-r3-r13-red.txt).
 
 **R4: Calendar grid and events per day.**
 - **Requirement:**
@@ -177,7 +182,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `supabase/migrations/002_rls_policies.sql:36,45,55,74-91`, `supabase/migrations/004_app_admin_policies.sql:28-38`
 - **Approach:** a local Supabase with one JWT per role, driven by a decision table of role (student / other club's admin / club admin / app admin) × operation (select / insert / update / delete) × own or other university.
 - **Justification:** RLS is enforced inside Postgres. Mocks would only test our assumptions about it, while a decision table makes every role/operation combination explicit.
-- **Status:** covered: **96 of 96 cells pass** after findings 11 and 12 were fixed locally (migration 008, 24 Nov). Finding 13 (X2) is still open. The history follows.
+- **Status:** covered: **96 of 96 cells pass** after findings 11 and 12 were fixed (migration 008, 24 Nov; now in production). Finding 13 (X2) is still open. The history follows.
   - **Where:** `__tests__/db/rlsPolicies.db.test.ts` on the local Supabase, with the decision table in [rls-decision-table.md](rls-decision-table.md).
   - **Result:** 87 of 96 cells behave as R8 requires. The 9 that don't run as `it.failing`:
     - finding 11: any university member can create clubs, and events for any club;
@@ -202,7 +207,10 @@ Priority sets the order of the test plan: all H requirements are addressed befor
   - **D7** (trailing whitespace on a supported domain) found finding 9. It was pinned with `it.failing`, then turned into a normal red test and fixed (24 Nov). It is now green.
   - **D8:** the gate only runs on a user's **first** sign-in, when no `users` row exists yet. An existing profile is returned without a domain check, so removing a university from `universities` does not lock out its existing users.
   - **Earlier coverage:** `__tests__/screens/SignInScreen.test.tsx` covers the unsupported message.
-  - **Still pending:** the SQL trigger's case-sensitivity (finding 1), which fails P1 against a model of the trigger ([evidence](evidence/r9-property-vs-case-sensitive-model.txt)) and needs the local Supabase.
+  - **DB trigger (27 Nov):** `__tests__/db/domainTrigger.db.test.ts` (local Supabase, db-tests job). The oracle is whether a `public.users` row is created. The trigger `handle_new_user` (`003_auth_trigger.sql`) matches `split_part(email, '@', 2)` to `universities.email_domain` exactly.
+    - **Path A, real sign-up (Auth admin API): all 6 pass.** `EPFL.CH` and `Epfl.Ch` are stored lower-cased by GoTrue and get a profile; `'epfl.ch '` is refused by Auth ("invalid format"); `example.com` and `sub.epfl.ch` get no profile.
+    - **Path B, the trigger itself** (an `auth.users` insert as postgres, so no GoTrue normalisation): **`EPFL.CH`, `Epfl.Ch` and `'epfl.ch '` get no profile**, while lower case does. This **confirms finding 1 against the real trigger**. It's still latent, because real sign-ups always go through GoTrue. Kept red.
+  - **Status:** partial until finding 1 is fixed. The fix is a one-line change in a new migration (`v_domain := lower(trim(split_part(NEW.email, '@', 2)));` in `CREATE OR REPLACE FUNCTION public.handle_new_user`), assuming `universities.email_domain` is stored in lower case.
 
 **R10: Account deletion removes all user data.**
 - **Requirement:**
@@ -211,7 +219,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `supabase/functions/delete-account/index.ts:21-67`, `supabase/migrations/add_push_tokens.sql:7`
 - **Approach:** on a local Supabase, seed a user into every table, invoke the function, and assert 0 rows remain. Add a negative case without a JWT.
 - **Justification:** this is a data-protection requirement about what is left in the database, so the evidence has to come from the real database.
-- **Status:** covered: D1–D8 (24 Nov) and S1–S5 (25 Nov) pass at DB level. **Finding 16** (Storage photos not deleted) was fixed locally on 25 Nov; production pending.
+- **Status:** covered: D1–D8 (24 Nov) and S1–S5 (25 Nov) pass at DB level. **Finding 16** (Storage photos not deleted) was fixed on 25 Nov (now in production); production pending.
   - **Where:** `__tests__/db/deleteAccount.db.test.ts` calls the real `delete-account` function on the local stack (`/functions/v1/delete-account`, served by `supabase start`).
   - **Independent oracle:** the test discovers, from `pg_catalog`, every foreign key to `public.users` or `auth.users`:
     - **public:** `users.id`, `event_attendees.user_id`, `user_association_subscriptions.user_id`, `association_admins.user_id`, `user_follows.follower_id`/`following_id`, `friend_requests.requester_id`/`addressee_id`, `push_tokens.user_id`;
@@ -248,7 +256,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `src/model/notifications/notificationService.ts:37-46`, `app/_layout.tsx:73-74`
 - **Approach:** EP/BVA on payload shape: null, non-objects, arrays, a missing or unknown type, and wrongly typed fields.
 - **Justification:** the payload is untrusted external input, so the class boundaries of "valid payload" are what must be pinned down.
-- **Status:** covered (finding 10 fully fixed), apart from open question Q1, the cold-start tap, which needs a manual device check.
+- **Status: covered (automated); Q1 pending manual check** (finding 10 fully fixed). The cold-start tap (Q1) can't be automated here; its procedure is in "Q1 manual check" under Open questions.
   - **The guard:** covered by `__tests__/model/notificationPayloadGuard.test.ts`.
   - **The wiring** (24 Nov): `__tests__/screens/RootLayoutNotificationTap.test.tsx` renders the root layout and fires the captured tap listener.
     - Partitions N1–N10 and boundaries B1–B3 are green: eventId wins over associationId, and an empty eventId falls through.
@@ -263,7 +271,14 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `src/ui/hooks/useEventDetailsViewModel.ts:56-57`, `src/model/event/eventRepositorySupabase.ts:11-20`, `src/model/map/nominatimLocationRepository.ts:11`, `src/ui/hooks/useAddEditEventViewModel.ts:125-127`, `app/(tabs)/index.tsx:24-45` (Home `load()` and `onRefresh`, finding 2)
 - **Approach:** fault injection, with the mocked Supabase client and `fetch` returning errors or rejecting, at each call site.
 - **Justification:** these failures are rare and hard to trigger for real. Injecting them is the only repeatable way to exercise the error paths.
-- **Status:** partial. "Event not found" is tested in `__tests__/screens/EventDetailsScreen.test.tsx`. The Home `load()` call site is fixed and covered: `__tests__/robustness/homeLoadFailure.test.tsx` H1–H6 are green, written red first on 24 Nov. The Supabase repository and Nominatim call sites are still pending, so R13 stays partial.
+- **Status: partial (27 Nov): every call site is now tested; findings 44–45 are open.**
+  - **Home `load()`:** fixed and covered (`robustness/homeLoadFailure.test.tsx` H1–H6).
+  - **`__tests__/robustness/backendFailures.test.tsx`** runs the **real `eventRepositorySupabase`** over the mocked client:
+    - with `{ error }`, `getAllEvents` returns `[]` and `getEvent` returns `null` (pass);
+    - **Event details:** a query error shows "Event not found", and a network rejection shows "Failed to load event" (pass);
+    - **Calendar:** a query error gives an empty calendar (pass). A **network rejection is left unhandled** (finding 44, red): Jest fails the test with the rejection raised from `useCalendarGridViewModel.loadData`.
+  - **Nominatim:** HTTP errors and rejections are covered by "R15 errors leave a usable form" (`nominatimRate.test.ts`). A **fetch that never answers** leaves `isLocationSearching` true after 15 s, so there's no timeout (finding 45, red). A new query still works (pass).
+  - **Note:** "no unhandled rejection" is enforced by Jest itself, which fails any test that leaves one (shown in run 1; see the harness note in the evidence).
 
 **R14: Filter 1000 events and render the calendar month within one frame.**
 - **Requirement:** with N = 1000 events, each of the following completes in ≤ 16 ms at p95 (one 60 fps frame):
@@ -275,7 +290,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
   - Generate a seeded data set, warm up, then time 200 repeated runs and report p50 and p95.
   - The filter currently lives inside a component's `useMemo`, so it has to be extracted into a pure function or measured through `renderHook`.
 - **Justification:** single timings on a shared CI runner are noisy, so the budget is checked on p95 over many runs rather than on one measurement.
-- **Status: covered (25 Nov),** after **finding 35** was found and fixed. Every scenario's p95 is within 16 ms on both machines; the CI "after" figure is to be confirmed from the CI log.
+- **Status: covered (25 Nov),** after **finding 35** was found and fixed. Every scenario's p95 is within 16 ms on both machines (CI runner after the fix: AMD EPYC 7763, 2 cores, Node 22.23.5, PR #16 commit 6bed178).
   - **Harness:** `npm run test:perf` (`jest.perf.config.js`, alphabetical sequencer), with `__tests__/perf/r14Budget.perf.test.ts` and `r14FirstRender.perf.test.ts`. It also runs in CI's `test` job.
   - **Data:** seeded (`test-utils/perfData.ts`, seed 20261125): 1000 events over 2026, about 30% in June, 5% with unparseable or null dates, 50 enrolled events, 10 of 40 clubs subscribed.
   - **Method:** 20 warm-up runs, then 200 measured; nearest-rank percentiles (`test-utils/percentiles.ts`, unit-tested).
@@ -283,12 +298,12 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 
     | Scenario | Local M4 Pro, before (RED 191cbb0) | CI ubuntu runner, before | Local, after | CI, after |
     |---|---|---|---|---|
-    | Home: All, `''` (1000 shown) | 0.008 | passed | 0.008 | _from the CI log_ |
-    | Home: All, `'mu'` (410 shown) | 0.044 | passed | 0.080 | _from the CI log_ |
-    | Home: For You, `''` (281 shown) | 0.174 | passed | 0.194 | _from the CI log_ |
-    | Home: For You, `'mu'` (106 shown) | 0.118 | passed | 0.110 | _from the CI log_ |
-    | Calendar render path (June 2026, 283 events, 35 cells) | **8.804** (over 4) | **18.81 (over 16: finding 35)** | **0.013** | _from the CI log_ |
-    | Calendar **first render after a data change** (index rebuild + render path) | – | – | **0.393** | _from the CI log_ |
+    | Home: All, `''` (1000 shown) | 0.008 | passed | 0.008 | 0.016 |
+    | Home: All, `'mu'` (410 shown) | 0.044 | passed | 0.080 | 0.102 |
+    | Home: For You, `''` (281 shown) | 0.174 | passed | 0.194 | 0.555 |
+    | Home: For You, `'mu'` (106 shown) | 0.118 | passed | 0.110 | 0.215 |
+    | Calendar render path (June 2026, 283 events, 35 cells) | **8.804** (over 4) | **18.81 (over 16: finding 35)** | **0.013** | **0.052** |
+    | Calendar **first render after a data change** (index rebuild + render path) | – | – | **0.393** | **1.044** |
 
   - **The Home filter didn't change;** its small differences between runs are timing noise.
   - **Speed-up of the calendar render path:** about 680× locally (8.80 → 0.013 ms). Even the worst case, the first render after a data change including the index rebuild from 1000 events, is 0.393 ms (22× faster than before). Every scenario is now within the device-adjusted 4 ms.
@@ -482,8 +497,8 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 12 | R1, R2 (against the fake), R4, R5, R6, R7, R8, R10, R11, R14, R15, R19 |
-| Partial | 7 | R3, R9, R12, R13, R16, R17, R18 |
+| Covered | 14 | R1, R2 (against the fake), R3, R4, R5, R6, R7, R8, R10, R11, R12 (automated; Q1 manual), R14, R15, R19 |
+| Partial | 5 | R9 (finding 1), R13 (44–45), R16, R17, R18 (36–43) |
 | Untested | 0 | – |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
@@ -514,6 +529,7 @@ These issues were found by reading the code. They are inspection results to reus
    - The `handle_new_user` trigger compares `split_part(email, '@', 2)` case-sensitively (`003_auth_trigger.sql:21`).
    - So a mixed-case email can be treated differently by the two paths. This affects R9.
    - **Evidence (24 Nov):** R9's case property P1, run against a case-sensitive model of the trigger, fails. fast-check shrinks the counterexample to `epfl.cH` ([evidence/r9-property-vs-case-sensitive-model.txt](evidence/r9-property-vs-case-sensitive-model.txt)). The same property holds for the client gate.
+   - **Confirmed against the real trigger (27 Nov, R9 DB test, Path B):** an `auth.users` row with `EPFL.CH`, `Epfl.Ch` or `'epfl.ch '` gets **no** profile, while `epfl.ch` does. Sign-up through Auth is unaffected (Path A), so it stays latent. **Fix size:** one line in a new migration, `v_domain := lower(trim(split_part(NEW.email, '@', 2)));`.
    - **Downgraded to latent (24 Nov, R8 block F1–F3 on the local Supabase).** Creating users through the auth admin API with `…@EPFL.CH` and `…@Epfl.Ch` stores the email as `…@epfl.ch`, because Supabase Auth (GoTrue) lower-cases emails, so `handle_new_user` matched EPFL in all three cases. The trigger is still case-sensitive, but it can only be hit by rows written to `auth.users` without going through Auth. No fix is needed for sign-up; it is recorded for completeness.
 2. **The Home screen has no error handling.**
    - `load()` in `app/(tabs)/index.tsx:24` awaits several repository calls with no `try/catch`.
@@ -574,16 +590,16 @@ These issues were found by reading the code. They are inspection results to reus
      - **Who:** any signed-in user. They need only the public anon key shipped in the app and their own session, calling the REST API directly; the UI hides these actions, but the API doesn't.
      - **What they gain:** they can create fake clubs in their university and post events under **any** club, impersonating it. Once push delivery works (finding 15), `notify-new-event` sends those events to the club's subscribers.
      - **Limit:** they can't write to other universities.
-   - **Fixed locally on 24 Nov**, together with finding 12 (TDD on branch `fix/admin-write-policies`).
+   - **Fixed in production (fixed on 24 Nov)**, together with finding 12 (TDD on branch `fix/admin-write-policies`).
      - **The fix:** migration `supabase/migrations/008_fix_admin_write_policies.sql` replaces the `FOR ALL` write policies with separate INSERT, UPDATE and DELETE policies, all `TO authenticated`. Every one is pinned to the actor's own university and requires club admin or app admin; creating a club is app-admin only; and an event's club must belong to the event's university.
      - **Verified:** the 9 cells pass. A per-cell comparison with run 1 shows that no other cell, anon case or X1 changed (evidence: [f11-12-red.txt](evidence/f11-12-red.txt) → [f11-12-green.txt](evidence/f11-12-green.txt)).
      - **App regression check:** every club and event write in the app still passes 008. Club create is reached only by app admins (`canAddAssociation`); club edit and delete, and event create, edit and delete, are reached by the club's admin or an app admin; and payloads set `university_id` from the current user.
      - **Drift:** the local fake repositories (`associationRepositoryLocal`, `eventRepositoryLocal`) enforce **no** permissions at all, so tests on the fakes can't catch permission bugs. That is covered by these DB tests.
-     - **Production pending:** the project owner must apply migration 008 to the real project.
+     - **In production:** migration 008 has been applied to the real project.
 12. **An app admin can read and delete other universities' clubs and events (a defect against R8 isolation).** Found 24 Nov by the R8 decision table.
    - **Cause:** the same `FOR ALL` policies have `USING (… OR is_app_admin())`. `USING` governs SELECT and DELETE (and the read side of UPDATE) with no university condition. `WITH CHECK` blocks only the new row of INSERT and UPDATE, so cross-university UPDATE is denied (`42501`), but SELECT and DELETE are not.
    - **Cells:** associations SELECT and DELETE other by the app admin; events SELECT and DELETE other by the app admin.
-   - **Fixed locally on 24 Nov** by migration 008, together with finding 11 (see above): the write policies no longer grant SELECT, and DELETE is pinned to the own university. Production pending.
+   - **Fixed in production (fixed on 24 Nov)** by migration 008, together with finding 11 (see above): the write policies no longer grant SELECT, and DELETE is pinned to the own university. Production pending.
    - **Threat model and severity: medium.** This needs an `app_admin` account, a small trusted group. But a compromised or mistaken app admin of one university can delete another university's clubs, and through the cascade their events and attendance. That breaks the per-university separation the rest of the schema enforces.
 13. **A user can enrol in an event of another university (a defect against R8 isolation).** Found 24 Nov by case X2.
    - **Cause:** `attendees_insert_own` (`002_rls_policies.sql:74-76`) checks only `user_id = auth.uid()`, and the foreign key to `events` is checked without RLS, so an invisible event can be referenced.
@@ -597,14 +613,14 @@ These issues were found by reading the code. They are inspection results to reus
      - **What they get:** every user's Expo push token, together with its `user_id`.
      - **What they can do with it:** send arbitrary pushes to all users through Expo's push API, unless Expo push security (access tokens) is enabled. That satisfies finding 10's precondition, "can send to the user's push token", for everyone.
      - **Note:** today the table holds no app-written tokens, because of finding 15. So the exposure only becomes real once finding 15 is fixed, and the two must be fixed together.
-   - **Fixed locally on 24 Nov, together with finding 15.** TDD on branch `fix/push-tokens`: a refactor, then red, then green.
+   - **Fixed in production (fixed on 24 Nov, together with finding 15).** TDD on branch `fix/push-tokens`: a refactor, then red, then green.
      - **The fix:** migration `supabase/migrations/007_fix_push_tokens.sql` drops the policy. The edge function uses the service-role key, which bypasses RLS, so it is unaffected.
      - **Verified:** DB tests P1 and P2 now pass (evidence: [f14-15-red.txt](evidence/f14-15-red.txt) → [f14-15-green.txt](evidence/f14-15-green.txt)).
      - **Production is pending:** the project owner must apply migration 007 to the real Supabase project. These tests never touch it.
 15. **The app never stores a push token: the save is rejected and the error is ignored (a defect; drift observation O1 confirmed).** Found 24 Nov by case P3.
    - **Cause:** `app/_layout.tsx:64` upserts `{ token, platform, updated_at }` without `user_id`. RLS (`auth.uid() = user_id`) rejects it with `42501 new row violates row-level security policy for table "push_tokens"`, and the app doesn't check the result.
    - **Severity: high, but functional rather than security.** Push notifications can't reach any user, because `notify-new-event` finds no tokens. This explains TODO.md's "check that `push_tokens` table has rows". It is the same silent-failure pattern as finding 7.
-   - **Fixed locally on 24 Nov** (TDD, branch `fix/push-tokens`).
+   - **Fixed in production (fixed on 24 Nov)** (TDD, branch `fix/push-tokens`).
      - **Refactor:** the save was extracted to `src/model/notifications/pushTokens.ts` (testability change #4).
      - **`savePushToken`:** now sends `user_id` from the signed-in user, does nothing when signed out, and returns and logs failures (`console.warn`).
      - **When it runs:** `app/_layout.tsx` saves on every signed-in user id: on launch with a session, and after a sign-in or account switch. It no longer runs only once on mount.
@@ -630,14 +646,14 @@ These issues were found by reading the code. They are inspection results to reus
      - **S5 fails:** an injected storage failure isn't noticed; the function returns 200 and deletes the account.
      - **S2 and S3 pass:** they are guards.
      - Evidence: [f16-red.txt](evidence/f16-red.txt).
-   - **Fixed locally on 25 Nov** (green, TDD).
+   - **Fixed in production (fixed on 25 Nov)** (green, TDD).
      - **The fix:** `supabase/functions/delete-account/index.ts` now first lists and removes everything under `association-images/users/<userId>/`, as step 0, with the service client. It pages through `list()`, 100 at a time, and recurses into folders. A guard stops it if a pass makes no progress. On any storage error it returns `500 "Failed deleting profile photos: …"` **before any row is deleted**.
      - **Verified:**
        - S1–S5 now pass. Old public URLs return 400; 105 objects are all removed; an injected storage fault returns 500 and leaves the account intact.
        - R10's D1–D8 still pass.
        - Evidence: [f16-green.txt](evidence/f16-green.txt).
      - **Trade-off of doing storage first:** if a **later** row delete fails, the photos are already gone while the account still exists. That's acceptable: the user asked for deletion, and a retry completes it (see O7).
-     - **Production pending:** the owner must deploy the updated `delete-account` function.
+     - **In production:** the updated `delete-account` function has been deployed.
    - **Limitation, not tested:** the local test can prove the object is removed, but production may serve a CDN-cached copy of a public URL for a while after deletion.
    - **Finding the photos orphaned before the fix.** Accounts deleted before this fix left their photos behind. The owner can list them with this **read-only** query. It is **not run by these tests and not against production by us**; the owner runs it in the dashboard SQL editor:
      ```sql
@@ -657,7 +673,7 @@ These issues were found by reading the code. They are inspection results to reus
      order by objects desc;
      ```
 
-17. **Storage write policies let any user write anywhere in the image buckets, and no one can replace or delete their own photo (a defect; medium; fixed locally, production pending: K applies 009 in the SQL Editor).** Numbered 25 Nov from the storage-policy probe.
+17. **Storage write policies let any user write anywhere in the image buckets, and no one can replace or delete their own photo (a defect; medium; fixed in production).** Numbered 25 Nov from the storage-policy probe.
    - **What the probe showed** ([evidence/storage-policies-probe.txt](evidence/storage-policies-probe.txt), local stack, as a plain student A). `storage.objects` has only INSERT (`TO authenticated`, `WITH CHECK (bucket_id = …)`) and SELECT (public) policies for `association-images` and `event-images`, and **no UPDATE or DELETE policies**. As a result:
      - A **can upload into B's profile folder** (`users/<B>/…`);
      - A **can upload into a club folder it doesn't administer** (`<clubId>/logo/…`);
@@ -685,14 +701,14 @@ These issues were found by reading the code. They are inspection results to reus
      - Club logo and banner uploads (edit by the club's admin or an app admin; create by an app admin after the row exists), event images (`<clubId>/events/`) and profile photos (`users/<uid>/`, real `uploadImage` in F16) are all allowed.
      - `delete-account` uses the service role and is unaffected.
      - Only the uncalled `uploadEventImage` path is now denied.
-   - **Production pending:** K applies `009_fix_storage_policies.sql` in the SQL Editor. Files planted before the fix are not removed by it.
+   - **In production:** K applied `009_fix_storage_policies.sql` in the SQL Editor. Files planted before the fix are not removed by it.
    - **Code-review note:** `eventRepositorySupabase.uploadEventImage` (`:75`) writes to `event-images/<eventId>/…` and has no caller. 009 denies that path. It's left in place for now.
 
 18. **A new club's logo and banner are never shown (a defect; low; functional; open, not fixed in the finding 17 PR).** Found 25 Nov while mapping the storage call sites for finding 17.
    - **Cause:** in create mode, `useAddEditAssociationViewModel.ts:160-168` builds the payload with `logo_url: form.logoUrl` and `banner_url: form.bannerUrl` **before** the images are uploaded at `:186-192`. The URLs returned by `uploadAssociationImage` (`:190`, `:192`) are discarded, and no update follows.
    - **Effect:** an app admin picks a logo or banner while creating a club. The files are uploaded, but the club row never points to them, so the images never appear and the files are orphaned. Edit mode is not affected.
 
-19. **Anyone holding the app's public key can make `notify-new-event` push any text to the subscribers of any club, in any university (a defect; security; high; fixed locally, production pending: K sets `NOTIFY_WEBHOOK_SECRET`, adds the `x-webhook-secret` header to the webhook, and deploys; steps below).** Found 25 Nov by R7 probes X1 and X2 ([evidence/r7-run1.txt](evidence/r7-run1.txt)).
+19. **Anyone holding the app's public key can make `notify-new-event` push any text to the subscribers of any club, in any university (a defect; security; high; fixed in production).** Found 25 Nov by R7 probes X1 and X2 ([evidence/r7-run1.txt](evidence/r7-run1.txt)).
    - **What happened:**
      - **X1:** a call with only the public anon key and a made-up record (a real club id, a fake event id, and the title "Click this link") returned `200 {"sent":3}`. Every subscriber of the club with notifications on got "New <club> event", with the body `"Click this link" — would you like to enrol?`.
      - **Locally,** even a call with no `Authorization` header (only the `apikey`) got through and pushed.
@@ -747,7 +763,7 @@ These issues were found by reading the code. They are inspection results to reus
        3. Deploy the function from the dashboard.
        4. Re-run the no-subscriber check (below): a test event in a club with no subscribers must give 200 "No subscribers" in Logs/Invocations, not 401.
 
-20. **More than 100 recipients are sent in one Expo request, so nobody gets the notification (a defect against R7; functional; medium; fixed locally, production pending: K deploys the function).** Found 25 Nov by R7 case E4.
+20. **More than 100 recipients are sent in one Expo request, so nobody gets the notification (a defect against R7; functional; medium; fixed in production).** Found 25 Nov by R7 case E4.
    - **Cause:** `index.ts:124-142` puts every message in a single `fetch`. The comment "Expo chunks them automatically up to 100" is wrong: Expo's push API accepts at most 100 messages per request and rejects the whole request otherwise.
    - **Effect:** with 101 tokens, there is 1 request of 101 messages, which the capture server rejects as Expo would (`400 PUSH_TOO_MANY_NOTIFICATIONS`). The function still answers `200 {"sent":101}`, because the Expo response is only logged (`:144-145`). So for any club with more than 100 subscribed devices, **no one** is notified, and nothing reports it.
    - **Fix direction (not done):** send in chunks of at most 100 and check each response.
@@ -762,7 +778,7 @@ These issues were found by reading the code. They are inspection results to reus
      - **E7:** `502`, "Expo push failed for chunk 2/2: HTTP 500 …", `sent` 100, `failedChunks` [2].
      - **Per-ticket errors** are still out of scope (O8).
 
-21. **A database error in `notify-new-event` is silently treated as "no subscribers" (a defect; robustness; low to medium; fixed locally, production pending: K deploys the function).** Found 25 Nov by R7 case E6.
+21. **A database error in `notify-new-event` is silently treated as "no subscribers" (a defect; robustness; low to medium; fixed in production).** Found 25 Nov by R7 case E6.
    - **Cause:** the four queries (`index.ts:76-112`) read only `data` and discard `error`.
    - **Effect:** with a local permission error injected on `user_association_subscriptions` (`revoke select` from `service_role`, restored after), the function answered `200 "No subscribers"` and sent nothing. Notifications are lost with no error signal, which is the same silent-success pattern as findings 7 and 17.
    - **Fix direction (not done):** check `error` on each query and return a 5xx.
@@ -838,7 +854,7 @@ These issues were found by reading the code. They are inspection results to reus
      - every existing test passes **unedited**, including the R4 property (seed 20261125), the Europe/Zurich local-day tests and the perf tests;
      - a new **differential property** (old implementation as the oracle, 200 runs) passes in UTC and in Europe/Zurich;
      - with `dayKey` temporarily switched to UTC days, the Zurich run fails at once.
-   - **After (local):** render path p95 **0.013 ms**. The honest worst case, the first render after a data change including the index rebuild, is **0.393 ms**. Scaling is flat. CI after: to be filled from the CI log.
+   - **After (local):** render path p95 **0.013 ms**. The honest worst case, the first render after a data change including the index rebuild, is **0.393 ms**. Scaling is flat. **CI runner after** (AMD EPYC 7763, 2 cores): render path p95 **0.052 ms** (before 18.81), first render 1.044 ms.
    - Tests: "calculateCalendarDays + getEventsForDate + hasEnrolledEventsOnDate × every cell: p95 ≤ 16 ms" (red on CI), "buildDayIndex + … : p95 ≤ 16 ms", and the differential properties.
 
 
@@ -885,6 +901,16 @@ These issues were found by reading the code. They are inspection results to reus
    - **GREEN effort:** mostly in shared components (`SubmitButton`, `SettingsRow`, `EventCard`, `AssociationCard`, `CalendarCard`, `SubscriptionFilter`, `BackButton`) plus inline `Pressable`s: about 15 files.
    - Tests: the per-screen R18 audit tests.
 
+44. **A failed calendar load is an unhandled promise rejection (a defect against R13; robustness; low to medium; open).** Found 27 Nov.
+   - **Cause:** `useCalendarGridViewModel.loadData` has no try/catch and is called un-awaited from `useFocusEffect`. When `getAllEvents` rejects (a network failure: `eventRepositorySupabase.fetchAllEvents` handles `{ error }`, but not a thrown error), the rejection goes unhandled.
+   - **Effect:** in development, React Native shows a red error screen. In production the calendar stays empty, with no error message and no retry, and the user can't tell it failed.
+   - **Fix size:** a try/catch in `loadData` plus an error state and message on the calendar screen, about 10 lines in 2 files.
+   - Test: "a network rejection leaves a working calendar (error or empty state) and NO unhandled rejection" (`robustness/backendFailures.test.tsx`).
+45. **A Nominatim request that never answers leaves the location search spinning forever (a defect against R13; robustness; low; open).** Found 27 Nov.
+   - **Cause:** `nominatimLocationRepository.search` has no timeout (no `AbortController`).
+   - **Effect:** a fetch that hangs keeps `isLocationSearching` true indefinitely. Run 1: still true after 15 s. Typing a new query recovers (tested).
+   - **Fix size:** an `AbortController` with a timeout of about 10 s in `nominatimLocationRepository.ts`, about 6 lines in 1 file. The existing error path then clears the spinner.
+   - Test: "after 15 s with no response, the search is no longer 'searching' (a timeout ends it)".
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.
 - **O7: `delete-account` is not atomic** (24 Nov, R10 case D8).
@@ -910,6 +936,12 @@ These issues were found by reading the code. They are inspection results to reus
 - **O10: the calendar render path is the R14 hot spot** (25 Nov, R14). **Became finding 35** when CI measured 18.81 ms; **fixed in code.** The original note follows. `hasEnrolledEventsOnDate` runs once per grid cell (35–42 per render), and each call scans and re-parses every event's date, so the work is cells × N. Measured on an M4 Pro: p95 8.80 ms at N = 1000 (within the 16 ms budget, but over the device-adjusted 4 ms), and 17.49 ms at N = 2000. **Risk: low to medium** on phones with many events. An optimisation (for example, pre-group the parsed events by day once per data change) is not part of this step.
 
 **Open questions** (unverified; these are not findings until checked):
+- **Q1 manual check (procedure for K, about 5 minutes):**
+  1. Install a build (dev client or TestFlight/APK) and sign in with a test account subscribed to a club.
+  2. Kill the app (swipe it away; on Android also clear it from recents).
+  3. Send a test push to that device's token with data `{ "type": "newEventsFromSubscriptions", "eventId": "<an existing event id>" }`, e.g. with the Expo push tool or by inserting an event for the subscribed club.
+  4. Tap the notification on the lock screen.
+  5. **Pass:** the app opens on that event's details. **Fail:** it opens on Home, or on another screen. Record the device, OS version and result here. A fail becomes a numbered finding.
 - **Q1: does a tap that cold-starts the app open the right screen?** `app/_layout.tsx` only registers `addNotificationResponseReceivedListener`, and never reads `getLastNotificationResponseAsync()` (or `useLastNotificationResponse`). So a tap that launches the app from a killed state may land on Home instead of the event. This needs a manual device check:
   1. Install a build and sign in with a test account subscribed to a club.
   2. Force-quit the app (swipe it away).

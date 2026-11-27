@@ -1,0 +1,313 @@
+Close R3, R9, R12, R13: FIRST run of the new tests (unedited Jest output). No app code changed.
+Date: 2026-11-27. Branch test/close-r3-r9-r12-r13 (from main 1cce956). Node v23.9.0.
+Unit: npx jest --watchAll=false --verbose __tests__/hooks/filterHomeEvents.test.ts __tests__/robustness/backendFailures.test.tsx
+DB (LOCAL Supabase, http://127.0.0.1:54321): npx jest -c jest.db.config.js --runInBand --verbose __tests__/db/domainTrigger.db.test.ts
+===================================== UNIT =====================================
+PASS __tests__/hooks/filterHomeEvents.test.ts
+  R3 EP: filter x query
+    ✓ All, empty query ("All") -> "" (3 ms)
+    ✓ All, title hit query ("All") -> "robot"
+    ✓ All, category hit query ("All") -> "music"
+    ✓ All, case-variant hit query ("All") -> "ROBOT"
+    ✓ All, no hit query ("All") -> "zzz" (1 ms)
+    ✓ For You, empty query ("Subscribed") -> ""
+    ✓ For You, title hit query ("Subscribed") -> "robot"
+    ✓ For You, category hit query ("Subscribed") -> "music"
+    ✓ For You, case-variant hit query ("Subscribed") -> "ROBOT"
+    ✓ For You, no hit query ("Subscribed") -> "zzz"
+  R3 For You ordering
+    ✓ enrolled events first, in their original order, then non-enrolled events from subscribed clubs
+    ✓ an enrolled event from an unsubscribed club still shows
+    ✓ nothing is duplicated (an enrolled event from a subscribed club appears once) (1 ms)
+    ✓ an event that is neither enrolled nor from a subscribed club is excluded
+  R3 property (fast-check, seed 20261127, 200 runs)
+    ✓ the output is a subset of the input with no duplicates; All with an empty query is the input unchanged (22 ms)
+
+  console.log
+    OBS {"case":"calendar-rejection","unhandled":[]}
+
+      at Object.log (__tests__/robustness/backendFailures.test.tsx:120:13)
+
+  console.log
+    OBS {"case":"nominatim-timeout","searchingAfter15s":true}
+
+      at Object.log (__tests__/robustness/backendFailures.test.tsx:151:13)
+
+FAIL __tests__/robustness/backendFailures.test.tsx
+  harness guard: unhandled rejections are detected
+    ✕ an un-awaited rejected promise is recorded by the listener (33 ms)
+  R13 eventRepositorySupabase under injected failures
+    ✓ getAllEvents with { error } returns [] (and logs), getEvent with { error } returns null (1 ms)
+  R13 Event details screen (getEvent)
+    ✓ a query error shows an error state ("Event not found"), and nothing is left unhandled (114 ms)
+    ✓ a network rejection shows an error state ("Failed to load event"), and nothing is left unhandled (84 ms)
+  R13 Calendar screen (getAllEvents)
+    ✓ a query error leaves an empty but working calendar, and nothing is left unhandled (179 ms)
+    ✕ a network rejection leaves a working calendar (error or empty state) and NO unhandled rejection (57 ms)
+  R13 Nominatim timeout (fetch never resolves)
+    ✕ after 15 s with no response, the search is no longer "searching" (a timeout ends it) (10 ms)
+    ✓ after a request that never answers, the user can search again and gets results (1 ms)
+
+  ● harness guard: unhandled rejections are detected › an un-awaited rejected promise is recorded by the listener
+
+    guard: intentionally unhandled
+
+      63 | describe('harness guard: unhandled rejections are detected', () => {
+      64 |   it('an un-awaited rejected promise is recorded by the listener', async () => {
+    > 65 |     Promise.reject(new Error('guard: intentionally unhandled'));
+         |                    ^
+      66 |     await flushRealTime();
+      67 |     expect(unhandled).toHaveLength(1);
+      68 |   });
+
+      at Object.<anonymous> (__tests__/robustness/backendFailures.test.tsx:65:20)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● harness guard: unhandled rejections are detected › an un-awaited rejected promise is recorded by the listener
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 0
+    Received array:  []
+
+      65 |     Promise.reject(new Error('guard: intentionally unhandled'));
+      66 |     await flushRealTime();
+    > 67 |     expect(unhandled).toHaveLength(1);
+         |                       ^
+      68 |   });
+      69 | });
+      70 |
+
+      at Object.toHaveLength (__tests__/robustness/backendFailures.test.tsx:67:23)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R13 Calendar screen (getAllEvents) › a network rejection leaves a working calendar (error or empty state) and NO unhandled rejection
+
+    TypeError: injected: Network request failed
+
+      34 |   const fail = () => (outcome === 'error'
+      35 |     ? Promise.resolve({ data: null, error: { message: 'injected: relation unavailable' } })
+    > 36 |     : Promise.reject(new TypeError('injected: Network request failed')));
+         |                      ^
+      37 |   const chain: Record<string, unknown> = {};
+      38 |   for (const m of ['select', 'eq', 'in', 'insert', 'update', 'delete', 'upsert']) chain[m] = () => chain;
+      39 |   chain.order = fail;
+
+      at Object.fail (__tests__/robustness/backendFailures.test.tsx:36:22)
+      at order (src/model/event/eventRepositorySupabase.ts:15:6)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at apply (src/model/event/eventRepositorySupabase.ts:11:30)
+      at fetchAllEvents (src/model/event/eventRepositorySupabase.ts:29:12)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at Object.getAllEvents (src/model/event/eventRepositorySupabase.ts:29:28)
+      at getAllEvents (src/ui/hooks/useCalendarGridViewModel.ts:24:23)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12
+      at loadData (src/ui/hooks/useCalendarGridViewModel.ts:34:38)
+      at callback (__mocks__/expo-router.ts:34:28)
+      at Object.react_stack_bottom_frame (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:15755:20)
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at commitHookEffectListMount (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:9530:29)
+      at commitHookPassiveMountEffects (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:9617:11)
+      at commitPassiveMountOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:11205:13)
+      at recursivelyTraversePassiveMountEffects (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:11160:11)
+      at commitPassiveMountOnFiber (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:11240:11)
+      at flushPendingEffects (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14086:11)
+      at performWorkOnRootViaSchedulerTask (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2896:11)
+      at flushActQueue (node_modules/react/cjs/react.development.js:590:34)
+      at Object.<anonymous>.process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:884:10)
+      at actImplementation (node_modules/@testing-library/react-native/src/act.ts:30:25)
+      at renderWithAct (node_modules/@testing-library/react-native/src/render-act.ts:13:11)
+      at renderInternal (node_modules/@testing-library/react-native/src/render.tsx:69:33)
+      at renderInternal (node_modules/@testing-library/react-native/src/render.tsx:44:10)
+      at Object.<anonymous> (__tests__/robustness/backendFailures.test.tsx:117:33)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  ● R13 Nominatim timeout (fetch never resolves) › after 15 s with no response, the search is no longer "searching" (a timeout ends it)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      150 |     // eslint-disable-next-line no-console
+      151 |     console.log(`OBS ${JSON.stringify({ case: 'nominatim-timeout', searchingAfter15s: hook.result.current.isLocationSearching })}`);
+    > 152 |     expect(hook.result.current.isLocationSearching).toBe(false);
+          |                                                     ^
+      153 |   });
+      154 |
+      155 |   it('after a request that never answers, the user can search again and gets results', async () => {
+
+      at Object.toBe (__tests__/robustness/backendFailures.test.tsx:152:53)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       3 failed, 20 passed, 23 total
+Snapshots:   0 total
+Time:        1.295 s
+Ran all test suites matching /__tests__\/hooks\/filterHomeEvents.test.ts|__tests__\/robustness\/backendFailures.test.tsx/i.
+====================================== DB ======================================
+  console.log
+    OBS {"path":"A","domain":"epfl.ch","authError":null,"storedEmail":"test-<uuid>@epfl.ch","profile":true}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"A","domain":"EPFL.CH","authError":null,"storedEmail":"test-<uuid>@epfl.ch","profile":true}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"A","domain":"Epfl.Ch","authError":null,"storedEmail":"test-<uuid>@epfl.ch","profile":true}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"A","domain":"epfl.ch ","authError":"Unable to validate email address: invalid format","storedEmail":null,"profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"A","domain":"example.com","authError":null,"storedEmail":"test-<uuid>@example.com","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"A","domain":"sub.epfl.ch","authError":null,"storedEmail":"test-<uuid>@sub.epfl.ch","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"B","domain":"epfl.ch","profile":true}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:60:13)
+
+  console.log
+    OBS {"path":"B","domain":"EPFL.CH","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:60:13)
+
+  console.log
+    OBS {"path":"B","domain":"Epfl.Ch","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:60:13)
+
+  console.log
+    OBS {"path":"B","domain":"epfl.ch ","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:60:13)
+
+  console.log
+    OBS {"path":"B","domain":"example.com","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:60:13)
+
+  console.log
+    OBS {"path":"B","domain":"sub.epfl.ch","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:60:13)
+
+FAIL __tests__/db/domainTrigger.db.test.ts
+  R9 Path A: real sign-up through Auth (GoTrue), then the trigger
+    ✓ supported, lower case ("epfl.ch"): profile row true (649 ms)
+    ✓ supported, UPPER case ("EPFL.CH"): profile row true (63 ms)
+    ✓ supported, Mixed case ("Epfl.Ch"): profile row true (59 ms)
+    ✓ supported, trailing space ("epfl.ch "): profile row true (3 ms)
+    ✓ unsupported domain ("example.com"): profile row false (61 ms)
+    ✓ subdomain of a supported domain ("sub.epfl.ch"): profile row false (62 ms)
+  R9 Path B: the trigger itself (auth.users insert as postgres, no GoTrue normalisation)
+    ✓ supported, lower case ("epfl.ch"): profile row true (17 ms)
+    ✕ supported, UPPER case ("EPFL.CH"): profile row true (17 ms)
+    ✕ supported, Mixed case ("Epfl.Ch"): profile row true (15 ms)
+    ✕ supported, trailing space ("epfl.ch "): profile row true (13 ms)
+    ✓ unsupported domain ("example.com"): profile row false (12 ms)
+    ✓ subdomain of a supported domain ("sub.epfl.ch"): profile row false (14 ms)
+
+  ● R9 Path B: the trigger itself (auth.users insert as postgres, no GoTrue normalisation) › supported, UPPER case ("EPFL.CH"): profile row true
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      59 |     // eslint-disable-next-line no-console
+      60 |     console.log(`OBS ${JSON.stringify({ path: 'B', domain, profile })}`);
+    > 61 |     expect(profile).toBe(required);
+         |                     ^
+      62 |   });
+      63 | });
+      64 |
+
+      at toBe (__tests__/db/domainTrigger.db.test.ts:61:21)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R9 Path B: the trigger itself (auth.users insert as postgres, no GoTrue normalisation) › supported, Mixed case ("Epfl.Ch"): profile row true
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      59 |     // eslint-disable-next-line no-console
+      60 |     console.log(`OBS ${JSON.stringify({ path: 'B', domain, profile })}`);
+    > 61 |     expect(profile).toBe(required);
+         |                     ^
+      62 |   });
+      63 | });
+      64 |
+
+      at toBe (__tests__/db/domainTrigger.db.test.ts:61:21)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● R9 Path B: the trigger itself (auth.users insert as postgres, no GoTrue normalisation) › supported, trailing space ("epfl.ch "): profile row true
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      59 |     // eslint-disable-next-line no-console
+      60 |     console.log(`OBS ${JSON.stringify({ path: 'B', domain, profile })}`);
+    > 61 |     expect(profile).toBe(required);
+         |                     ^
+      62 |   });
+      63 | });
+      64 |
+
+      at toBe (__tests__/db/domainTrigger.db.test.ts:61:21)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 9 passed, 12 total
+Snapshots:   0 total
+Time:        1.284 s
+Ran all test suites matching /__tests__\/db\/domainTrigger.db.test.ts/i.
+==================================================================================================
+HARNESS NOTE after run 1 (not an app defect, not a finding)
+The guard "an un-awaited rejected promise is recorded by the listener" failed with the intended rejection itself:
+Jest catches unhandled promise rejections first and fails the running test, so the process listener never saw it.
+That is exactly the detection the R13 tests need, so the listener and the guard were removed and the tests rely on
+Jest: "a network rejection leaves a working calendar … NO unhandled rejection" fails with
+"TypeError: injected: Network request failed" raised from useCalendarGridViewModel.loadData -> getAllEvents
+(finding 44), while the Event details rejection test passes (the hook catches it). Re-run after the change:
+2 failed (calendar rejection: finding 44; Nominatim timeout: finding 45), 5 passed.
