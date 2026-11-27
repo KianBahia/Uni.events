@@ -62,9 +62,9 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) | Partial |
 | R14 | Home filter and calendar render path, 1000 events ≤ 16 ms p95 | Performance | Unit | M | Repeated timing, percentiles, two machines | Covered: finding 35 (calendar 18.81 ms on CI) fixed in code; after: calendar 0.013 ms, first render 0.393 ms locally |
 | R15 | Nominatim request rate bounded | Efficiency (measurable) | Unit | M | BVA with fake timers, call counting, sliding-window rate | Covered: all tests pass; findings 26–29 fixed in code (ships with the next app build) |
-| R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis, inspection | Untested |
-| R17 | Dark mode consistent and persisted | Qualitative | System | L | Inspection, screenshots, persistence test | Partial |
-| R18 | Interactive elements have accessibility labels | Qualitative | System | L | Static analysis (a11y lint), inspection | Untested |
+| R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis (TS AST): key parity, placeholders, used keys, hard-coded literals | Partial: audit written, findings 36–37 open |
+| R17 | Dark mode consistent and persisted | Qualitative | System | L | Persistence + system tests, WCAG contrast, colour-literal scan, screenshots | Partial: audit written, findings 38–41 open |
+| R18 | Interactive elements have accessibility labels | Qualitative | System | L | Render-based audit of 14 screens, screen-reader pass | Partial: audit written, findings 42–43 open |
 | R19 | Reset password from the emailed deep link | Functional | Integration | H | TDD; EP/BVA | Covered |
 
 ## 3. Requirement details
@@ -328,9 +328,25 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 **R16: i18n complete across 6 locales.**
 - **Requirement:** `en`, `fr`, `de`, `it`, `es` and `ja` have identical key sets, and user-visible UI text is taken from i18n keys rather than hardcoded.
 - **Source:** `src/i18n.ts:8-22`, `src/locales/*/translation.json`
-- **Approach:** static analysis. Write a key-parity test (all locales have 128 keys today) and inspect, or lint, for hardcoded JSX strings.
-- **Justification:** completeness is a property of the source files, not of runtime behaviour, so static checks are cheaper and more complete than UI tests.
-- **Status:** untested.
+- **Setup:** i18next with `react-i18next` (`src/i18n.ts`); six locales with **139** deep keys each (the old "128" was out of date) and `{{var}}` interpolation. The language comes from the device (`expo-localization`, falling back to `en`).
+  - `changeLanguage()` is exported but has **no caller**, so there's no in-app language picker.
+  - `AppLanguage.appLanguageFromTag` has **no caller**.
+  - Both are dead-code notes for code review; they aren't tested.
+- **Measurable oracle (25 Nov, replacing "inspect"):**
+  - (a) every locale has exactly `en`'s deep key set;
+  - (b) no empty values; values identical to `en` are reported as information;
+  - (c) the same `{{placeholder}}` set per key in every locale;
+  - (d) every static `t()`/`i18n.t()` key in `app/` and `src/` exists in `en` (unused keys are information);
+  - (e) zero hard-coded user-visible literals in `app/` and `src/ui/` outside a commented allow-list (brand, currency code, format hints, example e-mail, URLs).
+- **Approach:** static analysis with the TypeScript compiler API (`test-utils/sourceScan.ts`), in `__tests__/i18n/localeCompleteness.test.ts`.
+  - It finds JSX text, user-facing props (`placeholder`, `title`, `label`, `*Label`, …), navigator `options` titles and `Alert.alert` texts.
+  - **Limits:** only static literals are seen; text assembled in variables isn't.
+- **Justification:** completeness is a property of the source files, not of runtime behaviour, so static checks are cheaper and more complete than UI tests. (c) and (d) catch what key parity misses: a raw `{{name}}` or a raw key shown to users.
+- **Status: partial (27 Nov): audit written, findings 36–37 open.**
+  - (a)–(d) pass: 0 missing or extra keys, 0 empty values, 0 placeholder mismatches, 0 missing keys. 13 keys are used; 126 of 139 are unused.
+  - (e) fails: **194 hard-coded literals in 41 files** (finding 36).
+  - **The other five locales are 100% identical to English** (finding 37).
+  - Evidence: [evidence/r16-r18-red.txt](evidence/r16-r18-red.txt).
 
 **R17: Dark mode consistent and persisted.**
 - **Requirement:**
@@ -342,14 +358,56 @@ Priority sets the order of the test plan: all H requirements are addressed befor
   - Review with screenshots of each screen in both themes.
   - A static search for colour literals.
 - **Justification:** visual consistency is judged by people, so inspection is the main method. Persistence is behaviour and can be automated.
-- **Status:** partial. `__tests__/screens/SettingsScreen.test.tsx` checks the toggle renders.
+- **Setup:**
+  - palettes `light`, `dark` and `brand` (`src/ui/theme/colors.ts`);
+  - `useIsDark`/`useDynamicColors` (`src/ui/theme/useThemeColors.ts`) combine `useColorScheme()` with the zustand store `useThemeStore` (`src/model/store/themeStore.ts`), persisted in AsyncStorage under `@uni-events_theme` and restored in `app/_layout.tsx:34`;
+  - Settings has a light/dark `Switch` only (`app/settings/index.tsx:105`).
+- **Measurable oracle (27 Nov):**
+  - (a) choosing light, dark or system writes it to storage, and a restart restores it; invalid stored values are ignored;
+  - (b) with "system", the theme follows the OS scheme when it changes;
+  - (c) all three choices can be made in the UI;
+  - (d) WCAG 2.x AA contrast for every text/background pair the app uses, in both palettes: 4.5:1 for normal text, 3:1 for large text (≥ 24 px, or ≥ 18.66 px bold: the red brand titles) and UI components (input borders);
+  - (e) zero colour literals outside `src/ui/theme/`, except an allow-list (transparent, shadows, black scrims, the EPFL logo);
+  - (f) a manual screenshot review.
+- **Tests:**
+  - `__tests__/theme/themePersistence.test.tsx`;
+  - `__tests__/theme/contrast.test.ts`, with 15 pairs × 2 themes; the helper `test-utils/contrast.ts` is unit-tested in `__tests__/testUtils/contrast.test.ts` (black on white = 21:1);
+  - `__tests__/theme/hardcodedColours.test.ts`.
+- **Status: partial (27 Nov): audit written, findings 38–41 open.**
+  - (a) and (b) pass.
+  - (c) fails: there's no "System" option (finding 39).
+  - (d): 27 of 30 pairs pass. The price text in light is 2.57:1 (finding 40), and the input borders are 1.58:1 in light and 1.74:1 in dark (finding 41).
+  - (e) fails: **76 colour literals in 20 files** (finding 38).
+- **Manual check (f), for K:** screenshot **Home, Event details, Calendar and Settings**, each in light and in dark. Look for:
+  - unreadable or low-contrast text;
+  - white cards, or white text, on a dark background;
+  - icons or borders that disappear;
+  - status-bar contrast;
+  - badges or icon tiles with fixed colours (Settings row icons, the price, the "enrolled" badge).
 
 **R18: Interactive elements have accessibility labels.**
 - **Requirement:** every pressable element exposes an `accessibilityLabel`, and an `accessibilityRole` where it isn't implied.
 - **Source:** `src/ui/**`, `app/**`
-- **Approach:** static analysis with `eslint-plugin-react-native-a11y`, plus a manual pass with VoiceOver/TalkBack on the main flows.
+- **Measurable oracle (27 Nov):** in every screen the screen tests render, every interactive element has a non-empty **accessible name** and an **`accessibilityRole`**.
+  - **Interactive** means a press handler, a button/link/switch/checkbox/tab role, a `TextInput` or a `Switch`.
+  - **The accessible name** is the `accessibilityLabel`, else the element's text content. Icon text is ignored, since on a device an icon has no text.
+  - **`TextInput`s** may be named by their placeholder, a weaker pass that is counted; their role is implied.
+- **Approach changed (27 Nov): a render-based audit,** not lint. `test-utils/a11yAudit.ts` walks the rendered host tree, and `__tests__/a11y/screensAudit.test.tsx` runs it over 14 screens, with one test per screen and the same setup as the screen tests.
+  - **Why:** it checks what's actually rendered, including labels and roles that come from props and shared components.
+  - **`eslint-plugin-react-native-a11y` would still add** coverage of files and branches the screen tests never render (admin forms, error states) and a cheap CI check. It's planned for the CI tidy-up PR, not installed.
+  - A manual VoiceOver/TalkBack pass stays.
 - **Justification:** missing labels can be found mechanically. Whether the labels make sense needs a human using a screen reader.
-- **Status:** untested.
+- **Status: partial (27 Nov): audit written, findings 42–43 open.**
+  - Of **109** interactive elements on 14 screens, **17 have no accessible name** and **95 have no role**.
+  - 11 `TextInput`s are named only by their placeholder.
+  - Only Manage friends passes.
+- **Findings 36-43 are documented, not fixed:** out of scope for this coursework given the effort (see the estimates); the checks are `it.failing`, so they flag when fixed.
+- **Manual check, for K (5 minutes):** with VoiceOver (iOS) or TalkBack (Android), go sign-in → Home → event details → enrol. Note:
+  - every control read out as just "button" or with no name;
+  - icon-only buttons (back, password eye, settings gear, social links);
+  - switches read without their label;
+  - anything you can't reach by swiping;
+  - focus order that doesn't follow the screen.
 
 **R19: Reset password from the emailed deep link.**
 
@@ -425,8 +483,8 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 | Status | Count | IDs |
 |---|---|---|
 | Covered | 12 | R1, R2 (against the fake), R4, R5, R6, R7, R8, R10, R11, R14, R15, R19 |
-| Partial | 5 | R3, R9, R12, R13, R17 |
-| Untested | 2 | R16, R18 |
+| Partial | 7 | R3, R9, R12, R13, R16, R17, R18 |
+| Untested | 0 | – |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
 
@@ -782,6 +840,50 @@ These issues were found by reading the code. They are inspection results to reus
      - with `dayKey` temporarily switched to UTC days, the Zurich run fails at once.
    - **After (local):** render path p95 **0.013 ms**. The honest worst case, the first render after a data change including the index rebuild, is **0.393 ms**. Scaling is flat. CI after: to be filled from the CI log.
    - Tests: "calculateCalendarDays + getEventsForDate + hasEnrolledEventsOnDate × every cell: p95 ≤ 16 ms" (red on CI), "buildDayIndex + … : p95 ≤ 16 ms", and the differential properties.
+
+
+**Findings 36–43 (27 Nov, R16–R18 audit, branch `test/r16-r18-i18n-theme-a11y`).** Evidence: [evidence/r16-r18-red.txt](evidence/r16-r18-red.txt). All open. The GREEN effort is estimated per finding.
+
+36. **Hard-coded user-visible text bypasses i18n (a defect against R16; functional; medium; open).**
+   - **Found:** 194 literals in 41 files. By kind: 79 JSX text; 25 `label` props; 22 navigator titles; 39 `Alert` titles, messages and buttons; 12 placeholders; 17 other props.
+   - **Examples:** `app/(tabs)/index.tsx:80-86` `"Search…"`, `"For You"` and `"All Events"`; the Settings rows; the admin forms.
+   - 13 of the 194 are in 12 **unused stub screens** under `src/ui/screens/` (a code-review note: delete them).
+   - **Effect:** non-English users see English almost everywhere. Only 13 of 139 keys are used.
+   - **GREEN effort:** about 180 strings in about 28 live files (screens, components, 3 view-model hooks), plus about 180 new keys in 6 locale files.
+   - Test: "zero literals in JSX text, user-facing props, navigator options and Alert.alert …".
+37. **The five non-English locales are untranslated copies of English (a defect against R16; functional; medium; open).**
+   - **Found:** `fr`, `de`, `it`, `es` and `ja` have 139 of 139 values identical to `en`. `src/i18n.ts` says "All other languages are stubs to be translated".
+   - Key parity passes, so only the information output of check (b) shows it.
+   - **GREEN effort:** translation work, not code: 5 files × 139 values (plus the keys from 36), ideally by a native speaker.
+   - **Proposal:** in GREEN, add an assertion that at most about 20% of values may equal English, with an allow-list for words that are legitimately the same.
+38. **Colour literals outside the theme (a defect against R17; functional; low to medium; open).**
+   - **Found:** 76 literals in 20 files (25 allowed: transparent, shadows, black scrims, the EPFL logo).
+   - **Most common:** `#FFFFFF` (35, mostly text on coloured tiles), the brand red `#E92F31` (6), and the Settings icon tiles (`#7C3AED`, …).
+   - **Effect:** these places can't follow the dark palette.
+   - **GREEN effort:** 20 files; about 10 new theme tokens (e.g. `onAccent`, icon-tile colours), with the literals replaced.
+   - Test: "zero colour literals in app/ and src/ui/ outside src/ui/theme/ …".
+39. **The "System" theme can't be chosen in the app (a defect against R17; functional; low to medium; open).**
+   - **Found:** Settings has a light/dark `Switch` (`app/settings/index.tsx:105`). Once it's touched, the app can never follow the OS again, although the store supports `'system'` (R17 (a) and (b) pass).
+   - **GREEN effort:** 1 screen (a 3-option control) and 3 strings.
+   - Test: "Settings offers a "System" theme option …".
+40. **Price text fails text contrast in light mode (a defect against R17/R18 accessibility; low to medium; open).**
+   - **Found:** `brand.enrolled` `#4CAF50` on the light card `#F6F6F6` is **2.57:1**, against the 4.5:1 needed. It's the event price on every EventCard (14 px semibold). Dark mode passes.
+   - **GREEN effort:** 1 token (a darker green in light, e.g. `#2E7D32` ≈ 5:1) and 2 uses.
+   - Test: "price text on card (normal) meets AA" (light).
+41. **Input borders fail the 3:1 UI-component contrast (a defect against R17/R18 accessibility; low; open).**
+   - **Found:** `outlineVariant` on the card is **1.58:1** in light and **1.74:1** in dark, against the 3:1 needed. These are the `TextInput` borders (24 uses), so a field's edge is hard to see.
+   - **GREEN effort:** use `outline` (or a new token) for input borders: about 24 uses, or 1 shared style.
+   - Test: "input border on card (UI) (ui) meets AA" (light and dark).
+42. **Interactive elements with no accessible name (a defect against R18; accessibility; high; open).**
+   - **Found:** 17 of 109 elements on 11 of 14 screens. They're mostly **icon-only buttons**: calendar month arrows, password eye toggles, the profile settings gear, social-link icons, the admin "add" button, the photo clear button. There are also **switches with no label** (Settings dark mode, the 2 notification switches).
+   - **Effect:** a screen-reader user hears just "button" or nothing.
+   - **GREEN effort:** about 17 `accessibilityLabel`s (translated) in about 10 files.
+   - Tests: the per-screen R18 audit tests.
+43. **Interactive elements with no accessibility role (a defect against R18; accessibility; medium; open).**
+   - **Found:** 95 of 109 have no `accessibilityRole` (the rest are `TextInput`s, with an implied role). The largest is the Calendar, with 46 day cells.
+   - **Effect:** screen readers don't announce them as buttons or switches.
+   - **GREEN effort:** mostly in shared components (`SubmitButton`, `SettingsRow`, `EventCard`, `AssociationCard`, `CalendarCard`, `SubscriptionFilter`, `BackButton`) plus inline `Pressable`s: about 15 files.
+   - Tests: the per-screen R18 audit tests.
 
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.
