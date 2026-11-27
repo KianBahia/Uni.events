@@ -4,6 +4,7 @@
 import { useMemo, useState, useCallback } from 'react';
 import {
   FlatList,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -12,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { CalendarCard } from '../../src/ui/components/CalendarCard';
 import { useCalendarGridViewModel } from '../../src/ui/hooks/useCalendarGridViewModel';
@@ -22,6 +24,7 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 export default function CalendarTab() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { colors, pageBg, cardBg } = useDynamicColors();
   const vm = useCalendarGridViewModel();
   const [refreshing, setRefreshing] = useState(false);
@@ -76,6 +79,19 @@ export default function CalendarTab() {
       <View style={[styles.header, { paddingTop: topPadding }]}>
         <Text style={styles.brandTitle}>Uni.Events</Text>
       </View>
+
+      {/* R13 (finding 44): load failure, same pattern as the Home screen */}
+      {vm.loadError ? (
+        <View style={[styles.errorBanner, { backgroundColor: colors.errorContainer }]}>
+          <Ionicons name="alert-circle-outline" size={16} color={colors.error} />
+          <Text style={[styles.errorText, { color: colors.error }]}>
+            {t('errors.loading_events_generic')}
+          </Text>
+          <Pressable onPress={vm.refresh} accessibilityRole="button" hitSlop={8}>
+            <Text style={[styles.retryText, { color: colors.error }]}>{t('errors.retry')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {/* ── Fixed: month calendar card ── */}
       <View style={[styles.monthCard, { backgroundColor: cardBg }]}>
@@ -230,6 +246,17 @@ function FilterPill({
 }
 
 const styles = StyleSheet.create({
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderRadius: 10,
+    padding: spacing.md,
+    marginHorizontal: spacing.base,
+    marginBottom: spacing.sm,
+  },
+  errorText: { ...typeScale.bodySmall, flex: 1, lineHeight: 18 },
+  retryText: { ...typeScale.bodySmall, fontWeight: '700' },
   root: { flex: 1 },
 
   header: {

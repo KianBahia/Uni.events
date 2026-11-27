@@ -1,0 +1,211 @@
+Close R3, R9, R12, R13: GREEN (findings 44, 45 fixed in code; finding 1 documented, Path B rows it.failing)
+Date: 2026-11-27. Branch test/close-r3-r9-r12-r13. Node v23.9.0. Local Supabase http://127.0.0.1:54321.
+Red tests unchanged: the 2 R13 tests (calendar rejection, Nominatim timeout) now pass as written; all R15 tests still pass.
+===================== R3 + R13 + R15 (unit) =====================
+PASS __tests__/hooks/filterHomeEvents.test.ts
+  R3 EP: filter x query
+    ✓ All, empty query ("All") -> "" (2 ms)
+    ✓ All, title hit query ("All") -> "robot" (1 ms)
+    ✓ All, category hit query ("All") -> "music"
+    ✓ All, case-variant hit query ("All") -> "ROBOT"
+    ✓ All, no hit query ("All") -> "zzz"
+    ✓ For You, empty query ("Subscribed") -> ""
+    ✓ For You, title hit query ("Subscribed") -> "robot"
+    ✓ For You, category hit query ("Subscribed") -> "music"
+    ✓ For You, case-variant hit query ("Subscribed") -> "ROBOT" (1 ms)
+    ✓ For You, no hit query ("Subscribed") -> "zzz"
+  R3 For You ordering
+    ✓ enrolled events first, in their original order, then non-enrolled events from subscribed clubs
+    ✓ an enrolled event from an unsubscribed club still shows
+    ✓ nothing is duplicated (an enrolled event from a subscribed club appears once)
+    ✓ an event that is neither enrolled nor from a subscribed club is excluded
+  R3 property (fast-check, seed 20261127, 200 runs)
+    ✓ the output is a subset of the input with no duplicates; All with an empty query is the input unchanged (15 ms)
+
+  console.log
+    OBS {"case":"rate-650ms-typing-10s","calls":9,"maxPer1000msWindow":1,"minGapMs":1300,"firstTimesMs":[600,1900,3200,4500]}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:150:13)
+
+  console.log
+    OBS {"case":"unmount","baselineTimers":0,"timersAfterUnmount":0,"fetchCalls":0}
+
+      at Object.log (__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts:188:13)
+
+PASS __tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts
+  R15 query length (BVA)
+    ✓ 'ab' (2 characters) sends no request (37 ms)
+    ✓ 'abc' (3 characters) sends exactly 1 request, 600 ms later (7 ms)
+    ✓ 'abc' then 'ab' within 600 ms sends nothing more and clears the suggestions (2 ms)
+    ✓ three spaces ("   ": under 3 meaningful characters) sends no request
+    ✓ two letters and a trailing space ("ab ": under 3 meaningful characters) sends no request (1 ms)
+  R15 debounce timing (BVA, fake timers)
+    ✓ 599 ms after the last key: no request; at 600 ms: exactly 1 (1 ms)
+    ✓ typing a, ab, abc, abcd, abcde 100 ms apart sends 1 request, for abcde, 600 ms after the last key (2 ms)
+  R15 request shape
+    ✓ goes to nominatim.openstreetmap.org with the query URI-encoded, limit=5 and a User-Agent (1 ms)
+  R15 the 1 request/s claim (sliding-window measurement)
+    ✓ a user typing one character every 650 ms for 10 s never causes more than 1 request in any 1000 ms window (14 ms)
+  R15 stale responses
+    ✓ a slow 'Lau' response arriving after 'Lausanne' does not overwrite Lausanne's suggestions (1 ms)
+  R15 unmount during the debounce
+    ✓ unmounting during the 600 ms wait sends no request and leaves no pending timer (1 ms)
+  R15 errors leave a usable form
+    ✓ fetch rejects -> no suggestions, and searching is false again
+    ✓ response not ok (HTTP 503) -> no suggestions, and searching is false again (2 ms)
+  R15 (mutation gaps): field text, spinner, gap timing, and stale results after a short query
+    ✓ the field keeps the text as typed, and the request uses it without surrounding spaces (1 ms)
+    ✓ a request deferred by the 1000 ms gap starts exactly when the gap ends (1 ms)
+    ✓ shows the searching state while a request is in flight; a short query ends it and clears suggestions
+    ✓ a slow response from before a short query cannot overwrite the next query's results (1 ms)
+
+  console.warn
+    react-i18next:: useTranslation: You will need to pass in an i18next instance by using initReactI18next { code: 'NO_I18NEXT_INSTANCE' }
+
+      25 |   const insets = useSafeAreaInsets();
+      26 |   const router = useRouter();
+    > 27 |   const { t } = useTranslation();
+         |                               ^
+      28 |   const { colors, pageBg, cardBg } = useDynamicColors();
+      29 |   const vm = useCalendarGridViewModel();
+      30 |   const [refreshing, setRefreshing] = useState(false);
+
+      at warn (node_modules/react-i18next/dist/commonjs/utils.js:19:13)
+      at warnOnce (node_modules/react-i18next/dist/commonjs/utils.js:27:3)
+      at useTranslation (node_modules/react-i18next/dist/commonjs/useTranslation.js:37:25)
+      at CalendarTab (app/(tabs)../../../../../../calendar.tsx:27:31)
+      at Object.react_stack_bottom_frame (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:15670:20)
+      at renderWithHooks (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:4863:22)
+      at updateFunctionComponent (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:7018:19)
+      at beginWork (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:8499:18)
+      at runWithFiberInDEV (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2315:13)
+      at performUnitOfWork (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:13224:22)
+      at workLoopSync (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:13068:41)
+      at renderRootSync (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:13049:11)
+      at performWorkOnRoot (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:12181:11)
+      at performWorkOnRootViaSchedulerTask (node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2908:7)
+      at flushActQueue (node_modules/react/cjs/react.development.js:590:34)
+      at Object.<anonymous>.process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:884:10)
+      at actImplementation (node_modules/@testing-library/react-native/src/act.ts:30:25)
+      at renderWithAct (node_modules/@testing-library/react-native/src/render-act.ts:13:11)
+      at renderInternal (node_modules/@testing-library/react-native/src/render.tsx:69:33)
+      at renderInternal (node_modules/@testing-library/react-native/src/render.tsx:44:10)
+      at Object.<anonymous> (__tests__/robustness/backendFailures.test.tsx:94:33)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+      at node_modules/@babel/runtime/helpers/asyncToGenerator.js:22:7
+      at Object.<anonymous> (node_modules/@babel/runtime/helpers/asyncToGenerator.js:14:12)
+
+  console.log
+    OBS {"case":"nominatim-timeout","searchingAfter15s":false}
+
+      at Object.log (__tests__/robustness/backendFailures.test.tsx:133:13)
+
+PASS __tests__/robustness/backendFailures.test.tsx
+  R13 eventRepositorySupabase under injected failures
+    ✓ getAllEvents with { error } returns [] (and logs), getEvent with { error } returns null (2 ms)
+  R13 Event details screen (getEvent)
+    ✓ a query error shows an error state ("Event not found"), and nothing is left unhandled (116 ms)
+    ✓ a network rejection shows an error state ("Failed to load event"), and nothing is left unhandled (85 ms)
+  R13 Calendar screen (getAllEvents)
+    ✓ a query error leaves an empty but working calendar, and nothing is left unhandled (277 ms)
+    ✓ a network rejection leaves a working calendar (error or empty state) and NO unhandled rejection (61 ms)
+  R13 Nominatim timeout (fetch never resolves)
+    ✓ after 15 s with no response, the search is no longer "searching" (a timeout ends it) (12 ms)
+    ✓ after a request that never answers, the user can search again and gets results (1 ms)
+
+Test Suites: 3 passed, 3 total
+Tests:       39 passed, 39 total
+Snapshots:   0 total
+Time:        1.255 s, estimated 2 s
+Ran all test suites matching /__tests__\/hooks\/filterHomeEvents.test.ts|__tests__\/robustness\/backendFailures.test.tsx|__tests__\/hooks\/useAddEditEventViewModel.nominatimRate.test.ts/i.
+===================== R9 trigger (DB) =====================
+  console.log
+    OBS {"path":"A","domain":"epfl.ch","authError":null,"storedEmail":"test-<uuid>@epfl.ch","profile":true}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"A","domain":"EPFL.CH","authError":null,"storedEmail":"test-<uuid>@epfl.ch","profile":true}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"A","domain":"Epfl.Ch","authError":null,"storedEmail":"test-<uuid>@epfl.ch","profile":true}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"A","domain":"epfl.ch ","authError":"Unable to validate email address: invalid format","storedEmail":null,"profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"A","domain":"example.com","authError":null,"storedEmail":"test-<uuid>@example.com","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"A","domain":"sub.epfl.ch","authError":null,"storedEmail":"test-<uuid>@sub.epfl.ch","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:40:13)
+
+  console.log
+    OBS {"path":"B","domain":"epfl.ch","profile":true}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:63:13)
+
+  console.log
+    OBS {"path":"B","domain":"example.com","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:63:13)
+
+  console.log
+    OBS {"path":"B","domain":"sub.epfl.ch","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:63:13)
+
+  console.log
+    OBS {"path":"B","domain":"EPFL.CH","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:63:13)
+
+  console.log
+    OBS {"path":"B","domain":"Epfl.Ch","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:63:13)
+
+  console.log
+    OBS {"path":"B","domain":"epfl.ch ","profile":false}
+
+      at log (__tests__/db/domainTrigger.db.test.ts:63:13)
+
+PASS __tests__/db/domainTrigger.db.test.ts
+  R9 Path A: real sign-up through Auth (GoTrue), then the trigger
+    ✓ supported, lower case ("epfl.ch"): profile row true (615 ms)
+    ✓ supported, UPPER case ("EPFL.CH"): profile row true (66 ms)
+    ✓ supported, Mixed case ("Epfl.Ch"): profile row true (60 ms)
+    ✓ supported, trailing space ("epfl.ch "): profile row true (2 ms)
+    ✓ unsupported domain ("example.com"): profile row false (59 ms)
+    ✓ subdomain of a supported domain ("sub.epfl.ch"): profile row false (63 ms)
+  R9 Path B: the trigger itself (auth.users insert as postgres, no GoTrue normalisation)
+    ✓ supported, lower case ("epfl.ch"): profile row true (17 ms)
+    ✓ unsupported domain ("example.com"): profile row false (15 ms)
+    ✓ subdomain of a supported domain ("sub.epfl.ch"): profile row false (14 ms)
+    ✓ supported, UPPER case ("EPFL.CH"): profile row true (14 ms)
+    ✓ supported, Mixed case ("Epfl.Ch"): profile row true (13 ms)
+    ✓ supported, trailing space ("epfl.ch "): profile row true (13 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       12 passed, 12 total
+Snapshots:   0 total
+Time:        1.209 s
+Ran all test suites matching /__tests__\/db\/domainTrigger.db.test.ts/i.
+===================== Suite summaries =====================
+npm test:
+Test Suites: 58 passed, 58 total
+Tests:       717 passed, 717 total
+npm run test:db:
+Test Suites: 8 passed, 8 total
+Tests:       385 passed, 385 total
+npx tsc --noEmit: clean; npm run typecheck:db: clean
