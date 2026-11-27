@@ -401,6 +401,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
   - Of **109** interactive elements on 14 screens, **17 have no accessible name** and **95 have no role**.
   - 11 `TextInput`s are named only by their placeholder.
   - Only Manage friends passes.
+- **Findings 36-43 are documented, not fixed:** out of scope for this coursework given the effort (see the estimates); the checks are `it.failing`, so they flag when fixed.
 - **Manual check, for K (5 minutes):** with VoiceOver (iOS) or TalkBack (Android), go sign-in → Home → event details → enrol. Note:
   - every control read out as just "button" or with no name;
   - icon-only buttons (back, password eye, settings gear, social links);

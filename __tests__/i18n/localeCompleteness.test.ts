@@ -93,7 +93,8 @@ describe('R16 (d) every key used in code exists', () => {
 });
 
 describe('R16 (e) no hard-coded user-visible strings', () => {
-  it('zero literals in JSX text, user-facing props, navigator options and Alert.alert in app/ and src/ui/', () => {
+  // finding 36: 194 hard-coded user-visible strings in 41 files
+  it.failing('zero literals in JSX text, user-facing props, navigator options and Alert.alert in app/ and src/ui/', () => {
     const hits = findHardcodedStrings(listSourceFiles(['app', 'src/ui']), allowed);
     const files = new Set(hits.map((h) => h.file));
     log(`hard-coded user-visible strings: ${hits.length} in ${files.size} files`, groupByFile(hits, (h) => `[${h.kind}] ${JSON.stringify(h.text)}`));

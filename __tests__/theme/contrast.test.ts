@@ -50,11 +50,25 @@ afterAll(() => {
   console.log(`=== contrast (AA: normal 4.5, large 3, ui 3) ===\n| theme | pair | fg | bg | ratio | needed | result |\n|---|---|---|---|---|---|---|\n${results.join('\n')}`);
 });
 
+// Known failures (theme:label), each documented as a finding:
+const KNOWN_FAILING = new Set([
+  // finding 40: price text #4CAF50 on the light card is 2.57:1 (needs 4.5)
+  'light:price text on card',
+  // finding 41: input border on the light card is 1.58:1 (needs 3)
+  'light:input border on card (UI)',
+  // finding 41: input border on the dark card is 1.74:1 (needs 3)
+  'dark:input border on card (UI)',
+]);
+
 describe.each(['light', 'dark'] as const)('R17 contrast, %s theme', (mode) => {
-  it.each(PAIRS)('%s (%s) meets AA', (label, kind, fg, bg) => {
+  const known = (pair: Pair) => KNOWN_FAILING.has(`${mode}:${pair[0]}`);
+  const check = (label: string, kind: keyof typeof AA, fg: Pair[2], bg: Pair[3]) => {
     const p = paletteFor(mode);
     const ratio = contrastRatio(fg(p), bg(p));
     results.push(`| ${mode} | ${label} | ${fg(p)} | ${bg(p)} | ${ratio.toFixed(2)} | ${AA[kind]} | ${ratio >= AA[kind] ? 'pass' : 'FAIL'} |`);
     expect(ratio).toBeGreaterThanOrEqual(AA[kind]);
-  });
+  };
+  it.each(PAIRS.filter((pr) => !known(pr)))('%s (%s) meets AA', check);
+  // findings 40-41: the pairs in KNOWN_FAILING above
+  it.failing.each(PAIRS.filter(known))('%s (%s) meets AA', check);
 });

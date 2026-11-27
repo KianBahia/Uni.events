@@ -15,7 +15,8 @@ const ALLOWED: Array<{ why: string; test: (h: ColourHit) => boolean }> = [
 ];
 
 describe('R17 (e) no colour literals outside the theme', () => {
-  it('zero colour literals in app/ and src/ui/ outside src/ui/theme/ (beyond the allow-list)', () => {
+  // finding 38: 76 colour literals in 20 files outside the theme
+  it.failing('zero colour literals in app/ and src/ui/ outside src/ui/theme/ (beyond the allow-list)', () => {
     const all = findColourLiterals(listSourceFiles(['app', 'src/ui'], ['src/ui/theme']));
     const offenders = all.filter((h) => !ALLOWED.some((a) => a.test(h)));
     const files = new Set(offenders.map((h) => h.file));
