@@ -18,16 +18,24 @@ export function useCalendarGridViewModel() {
   const [selectedDate, setSelectedDate] = useState<Date>(today)
   const [events, setEvents] = useState<Event[]>([])
   const [enrolledEventIds, setEnrolledEventIds] = useState<string[]>([])
+  const [loadError, setLoadError] = useState(false)
 
+  // R13 (finding 44): a failed load (e.g. a network rejection) shows an error instead of being an
+  // unhandled promise rejection with a silently empty calendar.
   const loadData = useCallback(async () => {
-    const [allEvents, user] = await Promise.all([
-      eventRepository.getAllEvents(),
-      userRepository.getCurrentUser(),
-    ])
-    setEvents(allEvents)
-    if (user) {
-      const enrolled = await userRepository.getEnrolledEventIds(user.id)
-      setEnrolledEventIds(enrolled)
+    try {
+      const [allEvents, user] = await Promise.all([
+        eventRepository.getAllEvents(),
+        userRepository.getCurrentUser(),
+      ])
+      setEvents(allEvents)
+      if (user) {
+        const enrolled = await userRepository.getEnrolledEventIds(user.id)
+        setEnrolledEventIds(enrolled)
+      }
+      setLoadError(false)
+    } catch {
+      setLoadError(true)
     }
   }, [])
 
@@ -107,7 +115,7 @@ export function useCalendarGridViewModel() {
   )
 
   return {
-    currentMonth, selectedDate, events, enrolledEventIds,
+    currentMonth, selectedDate, events, enrolledEventIds, loadError,
     nextMonth, previousMonth, selectDate, refresh,
     getEventsForDate, hasEnrolledEventsOnDate,
     calculateCalendarDays, getGroupedEvents, parseEventDate,

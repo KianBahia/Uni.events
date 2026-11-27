@@ -55,11 +55,11 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | R6 | Admin event form validation | Functional | Unit | M | EP/BVA, PBT round trip (Europe/Zurich) | Covered: all tests pass; findings 23–25 and 30–34 fixed in code (ships with the next app build) |
 | R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Covered: 22/22 (findings 19–21 fixed in production); O8 open |
 | R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed in production); finding 13 open |
-| R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth; DB trigger test (local Supabase) | Partial: real sign-up passes; finding 1 confirmed on the trigger (latent) |
+| R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth; DB trigger test (local Supabase) | Partial: real sign-up passes; finding 1 latent on the trigger, documented (fix deliberately not applied) |
 | R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Covered: D1–D8 and S1–S5 pass (finding 16 fixed in production) |
 | R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
 | R12 | Malformed notification payloads ignored | Robustness | Unit | M | EP/BVA | Covered (automated); Q1 pending manual check |
-| R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) at every call site | Partial: findings 44–45 open |
+| R13 | Backend/geocoder failure handled gracefully | Robustness | Integration | H | Fault injection (mocks) at every call site | Covered: findings 44–45 fixed in code |
 | R14 | Home filter and calendar render path, 1000 events ≤ 16 ms p95 | Performance | Unit | M | Repeated timing, percentiles, two machines | Covered: finding 35 (calendar 18.81 ms on CI) fixed in code; after: calendar 0.013 ms, first render 0.393 ms locally |
 | R15 | Nominatim request rate bounded | Efficiency (measurable) | Unit | M | BVA with fake timers, call counting, sliding-window rate | Covered: all tests pass; findings 26–29 fixed in code (ships with the next app build) |
 | R16 | i18n complete across 6 locales | Qualitative | Unit (static) | L | Static analysis (TS AST): key parity, placeholders, used keys, hard-coded literals | Partial: audit written, findings 36–37 open |
@@ -210,7 +210,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
   - **DB trigger (27 Nov):** `__tests__/db/domainTrigger.db.test.ts` (local Supabase, db-tests job). The oracle is whether a `public.users` row is created. The trigger `handle_new_user` (`003_auth_trigger.sql`) matches `split_part(email, '@', 2)` to `universities.email_domain` exactly.
     - **Path A, real sign-up (Auth admin API): all 6 pass.** `EPFL.CH` and `Epfl.Ch` are stored lower-cased by GoTrue and get a profile; `'epfl.ch '` is refused by Auth ("invalid format"); `example.com` and `sub.epfl.ch` get no profile.
     - **Path B, the trigger itself** (an `auth.users` insert as postgres, so no GoTrue normalisation): **`EPFL.CH`, `Epfl.Ch` and `'epfl.ch '` get no profile**, while lower case does. This **confirms finding 1 against the real trigger**. It's still latent, because real sign-ups always go through GoTrue. Kept red.
-  - **Status:** partial until finding 1 is fixed. The fix is a one-line change in a new migration (`v_domain := lower(trim(split_part(NEW.email, '@', 2)));` in `CREATE OR REPLACE FUNCTION public.handle_new_user`), assuming `universities.email_domain` is stored in lower case.
+  - **Status:** partial. Finding 1 is documented, not fixed: real sign-up is unaffected (Path A). The 3 Path B rows are `it.failing` (27 Nov), so they flag when the trigger changes. The fix would be one line in a new migration, `v_domain := lower(trim(split_part(NEW.email, '@', 2)));` in `CREATE OR REPLACE FUNCTION public.handle_new_user` (assuming `universities.email_domain` is stored in lower case). It's **deliberately not applied**, to avoid a production schema change for a path no sign-up can reach.
 
 **R10: Account deletion removes all user data.**
 - **Requirement:**
@@ -271,7 +271,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `src/ui/hooks/useEventDetailsViewModel.ts:56-57`, `src/model/event/eventRepositorySupabase.ts:11-20`, `src/model/map/nominatimLocationRepository.ts:11`, `src/ui/hooks/useAddEditEventViewModel.ts:125-127`, `app/(tabs)/index.tsx:24-45` (Home `load()` and `onRefresh`, finding 2)
 - **Approach:** fault injection, with the mocked Supabase client and `fetch` returning errors or rejecting, at each call site.
 - **Justification:** these failures are rare and hard to trigger for real. Injecting them is the only repeatable way to exercise the error paths.
-- **Status: partial (27 Nov): every call site is now tested; findings 44–45 are open.**
+- **Status: covered (27 Nov, GREEN):** every call site is tested, and findings 44 and 45 are fixed in code (the red tests pass unchanged). Evidence: [evidence/close-r3-r13-green.txt](evidence/close-r3-r13-green.txt). The RED details follow.
   - **Home `load()`:** fixed and covered (`robustness/homeLoadFailure.test.tsx` H1–H6).
   - **`__tests__/robustness/backendFailures.test.tsx`** runs the **real `eventRepositorySupabase`** over the mocked client:
     - with `{ error }`, `getAllEvents` returns `[]` and `getEvent` returns `null` (pass);
@@ -497,8 +497,8 @@ Added 24 Nov as the TDD worked example (TODO.md, "Forgot Password — Deep Link 
 
 | Status | Count | IDs |
 |---|---|---|
-| Covered | 14 | R1, R2 (against the fake), R3, R4, R5, R6, R7, R8, R10, R11, R12 (automated; Q1 manual), R14, R15, R19 |
-| Partial | 5 | R9 (finding 1), R13 (44–45), R16, R17, R18 (36–43) |
+| Covered | 15 | R1, R2 (against the fake), R3, R4, R5, R6, R7, R8, R10, R11, R12 (automated; Q1 manual), R13, R14, R15, R19 |
+| Partial | 4 | R9 (finding 1, latent, documented), R16, R17, R18 (36–43, documented) |
 | Untested | 0 | – |
 
 The biggest gap is the H-priority security requirements: none of R8, R9 or R10 has database-level evidence today.
@@ -529,7 +529,8 @@ These issues were found by reading the code. They are inspection results to reus
    - The `handle_new_user` trigger compares `split_part(email, '@', 2)` case-sensitively (`003_auth_trigger.sql:21`).
    - So a mixed-case email can be treated differently by the two paths. This affects R9.
    - **Evidence (24 Nov):** R9's case property P1, run against a case-sensitive model of the trigger, fails. fast-check shrinks the counterexample to `epfl.cH` ([evidence/r9-property-vs-case-sensitive-model.txt](evidence/r9-property-vs-case-sensitive-model.txt)). The same property holds for the client gate.
-   - **Confirmed against the real trigger (27 Nov, R9 DB test, Path B):** an `auth.users` row with `EPFL.CH`, `Epfl.Ch` or `'epfl.ch '` gets **no** profile, while `epfl.ch` does. Sign-up through Auth is unaffected (Path A), so it stays latent. **Fix size:** one line in a new migration, `v_domain := lower(trim(split_part(NEW.email, '@', 2)));`.
+   - **Confirmed against the real trigger (27 Nov, R9 DB test, Path B):** an `auth.users` row with `EPFL.CH`, `Epfl.Ch` or `'epfl.ch '` gets **no** profile, while `epfl.ch` does. Sign-up through Auth is unaffected (Path A), so it stays latent.
+   - **Decision (27 Nov): documented, not fixed.** The fix would be one line in a new migration, `v_domain := lower(trim(split_part(NEW.email, '@', 2)));`, and is **deliberately not applied**. The 3 Path B rows are `it.failing` with the comment "finding 1 (latent): …", so they flag if the trigger is ever fixed.
    - **Downgraded to latent (24 Nov, R8 block F1–F3 on the local Supabase).** Creating users through the auth admin API with `…@EPFL.CH` and `…@Epfl.Ch` stores the email as `…@epfl.ch`, because Supabase Auth (GoTrue) lower-cases emails, so `handle_new_user` matched EPFL in all three cases. The trigger is still case-sensitive, but it can only be hit by rows written to `auth.users` without going through Auth. No fix is needed for sign-up; it is recorded for completeness.
 2. **The Home screen has no error handling.**
    - `load()` in `app/(tabs)/index.tsx:24` awaits several repository calls with no `try/catch`.
@@ -901,12 +902,14 @@ These issues were found by reading the code. They are inspection results to reus
    - **GREEN effort:** mostly in shared components (`SubmitButton`, `SettingsRow`, `EventCard`, `AssociationCard`, `CalendarCard`, `SubscriptionFilter`, `BackButton`) plus inline `Pressable`s: about 15 files.
    - Tests: the per-screen R18 audit tests.
 
-44. **A failed calendar load is an unhandled promise rejection (a defect against R13; robustness; low to medium; open).** Found 27 Nov.
+44. **A failed calendar load is an unhandled promise rejection (a defect against R13; robustness; low to medium; fixed in code, ships with the next app build).** Found 27 Nov.
+   - **Fixed (GREEN, 27 Nov):** `useCalendarGridViewModel.loadData` now has a try/catch and a `loadError` state. `app/(tabs)/calendar.tsx` shows the same error banner as Home (`errors.loading_events_generic`, with Retry). The red test passes unchanged.
    - **Cause:** `useCalendarGridViewModel.loadData` has no try/catch and is called un-awaited from `useFocusEffect`. When `getAllEvents` rejects (a network failure: `eventRepositorySupabase.fetchAllEvents` handles `{ error }`, but not a thrown error), the rejection goes unhandled.
    - **Effect:** in development, React Native shows a red error screen. In production the calendar stays empty, with no error message and no retry, and the user can't tell it failed.
    - **Fix size:** a try/catch in `loadData` plus an error state and message on the calendar screen, about 10 lines in 2 files.
    - Test: "a network rejection leaves a working calendar (error or empty state) and NO unhandled rejection" (`robustness/backendFailures.test.tsx`).
-45. **A Nominatim request that never answers leaves the location search spinning forever (a defect against R13; robustness; low; open).** Found 27 Nov.
+45. **A Nominatim request that never answers leaves the location search spinning forever (a defect against R13; robustness; low; fixed in code, ships with the next app build).** Found 27 Nov.
+   - **Fixed (GREEN, 27 Nov):** `nominatimLocationRepository.search` uses an `AbortController` with a 10 s timeout. The fetch is raced against the abort, so a fetch that ignores the signal still ends. The timer and the abort listener are cleared in `finally`. The red test and all R15 tests pass unchanged.
    - **Cause:** `nominatimLocationRepository.search` has no timeout (no `AbortController`).
    - **Effect:** a fetch that hangs keeps `isLocationSearching` true indefinitely. Run 1: still true after 15 s. Typing a new query recovers (tested).
    - **Fix size:** an `AbortController` with a timeout of about 10 s in `nominatimLocationRepository.ts`, about 6 lines in 1 file. The existing error path then clears the spinner.

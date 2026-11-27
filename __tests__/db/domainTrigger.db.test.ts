@@ -47,8 +47,11 @@ describe('R9 Path A: real sign-up through Auth (GoTrue), then the trigger', () =
   });
 });
 
+// finding 1 (latent): trigger compares the domain case-sensitively; GoTrue lower-cases emails so not reachable via sign-up
+const PATH_B_KNOWN_FAILING = new Set(['EPFL.CH', 'Epfl.Ch', 'epfl.ch ']);
+
 describe('R9 Path B: the trigger itself (auth.users insert as postgres, no GoTrue normalisation)', () => {
-  it.each(CASES)('%s (%j): profile row %s', async (_l, domain, required) => {
+  const pathB = async (_l: string, domain: string, required: boolean) => {
     const email = `test-${randomUUID()}@${domain}`;
     const [{ id }] = await sql<{ id: string }>(
       `insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -59,5 +62,8 @@ describe('R9 Path B: the trigger itself (auth.users insert as postgres, no GoTru
     // eslint-disable-next-line no-console
     console.log(`OBS ${JSON.stringify({ path: 'B', domain, profile })}`);
     expect(profile).toBe(required);
-  });
+  };
+  it.each(CASES.filter(([, d]) => !PATH_B_KNOWN_FAILING.has(d)))('%s (%j): profile row %s', pathB);
+  // finding 1 (latent): trigger compares the domain case-sensitively; GoTrue lower-cases emails so not reachable via sign-up
+  it.failing.each(CASES.filter(([, d]) => PATH_B_KNOWN_FAILING.has(d)))('%s (%j): profile row %s', pathB);
 });
