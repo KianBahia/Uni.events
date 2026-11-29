@@ -1,0 +1,173 @@
+# Final coverage: npm run test:coverage
+Run: 2026-11-29 18:2x GMT on main @ 4eb9f1d (Merge pull request #18), working tree clean except untracked docs.
+Machine: Apple M4 Pro, 14 cores (arm64), macOS 27.2.1, Node v23.9.0, Jest 29.7 (jest-expo).
+Exit code 0. Output below is the Jest console coverage table, summary and totals, copied unedited (lines 2551-2716 of 2716; the lines before are test console logs).
+Thresholds (package.json coverageThreshold.global): lines 61, statements 59, branches 51, functions 50. All met.
+Scope (collectCoverageFrom): src/** and app/**, minus d.ts, mocks, tests, locales and 7 interface/type-only files.
+
+--------------------------------------------|---------|----------|---------|---------|-----------------------------------
+File                                        | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                 
+--------------------------------------------|---------|----------|---------|---------|-----------------------------------
+All files                                   |    60.4 |     52.6 |   51.72 |   62.57 |                                   
+ app                                        |   74.72 |    64.28 |   67.85 |   79.22 |                                   
+  _layout.tsx                               |   67.85 |    43.33 |   64.28 |   73.91 | 49-59,67-68,98-101                
+  reset-password.tsx                        |   94.73 |       75 |   85.71 |   93.75 | 22                                
+  sign-in.tsx                               |      75 |    76.31 |   57.14 |      80 | 129,201-202                       
+ app/(tabs)                                 |   86.36 |    71.91 |   74.57 |    86.3 |                                   
+  _layout.tsx                               |       0 |        0 |       0 |       0 | 12-72                             
+  associations.tsx                          |   85.29 |    88.88 |   72.72 |   84.37 | 38-40,59,75                       
+  calendar.tsx                              |   89.13 |     92.1 |   83.33 |   88.63 | 59-65,195                         
+  index.tsx                                 |    92.5 |    83.33 |   77.77 |   94.73 | 80,110                            
+  profile.tsx                               |   96.29 |       80 |   93.33 |      96 | 122                               
+ app/admin                                  |     100 |      100 |     100 |     100 |                                   
+  index.tsx                                 |     100 |      100 |     100 |     100 |                                   
+ app/admin/[associationId]                  |       0 |        0 |       0 |       0 |                                   
+  edit.tsx                                  |       0 |        0 |       0 |       0 | 5-8                               
+  index.tsx                                 |       0 |      100 |       0 |       0 | 5-6                               
+ app/admin/[associationId]/events           |       0 |      100 |       0 |       0 |                                   
+  add.tsx                                   |       0 |      100 |       0 |       0 | 5-6                               
+  index.tsx                                 |       0 |      100 |       0 |       0 | 5-6                               
+ app/admin/[associationId]/events/[eventId] |       0 |      100 |       0 |       0 |                                   
+  edit.tsx                                  |       0 |      100 |       0 |       0 | 5-6                               
+ app/association                            |   83.33 |    61.76 |   42.85 |   88.88 |                                   
+  [id].tsx                                  |   83.33 |    61.76 |   42.85 |   88.88 | 99-104,134                        
+ app/calendar                               |       0 |      100 |       0 |       0 |                                   
+  grid.tsx                                  |       0 |      100 |       0 |       0 | 6                                 
+ app/event-details/[id]                     |   35.71 |     38.7 |   17.24 |   38.35 |                                   
+  attendees.tsx                             |       0 |        0 |       0 |       0 | 14-121                            
+  index.tsx                                 |      75 |    64.28 |   45.45 |   84.84 | 101-171                           
+  map.tsx                                   |       0 |        0 |       0 |       0 | 11-29                             
+ app/profile                                |       0 |        0 |       0 |       0 |                                   
+  [userId].tsx                              |       0 |        0 |       0 |       0 | 16-164                            
+ app/settings                               |   68.08 |    61.33 |      50 |   71.11 |                                   
+  change-password.tsx                       |   47.05 |       25 |   11.11 |   57.14 | 19-21,51-65                       
+  index.tsx                                 |   67.56 |    42.85 |      80 |   69.44 | 57-62,68,71-73,105                
+  manage-friends.tsx                        |      76 |    79.16 |   55.17 |   77.55 | 35-37,62,75,77-79,110,125-126,254 
+  manage-profile.tsx                        |   68.42 |    57.14 |   42.85 |   72.22 | 27-34,98,133                      
+  notifications.tsx                         |   66.66 |      100 |   42.85 |   66.66 | 31-33,44-79                       
+ src                                        |      60 |       25 |       0 |      60 |                                   
+  i18n.ts                                   |      60 |       25 |       0 |      60 | 41-45                             
+ src/constants                              |   66.66 |      100 |     100 |   66.66 |                                   
+  routes.ts                                 |     100 |      100 |     100 |     100 |                                   
+  strings.ts                                |       0 |      100 |     100 |       0 | 12                                
+ src/model/association                      |   53.26 |    40.62 |   55.88 |   53.33 |                                   
+  AssociationImageType.ts                   |       0 |        0 |       0 |       0 |                                   
+  associationRepositoryLocal.ts             |   97.95 |    92.85 |      95 |    97.5 | 180                               
+  associationRepositorySupabase.ts          |    2.32 |        0 |       0 |    2.85 | 12-20,25-106                      
+ src/model/db                               |   44.44 |       20 |     100 |   44.44 |                                   
+  repositoryFactory.ts                      |     100 |       50 |     100 |     100 | 16-22                             
+  supabaseClient.ts                         |       0 |        0 |     100 |       0 | 6-16                              
+ src/model/enums                            |       0 |        0 |       0 |       0 |                                   
+  AppLanguage.ts                            |       0 |        0 |       0 |       0 | 13                                
+  SubscriptionFilter.ts                     |       0 |        0 |       0 |       0 |                                   
+ src/model/event                            |   64.93 |    57.14 |   64.28 |   64.61 |                                   
+  Event.ts                                  |     100 |      100 |     100 |     100 |                                   
+  EventAttributes.ts                        |       0 |      100 |       0 |       0 | 18                                
+  eventRepositoryLocal.ts                   |   94.87 |       80 |   93.33 |   93.93 | 103,130                           
+  eventRepositorySupabase.ts                |   27.27 |    16.66 |   27.27 |   28.57 | 20,25,39-78                       
+ src/model/map                              |   95.23 |      100 |   83.33 |     100 |                                   
+  nominatimLocationRepository.ts            |   95.23 |      100 |   83.33 |     100 |                                   
+ src/model/notifications                    |   67.85 |       80 |   66.66 |   67.34 |                                   
+  notificationService.ts                    |   54.54 |    77.77 |      50 |   51.72 | 7,62-74,95-102,112-122            
+  pushTokens.ts                             |   86.95 |    83.33 |     100 |      90 | 55-56                             
+ src/model/storage                          |       0 |        0 |       0 |       0 |                                   
+  imageUpload.ts                            |       0 |        0 |       0 |       0 | 12-36                             
+ src/model/store                            |   34.61 |    45.45 |      15 |   53.33 |                                   
+  themeStore.ts                             |     100 |      100 |      75 |     100 |                                   
+  userStore.ts                              |       0 |        0 |       0 |       0 | 18-48                             
+ src/model/user                             |    47.5 |    49.41 |   53.48 |   52.33 |                                   
+  Price.ts                                  |       0 |        0 |       0 |       0 | 7-14                              
+  User.ts                                   |     100 |      100 |     100 |     100 |                                   
+  UserErrorConstants.ts                     |     100 |      100 |     100 |     100 |                                   
+  UserPermissions.ts                        |     100 |      100 |     100 |     100 |                                   
+  UserSettings.ts                           |       0 |      100 |     100 |       0 | 9                                 
+  passwordPolicy.ts                         |     100 |      100 |     100 |     100 |                                   
+  userRepositoryLocal.ts                    |   93.03 |    91.37 |   90.24 |   93.33 | 120,215,306-315                   
+  userRepositorySupabase.ts                 |   10.34 |    12.68 |    5.55 |   12.32 | 18-26,73-74,80-368                
+ src/ui/components                          |   77.31 |    69.29 |   69.56 |   79.46 |                                   
+  AssociationCard.tsx                       |     100 |       75 |     100 |     100 | 22                                
+  BackButton.tsx                            |       0 |        0 |       0 |       0 | 10-23                             
+  CalendarCard.tsx                          |    92.3 |    88.88 |     100 |   91.66 | 21                                
+  EPFLLogo.tsx                              |       0 |      100 |       0 |       0 | 4                                 
+  EventCard.tsx                             |      90 |    80.64 |     100 |   92.85 | 24,34                             
+  ImageUploadField.tsx                      |       0 |        0 |       0 |       0 | 24-51                             
+  ListView.tsx                              |       0 |      100 |       0 |       0 | 4                                 
+  MapView.tsx                               |   66.66 |      100 |      50 |   66.66 | 47                                
+  PasswordField.tsx                         |     100 |     87.5 |     100 |     100 | 45                                
+  Refreshable.tsx                           |       0 |      100 |       0 |       0 | 4                                 
+  SearchBar.tsx                             |     100 |      100 |     100 |     100 |                                   
+  SettingsButton.tsx                        |     100 |       50 |     100 |     100 | 16-25                             
+  SettingsRow.tsx                           |     100 |    85.71 |     100 |     100 | 25                                
+  ShareButton.tsx                           |       0 |        0 |       0 |       0 | 11-29                             
+  SocialIcons.tsx                           |   85.71 |       50 |      80 |    92.3 | 44                                
+  SubmitButton.tsx                          |     100 |    84.61 |     100 |     100 | 29,40                             
+  SubscriptionFilter.tsx                    |   85.71 |     87.5 |      75 |   85.71 | 40                                
+  SwipeableRow.tsx                          |       0 |      100 |       0 |       0 | 4                                 
+ src/ui/hooks                               |   67.45 |    58.86 |   63.25 |   69.92 |                                   
+  calendarDayIndex.ts                       |      95 |      100 |     100 |   94.11 | 13                                
+  eventFormDates.ts                         |   96.42 |    94.73 |     100 |     100 | 52                                
+  filterHomeEvents.ts                       |     100 |      100 |     100 |     100 |                                   
+  useAddEditAssociationViewModel.ts         |       0 |        0 |       0 |       0 | 32-206                            
+  useAddEditEventViewModel.ts               |   82.58 |    87.34 |      60 |   86.04 | 188-229,315                       
+  useAssociationBrowserViewModel.ts         |       0 |      100 |       0 |       0 | 6                                 
+  useAssociationDetailsViewModel.ts         |      70 |    41.66 |   66.66 |   73.07 | 44,51-53,57-59                    
+  useCalendarGridViewModel.ts               |   80.88 |       70 |   68.42 |   83.05 | 102-112                           
+  useChangePasswordViewModel.ts             |   81.48 |       75 |     100 |   97.29 | 13                                
+  useEventDetailsViewModel.ts               |     100 |    66.66 |     100 |     100 | 38-40,51-70                       
+  useHomeViewModel.ts                       |       0 |      100 |       0 |       0 | 6                                 
+  useManageEventsViewModel.ts               |       0 |        0 |       0 |       0 | 8-62                              
+  useManageFriendsViewModel.ts              |   93.42 |    61.11 |     100 |   94.64 | 43,77-78                          
+  useManageProfileViewModel.ts              |   66.66 |    42.85 |      75 |      72 | 34-44                             
+  useProfileViewModel.ts                    |     100 |      100 |     100 |     100 |                                   
+  usePublicProfileViewModel.ts              |       0 |        0 |       0 |       0 | 16-80                             
+  useResetPasswordViewModel.ts              |   98.36 |    97.22 |     100 |     100 | 59                                
+  useSelectAssociationViewModel.ts          |   66.66 |       75 |      50 |   70.58 | 30-31,40,49-53                    
+  useSignInViewModel.ts                     |      68 |    45.23 |   83.33 |   72.72 | 10-16,54,70-81                    
+ src/ui/navigation                          |     100 |      100 |     100 |     100 |                                   
+  authGate.ts                               |     100 |      100 |     100 |     100 |                                   
+ src/ui/screens/admin                       |    7.29 |     6.79 |    7.69 |    7.29 |                                   
+  AddEditAssociationScreen.tsx              |       0 |        0 |       0 |       0 | 27-220                            
+  AddEditEventScreen.tsx                    |       0 |        0 |       0 |       0 | 21-334                            
+  AssociationAdminScreen.tsx                |       0 |        0 |       0 |       0 | 27-140                            
+  ManageEventsScreen.tsx                    |       0 |        0 |       0 |       0 | 19-124                            
+  SelectAssociationScreen.tsx               |    87.5 |     87.5 |      80 |    87.5 | 47                                
+ src/ui/screens/association                 |       0 |      100 |       0 |       0 |                                   
+  AssociationBrowserScreen.tsx              |       0 |      100 |       0 |       0 | 7                                 
+  AssociationDetailsScreen.tsx              |       0 |      100 |       0 |       0 | 7                                 
+ src/ui/screens/authentication              |       0 |      100 |       0 |       0 |                                   
+  SignInScreen.tsx                          |       0 |      100 |       0 |       0 | 7                                 
+ src/ui/screens/calendar                    |       0 |      100 |       0 |       0 |                                   
+  CalendarGridScreen.tsx                    |       0 |      100 |       0 |       0 | 7                                 
+  CalendarScreen.tsx                        |       0 |      100 |       0 |       0 | 7                                 
+ src/ui/screens/eventDetails                |       0 |      100 |       0 |       0 |                                   
+  AttendeeListScreen.tsx                    |       0 |      100 |       0 |       0 | 7                                 
+  EventDetailsScreen.tsx                    |       0 |      100 |       0 |       0 | 7                                 
+  MapScreen.tsx                             |       0 |      100 |       0 |       0 | 7                                 
+ src/ui/screens/home                        |       0 |      100 |       0 |       0 |                                   
+  HomeScreen.tsx                            |       0 |      100 |       0 |       0 | 7                                 
+ src/ui/screens/profile                     |       0 |      100 |       0 |       0 |                                   
+  PublicProfileScreen.tsx                   |       0 |      100 |       0 |       0 | 7                                 
+ src/ui/screens/settings                    |       0 |      100 |       0 |       0 |                                   
+  ManageFriendsScreen.tsx                   |       0 |      100 |       0 |       0 | 7                                 
+  ManageProfileScreen.tsx                   |       0 |      100 |       0 |       0 | 7                                 
+  SettingsScreen.tsx                        |       0 |      100 |       0 |       0 | 7                                 
+ src/ui/theme                               |     100 |      100 |     100 |     100 |                                   
+  colors.ts                                 |     100 |      100 |     100 |     100 |                                   
+  index.ts                                  |       0 |        0 |       0 |       0 |                                   
+  spacing.ts                                |     100 |      100 |     100 |     100 |                                   
+  typography.ts                             |     100 |      100 |     100 |     100 |                                   
+  useThemeColors.ts                         |     100 |      100 |     100 |     100 |                                   
+--------------------------------------------|---------|----------|---------|---------|-----------------------------------
+
+=============================== Coverage summary ===============================
+Statements   : 60.4% ( 1411/2336 )
+Branches     : 52.6% ( 747/1420 )
+Functions    : 51.72% ( 345/667 )
+Lines        : 62.57% ( 1234/1972 )
+================================================================================
+
+Test Suites: 58 passed, 58 total
+Tests:       717 passed, 717 total
+Snapshots:   0 total
+Time:        12.425 s, estimated 13 s
+Ran all test suites.

@@ -1,0 +1,54 @@
+# RLS probe: can a student update their own role and university? (local Supabase only, 127.0.0.1; one transaction, ROLLBACK)
+# run 2026-11-29 on main @ 4eb9f1d: docker exec supabase_db_onCampus psql -U postgres -d postgres -f probe.sql
+# policy under test: users_update_own_profile, supabase/migrations/002_rls_policies.sql:40-42 (FOR UPDATE USING (id = auth.uid()), no WITH CHECK, no column limits)
+
+## probe.sql
+\set ON_ERROR_STOP on
+\pset footer off
+BEGIN;
+-- a fresh student, created exactly as sign-up does (trigger handle_new_user)
+INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+VALUES ('11111111-2222-4333-8444-555555555555', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+        'cr-probe@epfl.ch', '{}'::jsonb, now(), now());
+SELECT 'before' AS step, u.role, v.email_domain AS university FROM public.users u JOIN public.universities v ON v.id = u.university_id
+ WHERE u.id = '11111111-2222-4333-8444-555555555555';
+-- act as that user through PostgREST's role and JWT claims
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"11111111-2222-4333-8444-555555555555","role":"authenticated"}', true);
+SELECT 'auth.uid() = probe user' AS check, auth.uid() = '11111111-2222-4333-8444-555555555555' AS ok;
+-- the self-update an attacker would send: PATCH /rest/v1/users?id=eq.<own id> {"role":"app_admin","university_id":"<other>"}
+UPDATE public.users
+   SET role = 'app_admin',
+       university_id = (SELECT id FROM public.universities WHERE email_domain <> 'epfl.ch' ORDER BY email_domain LIMIT 1)
+ WHERE id = auth.uid();
+SELECT 'after (as the user)' AS step, public.is_app_admin() AS is_app_admin, u.role,
+       (SELECT email_domain FROM public.universities WHERE id = u.university_id) AS university
+  FROM public.users u WHERE u.id = auth.uid();
+ROLLBACK;
+
+## output
+BEGIN
+INSERT 0 1
+  step  |  role   | university 
+--------+---------+------------
+ before | student | epfl.ch
+
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"11111111-2222-4333-8444-555555555555","role":"authenticated"}
+
+          check          | ok 
+-------------------------+----
+ auth.uid() = probe user | t
+
+UPDATE 1
+        step         | is_app_admin |   role    | university 
+---------------------+--------------+-----------+------------
+ after (as the user) | t            | app_admin | cam.ac.uk
+
+ROLLBACK
+# exit code: 0
+
+## after ROLLBACK
+probe rows left: 0

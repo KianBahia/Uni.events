@@ -1,0 +1,12 @@
+Final Jest coverage on main after PR #18 (4eb9f1d), run by K on 27 Nov 2026, npm run test:coverage
+Tests: 717 passed, 717 total (58 suites)
+Statements 60.4% (1411/2336) | Branches 52.6% (747/1420) | Functions 51.72% (345/667) | Lines 62.57% (1234/1972)
+CI-enforced thresholds: 61 lines / 59 statements / 51 branches / 50 functions
+
+Where the uncovered code is (from the per-file table):
+- Supabase repository adapters: userRepositorySupabase 12% lines, eventRepositorySupabase 29%, associationRepositorySupabase 3%. Jest uses the local fake repositories; the backend rules these call are tested by the 385 DB tests against a real local Supabase (RLS, storage, triggers, edge functions), which line coverage does not see.
+- Admin screens: AddEditEventScreen, AddEditAssociationScreen, AssociationAdminScreen, ManageEventsScreen 0%. Their logic hooks are tested (useAddEditEventViewModel 86% lines, Stryker run 3 about 94%); the screen layout isn't rendered.
+- Stub screens in src/ui/screens/* (one-line re-exports, 0%) and dead code (Price.ts, AppLanguage, userStore, useHomeViewModel, useAssociationBrowserViewModel): code-review notes.
+- Untested routes: event-details attendees/map, public profile [userId], tab _layout.
+Fully covered: Event.ts, User.ts, UserPermissions, passwordPolicy, authGate, filterHomeEvents, theme files, useProfileViewModel; calendarDayIndex 94%, eventFormDates 100% lines, nominatimLocationRepository 100% lines.
+Adequacy note: mutation score on the logic layer (Stryker runs 2-4) about 95%, a stronger criterion than line coverage.

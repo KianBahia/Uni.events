@@ -1,0 +1,80 @@
+# Final performance run: npm run test:perf (R14)
+Run: 2026-11-29 18:2x GMT on main @ 4eb9f1d (Merge pull request #18), working tree clean except untracked docs.
+Machine: Apple M4 Pro, 14 cores (arm64), macOS 27.2.1, Node v23.9.0, Jest 29.7 (jest-expo).
+R14_WRITE_EVIDENCE not set, so docs/testing/evidence/r14-perf.txt was not touched. Exit code 0. Raw console output, unedited:
+
+
+> uni-events@1.0.0 test:perf
+> jest -c jest.perf.config.js --watchAll=false --runInBand
+
+PASS __tests__/perf/r14Budget.perf.test.ts
+  ● Console
+
+    console.log
+      OBS {"scenario":"All, empty query","shown":1000,"n":200,"min":0.00620800000001509,"p50":0.007375000000138243,"p95":0.009082999999918684,"p99":0.014708000000155153,"max":0.017582999999831372}
+
+      at log (__tests__/perf/r14Budget.perf.test.ts:120:13)
+
+    console.log
+      OBS {"scenario":"All, query 'mu'","shown":410,"n":200,"min":0.030625000000100044,"p50":0.03404199999999946,"p95":0.041999999999916326,"p99":0.04816700000014862,"max":0.057958000000098764}
+
+      at log (__tests__/perf/r14Budget.perf.test.ts:120:13)
+
+    console.log
+      OBS {"scenario":"For You, empty query","shown":281,"n":200,"min":0.14791600000012295,"p50":0.1643749999998363,"p95":0.18554200000016863,"p99":0.1978750000000673,"max":0.20058300000005147}
+
+      at log (__tests__/perf/r14Budget.perf.test.ts:120:13)
+
+    console.log
+      OBS {"scenario":"For You, query 'mu'","shown":106,"n":200,"min":0.08683300000006966,"p50":0.09920800000008967,"p95":0.13104100000009566,"p99":0.15399999999999636,"max":0.34245800000007875}
+
+      at log (__tests__/perf/r14Budget.perf.test.ts:120:13)
+
+    console.log
+      OBS {"scenario":"calendar","month":"2026-06","cells":35,"eventsInMonth":283,"n":200,"min":0.008874999999989086,"p50":0.009125000000040018,"p95":0.01241600000003018,"p99":0.020334000000048036,"max":0.02254100000004655}
+
+      at Object.log (__tests__/perf/r14Budget.perf.test.ts:130:13)
+
+    console.log
+      OBS {"scaling":[{"n":250,"p95":0.013790999999855558,"cells":35},{"n":500,"p95":0.015083000000004176,"cells":35},{"n":1000,"p95":0.014292000000068583,"cells":35},{"n":2000,"p95":0.014417000000094049,"cells":35}]}
+
+      at Object.log (__tests__/perf/r14Budget.perf.test.ts:142:13)
+
+    console.log
+      R14 performance budget (seed 20261125; 20 warm-up + 200 measured runs; nearest-rank percentiles; times in ms)
+      Environment: Node v23.9.0; CPU Apple M4 Pro (14 cores); OS darwin 27.2.0 (arm64)
+      Date: 2026-11-29T18:23:07.000Z
+      
+      | Scenario | min | p50 | p95 | p99 | max | budget 16 ms | device-adjusted 4 ms (info) | note |
+      |---|---|---|---|---|---|---|---|---|
+      | Home filter: All, empty query | 0.006 | 0.007 | 0.009 | 0.015 | 0.018 | within | within | 1000 events shown |
+      | Home filter: All, query 'mu' | 0.031 | 0.034 | 0.042 | 0.048 | 0.058 | within | within | 410 events shown |
+      | Home filter: For You, empty query | 0.148 | 0.164 | 0.186 | 0.198 | 0.201 | within | within | 281 events shown |
+      | Home filter: For You, query 'mu' | 0.087 | 0.099 | 0.131 | 0.154 | 0.342 | within | within | 106 events shown |
+      | Calendar render path (busiest month 2026-06, 35 cells) | 0.009 | 0.009 | 0.012 | 0.020 | 0.023 | within | within | 283 events in the month |
+      
+      Scaling of the calendar render path (characterisation):
+      | N | p95 (ms) | ratio to N=250 | grid cells |
+      |---|---|---|---|
+      | 250 | 0.014 | 1.00 | 35 |
+      | 500 | 0.015 | 1.09 | 35 |
+      | 1000 | 0.014 | 1.04 | 35 |
+      | 2000 | 0.014 | 1.05 | 35 |
+
+      at Object.log (__tests__/perf/r14Budget.perf.test.ts:165:11)
+
+PASS __tests__/perf/r14FirstRender.perf.test.ts
+  ● Console
+
+    console.log
+      OBS {"scenario":"calendar-first-render","n":200,"min":0.3522499999999127,"p50":0.38254200000005767,"p95":0.42924999999991087,"p99":0.5587080000000242,"max":0.9421250000000327}
+      | Calendar FIRST render after a data change (index rebuild + render path) | 0.352 | 0.383 | 0.429 | 0.559 | 0.942 | within | within | worst case: index built from 1000 events |
+
+      at Object.log (__tests__/perf/r14FirstRender.perf.test.ts:85:13)
+
+
+Test Suites: 2 passed, 2 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        1.269 s
+Ran all test suites.

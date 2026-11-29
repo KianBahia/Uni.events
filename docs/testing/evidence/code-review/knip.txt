@@ -1,0 +1,102 @@
+# npx -y knip --no-progress
+# run 2026-11-29 on main @ 4eb9f1d (no knip config file; Expo/Jest plugins auto-detected)
+Unused files (31)
+src/constants/strings.ts                               
+src/model/authentication/auth.ts                       
+src/model/event/EventAttributes.ts                     
+src/model/store/userStore.ts                           
+src/model/user/Price.ts                                
+src/model/user/UserSettings.ts                         
+src/ui/components/BackButton.tsx                       
+src/ui/components/EPFLLogo.tsx                         
+src/ui/components/ListView.tsx                         
+src/ui/components/Refreshable.tsx                      
+src/ui/components/ShareButton.tsx                      
+src/ui/components/SwipeableRow.tsx                     
+src/ui/hooks/useAssociationBrowserViewModel.ts         
+src/ui/hooks/useHomeViewModel.ts                       
+src/ui/screens/association/AssociationBrowserScreen.tsx
+src/ui/screens/association/AssociationDetailsScreen.tsx
+src/ui/screens/authentication/SignInScreen.tsx         
+src/ui/screens/calendar/CalendarGridScreen.tsx         
+src/ui/screens/calendar/CalendarScreen.tsx             
+src/ui/screens/eventDetails/AttendeeListScreen.tsx     
+src/ui/screens/eventDetails/EventDetailsScreen.tsx     
+src/ui/screens/eventDetails/MapScreen.tsx              
+src/ui/screens/home/HomeScreen.tsx                     
+src/ui/screens/profile/PublicProfileScreen.tsx         
+src/ui/screens/settings/ManageFriendsScreen.tsx        
+src/ui/screens/settings/ManageProfileScreen.tsx        
+src/ui/screens/settings/SettingsScreen.tsx             
+supabase/functions/delete-account/index.ts             
+supabase/functions/notify-new-event/index.ts           
+supabase/functions/validate-signup/index.ts            
+test-utils/jestEnvironmentEuropeZurich.js              
+Unused dependencies (4)
+expo-auth-session     package.json:12:6
+expo-document-picker  package.json:16:6
+expo-sharing          package.json:24:6
+expo-web-browser      package.json:26:6
+Unlisted dependencies (4)
+expo-updates          app.json                                
+expo-system-ui        app.json                                
+babel-jest            jest.db.config.js                       
+@jest/test-sequencer  test-utils/alphabeticalSequencer.js:6:27
+Unlisted binaries (1)
+supabase  __tests__/db/helpers/localSupabase.ts
+Unresolved imports (3)
+./test-utils/jestEnvironmentEuropeZurich.js  __tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts:2:2      
+./test-utils/jestEnvironmentEuropeZurich.js  __tests__/hooks/useCalendarGridViewModel.differential.zurich.test.ts:2:2
+./test-utils/jestEnvironmentEuropeZurich.js  __tests__/hooks/useCalendarGridViewModel.zurich.test.ts:2:2             
+Unused exports (32)
+changeLanguage              function  src/i18n.ts:40:17                                
+appLanguageFromTag          function  src/model/enums/AppLanguage.ts:12:17             
+NOMINATIM_TIMEOUT_MS                  src/model/map/nominatimLocationRepository.ts:7:14
+default                     function  src/ui/components/AssociationCard.tsx:34:16      
+default                     function  src/ui/components/CalendarCard.tsx:66:16         
+default                     function  src/ui/components/EventCard.tsx:157:16           
+default                     function  src/ui/components/MapView.tsx:67:16              
+default                     function  src/ui/components/SearchBar.tsx:38:16            
+default                     function  src/ui/components/SocialIcons.tsx:55:16          
+default                     function  src/ui/components/SubmitButton.tsx:54:16         
+default                     function  src/ui/components/SubscriptionFilter.tsx:80:16   
+DATE_RE                               src/ui/hooks/eventFormDates.ts:9:14              
+TIME_RE                               src/ui/hooks/eventFormDates.ts:10:14             
+parseLocalDateTime          function  src/ui/hooks/eventFormDates.ts:15:17             
+parseRecoveryLink           function  src/ui/hooks/useResetPasswordViewModel.ts:33:17  
+dark                                  src/ui/theme/index.ts:1:17                       
+fontFamily                            src/ui/theme/index.ts:2:21                       
+fontWeight                            src/ui/theme/index.ts:2:33                       
+useIsDark                             src/ui/theme/index.ts:5:28                       
+fontFamily                            src/ui/theme/typography.ts:6:14                  
+fontWeight                            src/ui/theme/typography.ts:10:14                 
+DIFF_SEED                             test-utils/calendarDifferential.ts:9:14          
+oldGetEventsForDate         function  test-utils/calendarDifferential.ts:25:17         
+oldHasEnrolledEventsOnDate  function  test-utils/calendarDifferential.ts:37:17         
+differentialInput                     test-utils/calendarDifferential.ts:68:14         
+buildInput                  function  test-utils/calendarDifferential.ts:80:17         
+CURRENT_MONTH                         test-utils/perfData.ts:8:14                      
+lcg                         function  test-utils/perfData.ts:11:17                     
+parse                       function  test-utils/sourceScan.ts:31:17                   
+walk                        function  test-utils/sourceScan.ts:37:17                   
+rel                                   test-utils/sourceScan.ts:42:14                   
+NOMINATIM_PREFIX                      test-utils/strictFetch.ts:5:14                   
+Unused exported types (8)
+RouteKey             type       src/constants/routes.ts:40:13                  
+ThemePreference      type       src/model/store/themeStore.ts:4:13             
+ActionButtonVariant  type       src/ui/components/SubmitButton.tsx:8:13        
+ResetLinkState       type       src/ui/hooks/useResetPasswordViewModel.ts:10:13
+SpacingKey           type       src/ui/theme/index.ts:4:15                     
+SpacingKey           type       src/ui/theme/spacing.ts:29:13                  
+A11yIssue            interface  test-utils/a11yAudit.ts:16:18                  
+Expected             interface  test-utils/friendRequestStt.table.ts:66:18     
+Duplicate exports (8)
+AssociationCard|default     src/ui/components/AssociationCard.tsx   
+CalendarCard|default        src/ui/components/CalendarCard.tsx      
+EventCard|default           src/ui/components/EventCard.tsx         
+MiniMap|default             src/ui/components/MapView.tsx           
+SearchBar|default           src/ui/components/SearchBar.tsx         
+SocialIcons|default         src/ui/components/SocialIcons.tsx       
+ActionButton|default        src/ui/components/SubmitButton.tsx      
+SubscriptionFilter|default  src/ui/components/SubscriptionFilter.tsx
+# exit code: 1

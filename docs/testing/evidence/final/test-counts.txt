@@ -1,0 +1,181 @@
+# Test counts per suite and per file
+Run: 2026-11-29 on main @ 4eb9f1d. Machine: Apple M4 Pro, 14 cores, Node v23.9.0.
+Per-file counts: jest --json (output kept in the session scratchpad, not committed) for each of the three existing configs.
+Unit = package.json jest config (npm test / npm run test:coverage); perf = jest.perf.config.js; db = jest.db.config.js (local Supabase, 127.0.0.1).
+
+## unit: npm test (jest --watchAll=false)
+file                                                       tests  passed failed skipped  it.failing
+a11y/screensAudit.test.tsx                                    14      14      0       0          13
+components/AssociationCard.test.tsx                            6       6      0       0            
+components/CalendarCard.test.tsx                               9       9      0       0            
+components/EventCard.test.tsx                                 13      13      0       0            
+flows/adminFlow.test.ts                                       16      16      0       0            
+flows/enrollmentFlow.test.ts                                   7       7      0       0            
+flows/friendsAttendeeFlow.test.tsx                            16      16      0       0            
+flows/fullUserJourney.test.ts                                 31      31      0       0            
+flows/subscriptionFlow.test.ts                                 9       9      0       0            
+hooks/filterHomeEvents.test.ts                                15      15      0       0            
+hooks/passwordResetRedirect.test.ts                            2       2      0       0            
+hooks/useAddEditEventViewModel.editRoundTrip.test.ts          12      12      0       0            
+hooks/useAddEditEventViewModel.nominatimRate.test.ts          17      17      0       0            
+hooks/useAddEditEventViewModel.validation.test.ts             46      46      0       0            
+hooks/useCalendarGridViewModel.differential.test.ts            4       4      0       0            
+hooks/useCalendarGridViewModel.differential.zurich.test.ts     2       2      0       0            
+hooks/useCalendarGridViewModel.property.test.ts                1       1      0       0            
+hooks/useCalendarGridViewModel.test.ts                        13      13      0       0            
+hooks/useCalendarGridViewModel.zurich.test.ts                  3       3      0       0            
+hooks/useChangePasswordViewModel.test.ts                      11      11      0       0            
+hooks/useManageFriendsViewModel.test.ts                       12      12      0       0            
+hooks/useProfileViewModel.test.ts                             10      10      0       0            
+hooks/useResetPasswordViewModel.test.ts                       17      17      0       0            
+i18n/localeCompleteness.test.ts                                9       9      0       0           1
+model/associationRepositoryLocal.test.ts                      23      23      0       0            
+model/eventRepositoryLocal.test.ts                            17      17      0       0            
+model/eventUtils.test.ts                                      12      12      0       0            
+model/friendRequestStateMachine.test.ts                       26      26      0       0            
+model/notificationPayloadGuard.test.ts                        23      23      0       0            
+model/pushTokens.test.ts                                       4       4      0       0            
+model/sortUsers.test.ts                                        7       7      0       0            
+model/UserPermissions.test.ts                                  8       8      0       0            
+model/userRepositoryLocal.friends.test.ts                     17      17      0       0            
+model/userRepositoryLocal.test.ts                             24      24      0       0            
+model/userRepositorySupabase.domainGate.test.ts                9       9      0       0            
+navigation/authGate.test.ts                                    8       8      0       0            
+robustness/backendFailures.test.tsx                            7       7      0       0            
+robustness/homeLoadFailure.test.tsx                            6       6      0       0            
+screens/AdminConsoleScreen.test.tsx                            7       7      0       0            
+screens/AssociationDetailsScreen.test.tsx                      9       9      0       0            
+screens/AssociationsScreen.test.tsx                           13      13      0       0            
+screens/CalendarScreen.test.tsx                               13      13      0       0            
+screens/ChangePasswordScreen.test.tsx                          3       3      0       0            
+screens/EventDetailsScreen.test.tsx                           12      12      0       0            
+screens/HomeScreen.test.tsx                                   15      15      0       0            
+screens/ManageFriendsScreen.test.tsx                          10      10      0       0            
+screens/ManageProfileScreen.test.tsx                           9       9      0       0            
+screens/NotificationsScreen.test.tsx                           9       9      0       0            
+screens/ProfileScreen.test.tsx                                16      16      0       0            
+screens/ResetPasswordScreen.test.tsx                           8       8      0       0            
+screens/RootLayoutNotificationTap.test.tsx                    19      19      0       0            
+screens/SettingsScreen.test.tsx                               11      11      0       0            
+screens/SignInScreen.test.tsx                                 24      24      0       0            
+testUtils/contrast.test.ts                                     4       4      0       0            
+testUtils/percentiles.test.ts                                 10      10      0       0            
+theme/contrast.test.ts                                        30      30      0       0           3
+theme/hardcodedColours.test.ts                                 1       1      0       0           1
+theme/themePersistence.test.tsx                                8       8      0       0           1
+TOTAL unit: 58 files, 717 tests, 717 passed, 0 failed, 0 skipped; it.failing 19
+
+## perf: npm run test:perf
+file                                                       tests  passed failed skipped  it.failing
+perf/r14Budget.perf.test.ts                                    6       6      0       0            
+perf/r14FirstRender.perf.test.ts                               1       1      0       0            
+TOTAL perf: 2 files, 7 tests, 7 passed, 0 failed, 0 skipped; it.failing 0
+
+## db: npm run test:db (local stack)
+file                                                       tests  passed failed skipped  it.failing
+db/deleteAccount.db.test.ts                                    9       9      0       0            
+db/deleteAccountStorage.db.test.ts                             5       5      0       0            
+db/domainTrigger.db.test.ts                                   12      12      0       0           3
+db/friendRequestStateMachine.supabase.test.ts                 26      26      0       0           9
+db/notifyNewEvent.db.test.ts                                  25      25      0       0            
+db/rlsPolicies.db.test.ts                                    118     118      0       0            
+db/smoke.test.ts                                               3       3      0       0            
+db/storagePolicies.db.test.ts                                187     187      0       0            
+TOTAL db: 8 files, 385 tests, 385 passed, 0 failed, 0 skipped; it.failing 12
+
+## ALL THREE SUITES: 68 files, 1109 tests, 1109 passed, 0 failed, 0 skipped; it.failing 31
+
+## it.failing per file (counted from the source sets, read-only; Jest reports a passing it.failing as "passed")
+   3  __tests__/theme/contrast.test.ts  findings 40, 41 (it.failing.each over KNOWN_FAILING: light price text; input border light and dark)
+   1  __tests__/theme/hardcodedColours.test.ts  finding 38 (76 colour literals in 20 files)
+   1  __tests__/theme/themePersistence.test.tsx  finding 39 (no "System" theme option)
+   1  __tests__/i18n/localeCompleteness.test.ts  finding 36 (194 hard-coded literals in 41 files)
+  13  __tests__/a11y/screensAudit.test.tsx  findings 42-43 (13 of 14 screens in KNOWN_FAILING)
+   3  __tests__/db/domainTrigger.db.test.ts  finding 1 (Path B: EPFL.CH, Epfl.Ch, "epfl.ch ")
+   9  __tests__/db/friendRequestStateMachine.supabase.test.ts  finding 7 (DIVERGES: S0-E3, S1-E3, S3-E3, S0-E4, S1-E4, S3-E4, S0-E5, S1-E5, S2-E5)
+
+  Total it.failing: 31 (unit 19 = the 19 R16-R18 audit checks of PR #17; db 12 = 3 finding 1 + 9 finding 7).
+  Secondary check (necessary, not sufficient): in the JSON all 19 unit it.failing tests and the 3 domainTrigger rows have
+  numPassingAsserts = 0. Many ordinary screen tests that only use getBy*/findBy* queries also show 0, and the 9 finding 7 rows
+  show > 0 because they pass assertions before the failing one, so the per-file count above comes from the source sets.
+
+Not it.failing but a known divergence: __tests__/db/rlsPolicies.db.test.ts X2 (finding 13) asserts R8's expectation inside
+  expect(...).rejects.toThrow(), i.e. an inverted assertion in an it.each row; it passes while the defect exists. The DIVERGES
+  mechanism there (it.failing for listed cells) currently lists only X2, which is not one of the cells it switches.
+Finding 37 (five locales identical to English) has no it.failing test: it is recorded from the audit output, not as an assertion.
+
+Run-1 DB note: the failed run 1 (edge runtime down, see db-tests.txt) reported 386 tests; the green run reports 385. The extra
+  entry in run 1 is unverified (most likely a failed lifecycle hook counted by Jest).
+
+## jest --listTests (relative paths), unit / perf / db
+### unit
+__tests__/a11y/screensAudit.test.tsx
+__tests__/components/AssociationCard.test.tsx
+__tests__/components/CalendarCard.test.tsx
+__tests__/components/EventCard.test.tsx
+__tests__/flows/adminFlow.test.ts
+__tests__/flows/enrollmentFlow.test.ts
+__tests__/flows/friendsAttendeeFlow.test.tsx
+__tests__/flows/fullUserJourney.test.ts
+__tests__/flows/subscriptionFlow.test.ts
+__tests__/hooks/filterHomeEvents.test.ts
+__tests__/hooks/passwordResetRedirect.test.ts
+__tests__/hooks/useAddEditEventViewModel.editRoundTrip.test.ts
+__tests__/hooks/useAddEditEventViewModel.nominatimRate.test.ts
+__tests__/hooks/useAddEditEventViewModel.validation.test.ts
+__tests__/hooks/useCalendarGridViewModel.differential.test.ts
+__tests__/hooks/useCalendarGridViewModel.differential.zurich.test.ts
+__tests__/hooks/useCalendarGridViewModel.property.test.ts
+__tests__/hooks/useCalendarGridViewModel.test.ts
+__tests__/hooks/useCalendarGridViewModel.zurich.test.ts
+__tests__/hooks/useChangePasswordViewModel.test.ts
+__tests__/hooks/useManageFriendsViewModel.test.ts
+__tests__/hooks/useProfileViewModel.test.ts
+__tests__/hooks/useResetPasswordViewModel.test.ts
+__tests__/i18n/localeCompleteness.test.ts
+__tests__/model/UserPermissions.test.ts
+__tests__/model/associationRepositoryLocal.test.ts
+__tests__/model/eventRepositoryLocal.test.ts
+__tests__/model/eventUtils.test.ts
+__tests__/model/friendRequestStateMachine.test.ts
+__tests__/model/notificationPayloadGuard.test.ts
+__tests__/model/pushTokens.test.ts
+__tests__/model/sortUsers.test.ts
+__tests__/model/userRepositoryLocal.friends.test.ts
+__tests__/model/userRepositoryLocal.test.ts
+__tests__/model/userRepositorySupabase.domainGate.test.ts
+__tests__/navigation/authGate.test.ts
+__tests__/robustness/backendFailures.test.tsx
+__tests__/robustness/homeLoadFailure.test.tsx
+__tests__/screens/AdminConsoleScreen.test.tsx
+__tests__/screens/AssociationDetailsScreen.test.tsx
+__tests__/screens/AssociationsScreen.test.tsx
+__tests__/screens/CalendarScreen.test.tsx
+__tests__/screens/ChangePasswordScreen.test.tsx
+__tests__/screens/EventDetailsScreen.test.tsx
+__tests__/screens/HomeScreen.test.tsx
+__tests__/screens/ManageFriendsScreen.test.tsx
+__tests__/screens/ManageProfileScreen.test.tsx
+__tests__/screens/NotificationsScreen.test.tsx
+__tests__/screens/ProfileScreen.test.tsx
+__tests__/screens/ResetPasswordScreen.test.tsx
+__tests__/screens/RootLayoutNotificationTap.test.tsx
+__tests__/screens/SettingsScreen.test.tsx
+__tests__/screens/SignInScreen.test.tsx
+__tests__/testUtils/contrast.test.ts
+__tests__/testUtils/percentiles.test.ts
+__tests__/theme/contrast.test.ts
+__tests__/theme/hardcodedColours.test.ts
+__tests__/theme/themePersistence.test.tsx
+### perf
+__tests__/perf/r14Budget.perf.test.ts
+__tests__/perf/r14FirstRender.perf.test.ts
+### db
+__tests__/db/deleteAccount.db.test.ts
+__tests__/db/deleteAccountStorage.db.test.ts
+__tests__/db/domainTrigger.db.test.ts
+__tests__/db/friendRequestStateMachine.supabase.test.ts
+__tests__/db/notifyNewEvent.db.test.ts
+__tests__/db/rlsPolicies.db.test.ts
+__tests__/db/smoke.test.ts
+__tests__/db/storagePolicies.db.test.ts

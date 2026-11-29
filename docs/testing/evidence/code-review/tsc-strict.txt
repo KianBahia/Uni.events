@@ -1,0 +1,46 @@
+# npx tsc --noEmit --noUnusedLocals --noUnusedParameters -p tsconfig.json
+# run 2026-11-29 on main @ 4eb9f1d
+__mocks__/@expo/vector-icons.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__mocks__/@expo/vector-icons.tsx(5,25): error TS6133: 'size' is declared but its value is never read.
+__mocks__/@expo/vector-icons.tsx(5,31): error TS6133: 'color' is declared but its value is never read.
+__mocks__/expo-image.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__mocks__/react-native-maps.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__mocks__/react-native-safe-area-context.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__mocks__/react-native-safe-area-context.tsx(5,42): error TS6133: 'style' is declared but its value is never read.
+__tests__/a11y/screensAudit.test.tsx(10,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/components/AssociationCard.test.tsx(2,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/components/CalendarCard.test.tsx(2,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/components/EventCard.test.tsx(2,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/components/EventCard.test.tsx(29,7): error TS6133: 'eventWithoutImage' is declared but its value is never read.
+__tests__/flows/friendsAttendeeFlow.test.tsx(29,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/model/UserPermissions.test.ts(3,1): error TS6133: 'UserRole' is declared but its value is never read.
+__tests__/robustness/backendFailures.test.tsx(15,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/robustness/backendFailures.test.tsx(16,35): error TS6133: 'waitFor' is declared but its value is never read.
+__tests__/robustness/homeLoadFailure.test.tsx(20,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/AdminConsoleScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/AssociationDetailsScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/AssociationDetailsScreen.test.tsx(2,18): error TS6133: 'waitFor' is declared but its value is never read.
+__tests__/screens/AssociationsScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/CalendarScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/ChangePasswordScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/EventDetailsScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/EventDetailsScreen.test.tsx(2,18): error TS6133: 'fireEvent' is declared but its value is never read.
+__tests__/screens/EventDetailsScreen.test.tsx(2,29): error TS6133: 'waitFor' is declared but its value is never read.
+__tests__/screens/EventDetailsScreen.test.tsx(5,1): error TS6133: 'expoRouter' is declared but its value is never read.
+__tests__/screens/HomeScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/ManageFriendsScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/ManageProfileScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/NotificationsScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/NotificationsScreen.test.tsx(2,18): error TS6133: 'fireEvent' is declared but its value is never read.
+__tests__/screens/ProfileScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/ResetPasswordScreen.test.tsx(19,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/RootLayoutNotificationTap.test.tsx(39,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/SettingsScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/screens/SignInScreen.test.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+__tests__/theme/themePersistence.test.tsx(11,1): error TS6133: 'React' is declared but its value is never read.
+app/(tabs)/_layout.tsx(9,6): error TS6196: 'IoniconsName' is declared but never used.
+app/event-details/[id]/index.tsx(6,3): error TS6133: 'Share' is declared but its value is never read.
+app/event-details/[id]/index.tsx(18,10): error TS6133: 'brand' is declared but its value is never read.
+app/sign-in.tsx(2,8): error TS6133: 'React' is declared but its value is never read.
+src/ui/components/SubscriptionFilter.tsx(5,21): error TS6133: 'spacing' is declared but its value is never read.
+# exit code: 2

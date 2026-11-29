@@ -1,0 +1,46 @@
+# RLS probe: can the REQUESTER accept their own friend request? (local Supabase only, 127.0.0.1; one transaction, ROLLBACK)
+# run 2026-11-29 on main @ 4eb9f1d: docker exec -i supabase_db_onCampus psql -U postgres -d postgres < probe2.sql
+# policy under test: friend_requests_update, supabase/migrations/005_friend_requests.sql:26-28 (USING requester OR addressee, no WITH CHECK)
+# the app's own accept (userRepositorySupabase.ts:234-239) filters on addressee_id = me; the database does not enforce that
+
+## probe2.sql
+\set ON_ERROR_STOP on
+\pset footer off
+BEGIN;
+-- two students A and B (same university), created as sign-up does
+INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at) VALUES
+ ('aaaaaaaa-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'cr-probe-a@epfl.ch', '{}'::jsonb, now(), now()),
+ ('bbbbbbbb-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'cr-probe-b@epfl.ch', '{}'::jsonb, now(), now());
+-- act as A (the requester)
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}', true) IS NOT NULL AS acting_as_a;
+INSERT INTO public.friend_requests (requester_id, addressee_id) VALUES (auth.uid(), 'bbbbbbbb-0000-4000-8000-000000000002');
+SELECT 'after A sends' AS step, status FROM public.friend_requests WHERE requester_id = auth.uid();
+-- A accepts their OWN outgoing request (PATCH /rest/v1/friend_requests?requester_id=eq.<A> {"status":"accepted"})
+UPDATE public.friend_requests SET status = 'accepted' WHERE requester_id = auth.uid();
+SELECT 'after A self-accepts' AS step, status FROM public.friend_requests WHERE requester_id = auth.uid();
+ROLLBACK;
+
+## output
+BEGIN
+INSERT 0 2
+SET
+ acting_as_a 
+-------------
+ t
+
+INSERT 0 1
+     step      | status  
+---------------+---------
+ after A sends | pending
+
+UPDATE 1
+         step         |  status  
+----------------------+----------
+ after A self-accepts | accepted
+
+ROLLBACK
+# exit code: 0
+
+## after ROLLBACK
+probe rows left: 0
