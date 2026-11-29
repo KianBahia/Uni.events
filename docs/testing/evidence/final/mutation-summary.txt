@@ -1,0 +1,40 @@
+# Mutation testing summary (Stryker 10.1.1). NOT re-run for this pack.
+Compiled 2026-11-29 from docs/testing/mutation-analysis.md, docs/testing/evidence/stryker-run{1,2,3}.txt and reports/mutation/mutation.json.
+Score = (killed + timeout) / all mutants (timeout counts as killed), as defined in mutation-analysis.md. Thresholds: high 80, low 70, break none.
+
+## Whole-scope runs (stryker.config.json mutate list)
+| Run | Date | Score (all) | Score (covered) | killed / timeout / survived / no cov | Evidence |
+|---|---|---|---|---|---|
+| 1 | 25 Nov | 74.87 | 79.01 | 277 / 9 / 76 / 20 (382) | evidence/stryker-run1.txt:996 |
+| 2 | 25 Nov | 95.03 | 95.78 | 352 / 11 / 16 / 3 (382) | evidence/stryker-run2.txt:202 |
+| 3 | 25 Nov | **94.59** | 95.07 | 547 / 12 / 29 / 3 (591) | evidence/stryker-run3.txt:345 |
+
+Run 3 = latest whole-scope run (adds eventFormDates.ts and four useAddEditEventViewModel.ts ranges; 591 mutants).
+Run 1 -> 2: the 96 survivors/no-coverage of run 1 classified as (a) real gap 77 (all killed in run 2), (b) equivalent 10, (b/c) unreachable via finding 6: 8, (c) not worth killing: 1.
+Run 3: of 49 first-pass survivors in the new scope, 36 real gaps killed by new tests, 12 equivalent, 1 open spec question (finding 22).
+
+## Scoped runs after run 3 (npx stryker run --mutate <entries>)
+| Run | Scope | Score | Mutants (killed / timeout / survived / no cov) | Source |
+|---|---|---|---|---|
+| R14 scope change | src/ui/hooks/filterHomeEvents.ts | 100 | 25 (20 / 5 / 0 / 0) | mutation-analysis.md (no stored report) |
+| 4 (finding 35) | calendarDayIndex.ts + useCalendarGridViewModel.ts ranges | **98.28** | 58 (51 / 6 / 0 / 1) | mutation-analysis.md; reports/mutation/mutation.json |
+
+## Recomputed from reports/mutation/mutation.json (mtime 2026-11-25 19:35; this is run 4, the last Stryker report on disk)
+  src/ui/hooks/calendarDayIndex.ts: 94.44 ({"NoCoverage":1,"Killed":16,"Timeout":1})
+  src/ui/hooks/useCalendarGridViewModel.ts: 100.00 ({"Killed":35,"Timeout":5})
+  all: 58 mutants, {"NoCoverage":1,"Killed":51,"Timeout":6}, score 98.28, covered score 100.00
+  The remaining no-coverage mutant (calendarDayIndex.ts:12, catch in parseEventDate) is class (b) equivalent: new Date(string) never throws.
+
+## Staleness
+useCalendarGridViewModel.ts was last changed in 412cb05 2026-11-27 (finding 44: try/catch in loadData), after run 4.
+The new catch path is not covered by any Stryker run. Whether the line ranges in stryker.config.json still point at the
+intended code after that edit is unverified (not re-run, by instruction).
+UserPermissions.ts yields 0 mutants (tool limitation: 'as const' object), see mutation-analysis.md.
+
+## Tail of evidence/stryker-run3.txt (unedited, all-files table)
+----------------------------------|------------------|----------|-----------|------------|----------|----------|
+                                  | % Mutation score |          |           |            |          |          |
+File                              |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
+----------------------------------|--------|---------|----------|-----------|------------|----------|----------|
+All files                         |  94.59 |   95.07 |      547 |        12 |         29 |        3 |        0 |
+ app                              | 100.00 |  100.00 |       20 |         4 |          0 |        0 |        0 |

@@ -1,0 +1,133 @@
+# npx -y jscpd src app --min-tokens 50 --reporters console
+# run 2026-11-29 on main @ 4eb9f1d
+Clone found (tsx)
+ - (tabs)/associations.tsx [17:63 - 23:8] (7 lines, 68 tokens)
+   (tabs)/index.tsx [21:66 - 26:8]
+Clone found (tsx)
+ - (tabs)/associations.tsx [52:34 - 59:10] (8 lines, 75 tokens)
+   (tabs)/index.tsx [71:45 - 79:10]
+Clone found (tsx)
+ - (tabs)/associations.tsx [75:56 - 84:12] (10 lines, 57 tokens)
+   (tabs)/index.tsx [110:58 - 119:12]
+Clone found (tsx)
+ - (tabs)/associations.tsx [88:17 - 106:5] (19 lines, 71 tokens)
+   (tabs)/index.tsx [125:17 - 143:5]
+Clone found (tsx)
+ - (tabs)/calendar.tsx [84:11 - 90:31] (7 lines, 82 tokens)
+   (tabs)/index.tsx [90:8 - 96:31]
+Clone found (tsx)
+ - (tabs)/calendar.tsx [90:41 - 97:8] (8 lines, 60 tokens)
+   (tabs)/index.tsx [96:35 - 103:8]
+Clone found (tsx)
+ - (tabs)/calendar.tsx [249:3 - 259:60] (11 lines, 71 tokens)
+   (tabs)/index.tsx [145:3 - 155:60]
+Clone found (tsx)
+ - (tabs)/profile.tsx [22:49 - 28:24] (7 lines, 53 tokens)
+   event-details/[id]/attendees.tsx [11:77 - 17:24]
+Clone found (tsx)
+ - association/[id].tsx [44:43 - 62:10] (19 lines, 128 tokens)
+   event-details/[id]/index.tsx [55:41 - 73:10]
+Clone found (tsx)
+ - association/[id].tsx [44:61 - 62:10] (19 lines, 123 tokens)
+   profile/[userId].tsx [30:45 - 48:10]
+Clone found (tsx)
+ - association/[id].tsx [44:62 - 62:8] (19 lines, 121 tokens)
+   settings/manage-friends.tsx [39:4 - 57:8]
+Clone found (tsx)
+ - association/[id].tsx [46:7 - 54:7] (9 lines, 52 tokens)
+   settings/manage-profile.tsx [38:10 - 46:7]
+Clone found (tsx)
+ - association/[id].tsx [140:19 - 150:35] (11 lines, 67 tokens)
+   event-details/[id]/index.tsx [184:13 - 194:35]
+Clone found (tsx)
+ - reset-password.tsx [65:11 - 71:20] (7 lines, 86 tokens)
+   sign-in.tsx [64:39 - 70:20]
+Clone found (tsx)
+ - settings/manage-friends.tsx [172:48 - 186:18] (15 lines, 147 tokens)
+   settings/manage-friends.tsx [213:34 - 227:18]
+Clone found (tsx)
+ - settings/manage-profile.tsx [81:108 - 86:79] (6 lines, 52 tokens)
+   settings/manage-profile.tsx [105:9 - 110:79]
+Clone found (tsx)
+ - settings/notifications.tsx [165:21 - 186:30] (22 lines, 89 tokens)
+   ui/components/SettingsRow.tsx [61:29 - 82:30]
+Clone found (tsx)
+ - sign-in.tsx [275:3 - 283:30] (9 lines, 52 tokens)
+   ui/components/PasswordField.tsx [61:3 - 69:30]
+Clone found (json)
+ - locales/de/translation.json [1:1 - 188:2] (188 lines, 621 tokens)
+   locales/en/translation.json [1:1 - 188:2]
+Clone found (json)
+ - locales/de/translation.json [1:1 - 188:2] (188 lines, 621 tokens)
+   locales/es/translation.json [1:1 - 188:2]
+Clone found (json)
+ - locales/de/translation.json [1:1 - 188:2] (188 lines, 621 tokens)
+   locales/fr/translation.json [1:1 - 188:2]
+Clone found (json)
+ - locales/de/translation.json [1:1 - 188:2] (188 lines, 621 tokens)
+   locales/it/translation.json [1:1 - 188:2]
+Clone found (json)
+ - locales/de/translation.json [1:1 - 188:2] (188 lines, 621 tokens)
+   locales/ja/translation.json [1:1 - 188:2]
+Clone found (typescript)
+ - model/user/userRepositoryLocal.ts [270:9 - 275:10] (6 lines, 52 tokens)
+   model/user/userRepositoryLocal.ts [284:9 - 289:10]
+Clone found (typescript)
+ - model/user/userRepositoryLocal.ts [300:50 - 306:12] (7 lines, 58 tokens)
+   model/user/userRepositorySupabase.ts [342:6 - 348:10]
+Clone found (typescript)
+ - model/user/userRepositorySupabase.ts [236:75 - 244:8] (9 lines, 51 tokens)
+   model/user/userRepositorySupabase.ts [249:15 - 257:8]
+Clone found (tsx)
+ - ui/components/SettingsRow.tsx [59:14 - 76:5] (18 lines, 77 tokens)
+   ui/screens/admin/AssociationAdminScreen.tsx [156:7 - 172:5]
+Clone found (typescript)
+ - ui/hooks/useAddEditAssociationViewModel.ts [102:26 - 107:52] (6 lines, 55 tokens)
+   ui/hooks/useAddEditAssociationViewModel.ts [126:28 - 131:52]
+Clone found (typescript)
+ - ui/hooks/useChangePasswordViewModel.ts [18:37 - 24:8] (7 lines, 60 tokens)
+   ui/hooks/useSignInViewModel.ts [23:31 - 29:11]
+Clone found (tsx)
+ - ui/screens/admin/AddEditAssociationScreen.tsx [48:16 - 54:2] (7 lines, 59 tokens)
+   ui/screens/admin/AddEditEventScreen.tsx [30:10 - 36:2]
+Clone found (tsx)
+ - ui/screens/admin/AddEditAssociationScreen.tsx [62:30 - 72:54] (11 lines, 84 tokens)
+   ui/screens/admin/AddEditEventScreen.tsx [54:24 - 64:54]
+Clone found (tsx)
+ - ui/screens/admin/AddEditAssociationScreen.tsx [72:80 - 87:12] (16 lines, 79 tokens)
+   ui/screens/admin/AddEditEventScreen.tsx [64:86 - 79:12]
+Clone found (tsx)
+ - ui/screens/admin/AddEditAssociationScreen.tsx [130:101 - 159:11] (30 lines, 145 tokens)
+   ui/screens/admin/AddEditEventScreen.tsx [110:41 - 139:11]
+Clone found (tsx)
+ - ui/screens/admin/AddEditAssociationScreen.tsx [208:68 - 242:5] (35 lines, 149 tokens)
+   ui/screens/admin/AddEditEventScreen.tsx [322:69 - 356:5]
+Clone found (tsx)
+ - ui/screens/admin/AddEditAssociationScreen.tsx [247:26 - 260:15] (14 lines, 50 tokens)
+   ui/screens/admin/AddEditEventScreen.tsx [355:22 - 368:15]
+Clone found (tsx)
+ - ui/screens/admin/AddEditAssociationScreen.tsx [260:19 - 279:5] (20 lines, 76 tokens)
+   ui/screens/admin/AddEditEventScreen.tsx [368:18 - 387:5]
+Clone found (tsx)
+ - ui/screens/admin/ManageEventsScreen.tsx [81:13 - 88:58] (8 lines, 92 tokens)
+   ui/screens/admin/SelectAssociationScreen.tsx [24:8 - 31:58]
+Clone found (tsx)
+ - ui/screens/admin/ManageEventsScreen.tsx [111:53 - 125:18] (15 lines, 58 tokens)
+   ui/screens/admin/SelectAssociationScreen.tsx [47:71 - 62:12]
+Clone found (tsx)
+ - ui/screens/admin/ManageEventsScreen.tsx [186:29 - 202:5] (17 lines, 60 tokens)
+   ui/screens/admin/SelectAssociationScreen.tsx [66:30 - 82:5]
+┌────────────┬────────────────┬─────────────┬──────────────┬──────────────┬──────────────────┬───────────────────┐
+│ Format     │ Files analyzed │ Total lines │ Total tokens │ Clones found │ Duplicated lines │ Duplicated tokens │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ json       │ 6              │ 1128        │ 3726         │ 5            │ 940 (83.33%)     │ 3105 (83.33%)     │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ tsx        │ 55             │ 6253        │ 40262        │ 29           │ 404 (6.46%)      │ 2383 (5.92%)      │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ typescript │ 49             │ 3960        │ 23753        │ 5            │ 35 (0.88%)       │ 276 (1.16%)       │
+├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤
+│ Total:     │ 110            │ 11341       │ 67741        │ 39           │ 1379 (12.16%)    │ 5764 (8.51%)      │
+└────────────┴────────────────┴─────────────┴──────────────┴──────────────┴──────────────────┴───────────────────┘
+Found 39 clones.
+time: 15.702ms
+# exit code: 0

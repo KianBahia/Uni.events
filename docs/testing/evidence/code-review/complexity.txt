@@ -1,0 +1,24 @@
+# node scripts/review/complexity.js
+# run 2026-11-29 on main @ 4eb9f1d
+Cyclomatic complexity (1 + decision points; nested functions scored separately)
+Scope: src, app | 121 files | 667 functions | median 1 | max 26
+Threshold for flagging: > 10 -> 10 function(s) flagged
+
+Top 15:
+  #  score  lines  flag  location / function
+  1     26     88   >T   src/ui/hooks/useAddEditEventViewModel.ts:233  submit
+  2     21    140   >T   app/event-details/[id]/index.tsx:48  EventDetailsScreen
+  3     18    170   >T   app/sign-in.tsx:23  SignInScreen
+  4     17    285   >T   src/ui/screens/admin/AddEditEventScreen.tsx:48  AddEditEventScreen
+  5     15    108   >T   app/association/[id].tsx:36  AssociationDetailsScreen
+  6     14     44   >T   app/(tabs)/calendar.tsx:120  <…map callback>
+  7     13     28   >T   src/ui/hooks/useAddEditAssociationViewModel.ts:67  <IIFE in useEffect>
+  8     11    111   >T   app/profile/[userId].tsx:15  PublicProfileScreen
+  9     11     56   >T   src/ui/hooks/useAddEditAssociationViewModel.ts:149  submit
+ 10     11     53   >T   src/ui/hooks/useSignInViewModel.ts:35  submit
+ 11     10     43        src/model/user/userRepositorySupabase.ts:35  getCurrentUser
+ 12     10     37        src/model/user/userRepositorySupabase.ts:193  sendFriendRequest
+ 13     10     14        src/ui/hooks/useResetPasswordViewModel.ts:33  parseRecoveryLink
+ 14      9     31        src/ui/hooks/useResetPasswordViewModel.ts:58  submit
+ 15      9      9        src/ui/hooks/useSignInViewModel.ts:9  friendlyError
+# exit code: 0
