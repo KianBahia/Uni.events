@@ -48,13 +48,13 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | ID | Requirement (short) | Type | Level | Pri | Approach | Current status |
 |---|---|---|---|---|---|---|
 | R1 | Event price formatting | Functional | Unit | M | EP/BVA, PBT, fault injection | Covered |
-| R2 | Friend-request lifecycle | Functional | Unit | H | STT | Covered (fake); Supabase: 16/25, 9 fail (finding 7) |
+| R2 | Friend-request lifecycle | Functional | Unit | H | STT | Covered (fake); Supabase: 16/25, 9 fail (finding 7); DB-level accept rule F1–F8 (finding 47, fixed in code, production apply pending) |
 | R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query, ordering rules, PBT | Covered: 15/15 (`hooks/filterHomeEvents.test.ts`) |
 | R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Covered: grid property + BVA, day-list property, Europe/Zurich local day |
 | R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Covered |
 | R6 | Admin event form validation | Functional | Unit | M | EP/BVA, PBT round trip (Europe/Zurich) | Covered: all tests pass; findings 23–25 and 30–34 fixed in code (ships with the next app build) |
 | R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Covered: 22/22 (findings 19–21 fixed in production); O8 open |
-| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed in production); finding 13 open |
+| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed in production); finding 13 open; users self-update U1–U9 (finding 46, fixed in code, production apply pending) |
 | R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth; DB trigger test (local Supabase) | Partial: real sign-up passes; finding 1 latent on the trigger, documented (fix deliberately not applied) |
 | R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Covered: D1–D8 and S1–S5 pass (finding 16 fixed in production) |
 | R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
@@ -914,6 +914,33 @@ These issues were found by reading the code. They are inspection results to reus
    - **Effect:** a fetch that hangs keeps `isLocationSearching` true indefinitely. Run 1: still true after 15 s. Typing a new query recovers (tested).
    - **Fix size:** an `AbortController` with a timeout of about 10 s in `nominatimLocationRepository.ts`, about 6 lines in 1 file. The existing error path then clears the spinner.
    - Test: "after 15 s with no response, the search is no longer 'searching' (a timeout ends it)".
+46. **A student can change their own role, university or email (privilege escalation; a defect against R8; security; high; fixed in code, pending production apply).** Found 29 Nov by the code review (CR-01).
+   - **Cause:** `users_update_own_profile` (`002_rls_policies.sql:40-42`) was `FOR UPDATE USING (id = auth.uid())`, with no `WITH CHECK` and no column limits. Any column of one's own row could be changed.
+   - **Effect:** one self-update (`PATCH /rest/v1/users?id=eq.<own id>`) set `role = 'app_admin'` and moved the user to another university. `is_app_admin()` then returned true, which grants the club and event write rights of migration 008 in the chosen university.
+   - **Why the tests missed it:** the R8 decision table covered `associations`, `events` and `event_attendees`, not `users`.
+   - **Red (29 Nov):** `__tests__/db/usersSelfUpdate.db.test.ts`, U1–U9. U3 (role), U4 (university) and U5 (email) failed; the other 7 passed. U6 (id) was already rejected by the implicit check `id = auth.uid()`. Evidence: [evidence/cr01-cr02-red.txt](evidence/cr01-cr02-red.txt). The first probe: `evidence/code-review/rls-users-self-update-probe.txt`.
+   - **Fix (green, 29 Nov):** migration `010_fix_users_update_and_friend_accept.sql`.
+     - The policy gets `WITH CHECK (id = auth.uid())`.
+     - A BEFORE UPDATE trigger (`users_protect_identity_columns`) rejects any change to `id`, `role`, `university_id` or `email` by an API user (`authenticated`, `anon`), with error 42501.
+     - **Why a trigger and not a column REVOKE:** the app sends the whole row on a profile save (`useManageProfileViewModel` → `updateUser`), so unchanged values must pass. U8 checks that exact call.
+     - The service role and `postgres` can still change these columns (U9).
+     - Evidence: [evidence/cr01-cr02-green.txt](evidence/cr01-cr02-green.txt).
+   - **Production:** not yet applied. K pastes `010` into the SQL Editor; the file is idempotent.
+47. **A user can make a friendship without the other person's consent (a defect against R2 and R5; security; medium; fixed in code, pending production apply).** Found 29 Nov by the code review (CR-02).
+   - **Cause:** three routes, all in `005_friend_requests.sql`:
+     - `friend_requests_update` (`:26-28`) was `USING (requester OR addressee)` with no `WITH CHECK`, so the **requester** could set their own request to `accepted`;
+     - (a) `friend_requests_insert` checked only `requester_id`, so a request could be **inserted** as `accepted`;
+     - (b) an update could **swap** `requester_id` and `addressee_id`, making the actor the addressee of the new row.
+   - **Effect:** a forced friendship, which defeats R2's lifecycle and R5's friends-only attendee names.
+   - **Why the tests missed it:** the app's own accept filters on `addressee_id = me`. The 25-cell R2 state table runs through the repository, so it never sent these requests.
+   - **Red (29 Nov):** `__tests__/db/friendRequestPolicies.db.test.ts`, F1–F8. F1 (self-accept), F2 (insert as accepted) and F3 (swap and accept) failed. F4–F8 are every legal write path the app uses, plus the requester's own delete; they passed. The first probe: `evidence/code-review/rls-friend-request-self-accept-probe.txt`.
+   - **Fix (green, 29 Nov):** migration `010`.
+     - The insert `WITH CHECK` now requires `status = 'pending'`.
+     - The update `WITH CHECK` lets only the addressee leave a row `accepted`.
+     - A BEFORE UPDATE trigger (`friend_requests_protect_parties`) makes `requester_id` and `addressee_id` immutable for API users.
+     - The R2 state-table suite (26 tests, `DIVERGES` unchanged) and F4–F8 still pass.
+   - **Production:** not yet applied (same SQL Editor step as finding 46).
+
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.
 - **O7: `delete-account` is not atomic** (24 Nov, R10 case D8).
