@@ -12,7 +12,7 @@ This document covers the testing techniques applied, the criteria used to decide
 
 | Technique | Main test files (tests) | Findings it produced |
 |---|---|---|
-| Equivalence partitioning / boundary values | `hooks/useAddEditEventViewModel.validation.test.ts` (46), `model/notificationPayloadGuard.test.ts` (23), `screens/RootLayoutNotificationTap.test.tsx` (19), `hooks/filterHomeEvents.test.ts` (15) | 9, 10, 23, 24, 26, 30–34 |
+| Equivalence partitioning / boundary values | `hooks/useAddEditEventViewModel.validation.test.ts` (46), `model/notificationPayloadGuard.test.ts` (23), `screens/RootLayoutNotificationTap.test.tsx` (19), `hooks/filterHomeEvents.test.ts` (35) | 9, 10, 23, 24, 26, 30–34; the regression tests for 48 |
 | Decision tables | `db/rlsPolicies.db.test.ts` (118), `db/storagePolicies.db.test.ts` (187) | 11, 12, 13, 17 |
 | State-transition testing | `model/friendRequestStateMachine.test.ts` (26), `db/friendRequestStateMachine.supabase.test.ts` (26) | 6, 7, 8 |
 | Property-based testing (fast-check, fixed seeds, 200 runs) | 5 files, for example `hooks/useCalendarGridViewModel.property.test.ts` (seed 20261125) | 1, 25 |
@@ -24,10 +24,10 @@ This document covers the testing techniques applied, the criteria used to decide
 | Static analysis by TypeScript AST | `i18n/localeCompleteness.test.ts` (9), `theme/hardcodedColours.test.ts` (1) | 36, 37, 38 |
 | Contrast and a11y audit | `theme/contrast.test.ts` (30), `a11y/screensAudit.test.tsx` (14) | 39–43 |
 | DB/RLS tests (local Supabase) | 10 files, **406 tests** | 1, 7, 11–17, 19–21, 46, 47 |
-| TDD red → green | R19 (PR #2) plus 13 fix PRs (#3–#7, #9, #10, #12, #13, #15, #16, #18, #19) | (the fix process for most of the above) |
+| TDD red → green | R19 (PR #2) plus 14 fix PRs (#3–#7, #9, #10, #12, #13, #15, #16, #18, #19, #21) | (the fix process for most of the above) |
 | `it.failing` for known defects | 31 tests in 7 files | (keeps 1, 7, 36, 38–43 visible) |
 | Time-zone-controlled environment | 3 Europe/Zurich files (17) | 25 (pinned) |
-| Manual simulator testing | [screenshots app/01–20](evidence/screenshots/app/01-home-all-events-light.png) | confirmed 22, 25 (fix), 36, 39 |
+| Manual simulator testing | [screenshots app/01–20](evidence/screenshots/app/01-home-all-events-light.png) | found 48; confirmed 22, 25 (fix), 36, 39 |
 
 **On top of these, the code review** (LO5) used 5 static tools and a checklist, and found findings 46 and 47.
 
@@ -63,10 +63,10 @@ Line coverage alone was deliberately *not* used as the adequacy criterion: a lin
 
 | Suite | Files | Tests | Result | `it.failing` | Source |
 |---|---|---|---|---|---|
-| Unit and integration (`npm test`) | 58 | 717 | 717 pass | 19 | [evidence/final/test-counts.txt](evidence/final/test-counts.txt) (29 Nov) |
+| Unit and integration (`npm test`) | 58 | 737 | 737 pass | 19 | [evidence/f48-green.txt](evidence/f48-green.txt) (30 Nov, after finding 48: +20 tests); [evidence/final/test-counts.txt](evidence/final/test-counts.txt) shows 717 (29 Nov, before) |
 | Performance (`npm run test:perf`) | 2 | 7 | 7 pass | 0 | [evidence/final/perf.txt](evidence/final/perf.txt) |
 | DB, local Supabase (`npm run test:db`) | 10 | 406 | 406 pass | 12 | [evidence/cr01-cr02-green.txt](evidence/cr01-cr02-green.txt) (after PR #19; evidence/final shows 385 in 8 files, from before PR #19) |
-| **Total** | **70** | **1130** | **all pass** | **31** | |
+| **Total** | **70** | **1150** | **all pass** | **31** | |
 
 **About `it.failing`:** a passing `it.failing` test means its known defect is still there. Jest counts it as passed. The 31 are listed per file in [test-counts.txt](evidence/final/test-counts.txt). RLS case X2 (finding 13) is checked with an inverted assertion instead.
 
@@ -99,17 +99,17 @@ R14, 1000 events, 29 Nov, Apple M4 Pro ([evidence/final/perf.txt](evidence/final
 
 ### Findings
 
-There are 47 findings ([requirements.md §6](requirements.md#6-findings-during-analysis)). By status:
+There are 48 findings ([requirements.md §6](requirements.md#6-findings-during-analysis)). By status:
 
 | Status | Findings | Count |
 |---|---|---|
 | Fixed in production (database or edge function) | 11, 12, 14, 15, 16, 17, 19, 20, 21, 46, 47 | 11 |
-| Fixed in code (app; reaches users with the next app build) | 2, 9, 10, 23–34, 35, 44, 45 | 18 |
+| Fixed in code (app; reaches users with the next app build) | 2, 9, 10, 23–34, 35, 44, 45, 48 | 19 |
 | Recorded as `it.failing`, open | 7, 36, 38, 39, 40, 41, 42, 43 | 8 |
 | Documented, fix deliberately not applied (latent) | 1 | 1 |
 | Open, other (dead state, missing feature, open policy gap, display bugs, untranslated locales) | 6, 8, 13, 18, 22, 37 | 6 |
 | Early analysis observations, later measured by the audits | 3, 4, 5 | 3 |
-| **Total** | | **47** |
+| **Total** | | **48** |
 
 **Note:** the mapping of 3–5 to 36, 42–43 and 38 is an inference (see [test-techniques.md](test-techniques.md#findings-index-number--technique-that-produced-or-confirmed-it)).
 
@@ -165,11 +165,11 @@ The 90% bar is applied here as an evaluation; it is **not** one of the targets s
 ### What the results show
 
 - **Most defects were found by techniques aimed at a specific attribute, not by coverage.**
-  - Of the 47 findings, the ones with the highest impact came from four places: the decision table (11–13), the capture server (19–21), two-machine timing (35) and the code review (46, 47).
+  - Of the 48 findings, the ones with the highest impact came from four places: the decision table (11–13), the capture server (19–21), two-machine timing (35) and the code review (46, 47). Finding 48 (past events on Home) came from manual exploratory testing: no requirement, and so no planned technique, covered it.
   - None of these would have shown up as a coverage gap. The `users` policy was "covered" in the sense that migrations ran, but no test asked the right question.
 - **The mutation score is high on a narrow scope.** 94.59% says the tests check the *logic* they run. The scope is the pure-logic layer only ([mutation-analysis.md](mutation-analysis.md)), it has not been re-run since PR #18, and it says nothing about screens or SQL.
 - **The DB tests compensate for the adapters' low coverage,** but only for what they call. The review showed the table list was incomplete (findings 46–47).
-- **The `it.failing` tests make 8 open findings executable.** CI stays green, but anyone who fixes one is forced to update the test. The cost is that "1130 pass" includes 31 tests whose passing means "still broken". That is why they are counted separately everywhere.
+- **The `it.failing` tests make 8 open findings executable.** CI stays green, but anyone who fixes one is forced to update the test. The cost is that "1150 pass" includes 31 tests whose passing means "still broken". That is why they are counted separately everywhere.
 - **Manual testing added what automation couldn't:**
   - finding 22 was seen in the real app ([05](evidence/screenshots/app/05-event-details-dumpling-donation-light.png) vs [07](evidence/screenshots/app/07-home-dumpling-card-shows-free-F22-light.png));
   - the finding 25 fix was confirmed ([08](evidence/screenshots/app/08-event-details-hackathon-0030-F25-light.png));

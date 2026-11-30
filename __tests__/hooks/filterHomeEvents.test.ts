@@ -10,6 +10,15 @@ import fc from 'fast-check';
 import { filterHomeEvents } from '../../src/ui/hooks/filterHomeEvents';
 import { SubscriptionFilter } from '../../src/model/enums/SubscriptionFilter';
 import type { Event } from '../../src/model/event/Event';
+import { pinDate, unpinDate } from '../../test-utils/pinnedDate';
+
+// "Now" is pinned for the whole file (finding 48: Home hides ended events). It is before the
+// fixture's 2026-06-01, so the EP, ordering and property tests below see only upcoming events.
+// Pinned at module load, not in beforeAll: "R3 For You ordering" computes its result while the
+// describe block is collected, which runs before any beforeAll.
+const NOW = '2026-05-15T12:00:00.000Z';
+pinDate(NOW);
+afterAll(unpinDate);
 
 const ev = (id: string, title: string, category: string, association_id: string): Event => ({
   id, title, category, association_id, university_id: 'uni-1', description: '', image_url: null, tags: [],
@@ -82,5 +91,66 @@ describe('R3 property (fast-check, seed 20261127, 200 runs)', () => {
         }),
       { numRuns: 200, seed: 20261127 }
     );
+  });
+});
+
+/**
+ * Finding 48: Home ("All" and "For You") shows only events that have not ended yet.
+ * Spec: end = end_date, or start_date when end_date is null; shown iff end >= now (an event that has
+ * started but not ended is shown; end == now is still shown, only end < now is hidden). Unparseable
+ * dates are shown (nothing is hidden on bad data). The Calendar is not affected.
+ * Technique: EP over end time {past, future, == now} x end source {end_date, start_date fallback},
+ * plus the boundary and an unparseable class; each case under All and For You. Now = NOW (pinned).
+ */
+describe('F48 Home hides events that have ended', () => {
+  const at = (offsetMs: number) => new Date(Date.parse(NOW) + offsetMs).toISOString();
+  const MIN = 60_000;
+  const HOUR = 60 * MIN;
+  const DAY = 24 * HOUR;
+  // Enrolled and from a subscribed club, so "For You" would show it if it were not past.
+  const timed = (id: string, start_date: string, end_date: string | null): Event =>
+    ({ ...ev(id, `Timed ${id}`, 'TECH', 'c-sub'), start_date, end_date });
+  const show = (e: Event, filter: SubscriptionFilter) =>
+    ids(filterHomeEvents([e], '', filter, [e.id], ['c-sub']));
+  const FILTERS: Array<[string, SubscriptionFilter]> = [['All', SubscriptionFilter.All], ['For You', SubscriptionFilter.Subscribed]];
+
+  const CASES: Array<[string, string, string | null, boolean]> = [
+    ['ended yesterday (enrolled)', at(-DAY - 2 * HOUR), at(-DAY), false],
+    ['ends in 1 minute', at(-HOUR), at(MIN), true],
+    ['started 1 hour ago, still running', at(-HOUR), at(HOUR), true],
+    ['boundary: end == now (shown)', at(-HOUR), at(0), true],
+    ['no end time, start in the past', at(-MIN), null, false],
+    ['no end time, start == now (shown)', at(0), null, true],
+    ['no end time, start in the future', at(DAY), null, true],
+    ['unparseable dates (shown, unchanged)', 'not-a-date', null, true],
+  ];
+
+  describe.each(FILTERS)('%s', (_name, filter) => {
+    it.each(CASES)('%s', (_label, start, end, shown) => {
+      expect(show(timed('t', start, end), filter)).toEqual(shown ? ['t'] : []);
+    });
+  });
+
+  describe('mixed list: past events drop out, query and For You ordering unchanged', () => {
+    const MIXED = [
+      timed('past-enrolled', at(-2 * DAY), at(-DAY)),
+      ev('a', 'Robot Night', 'TECH', 'c-sub'),
+      timed('past-sub', at(-HOUR), null),
+      ev('b', 'Jazz Evening', 'MUSIC', 'c-sub'),
+      ev('c', 'Chess Cup', 'GAMES', 'c-other'),
+      { ...ev('past-robot', 'Robot Old', 'TECH', 'c-sub'), start_date: at(-DAY), end_date: null },
+      ev('d', 'Yoga Morning', 'SPORTS', 'c-other'),
+    ];
+    const ENROLLED_MIXED = ['past-enrolled', 'c', 'a'];
+    const go = (filter: SubscriptionFilter, query: string) =>
+      ids(filterHomeEvents(MIXED, query, filter, ENROLLED_MIXED, SUBSCRIBED));
+    it.each([
+      ['All, empty query', SubscriptionFilter.All, '', ['a', 'b', 'c', 'd']],
+      ['All, query "robot"', SubscriptionFilter.All, 'robot', ['a']],
+      ['For You, empty query', SubscriptionFilter.Subscribed, '', ['a', 'c', 'b']],
+      ['For You, query "robot"', SubscriptionFilter.Subscribed, 'robot', ['a']],
+    ])('%s', (_label, filter, query, expected) => {
+      expect(go(filter, query)).toEqual(expected);
+    });
   });
 });

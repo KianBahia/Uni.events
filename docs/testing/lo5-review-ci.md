@@ -90,7 +90,7 @@ This document covers the code review applied to the codebase and what it found, 
 |---|---|---|---|
 | Install from the lockfile | – | both | the lockfile is out of sync or a dependency is unresolved |
 | Type check | the whole project | `test` | there is any TypeScript error |
-| Unit, integration and flow tests with coverage | 717 tests in 58 files | `test` | any test fails, or global coverage drops below 61 / 59 / 51 / 50 |
+| Unit, integration and flow tests with coverage | 737 tests in 58 files | `test` | any test fails, or global coverage drops below 61 / 59 / 51 / 50 |
 | Performance budget (R14) | 7 tests | `test` | any p95 exceeds 16 ms on the runner |
 | DB tests on a local Supabase | 406 tests in 10 files (RLS decision table, R2 state table against the real repository, push fan-out, account deletion, storage, domain trigger, users/friend-request policies) | `db-tests` | a migration fails to apply, or any DB test fails |
 

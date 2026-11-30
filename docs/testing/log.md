@@ -1205,12 +1205,30 @@ npm test 530/530, tsc 0, the new tests stable over 3 runs. Coverage thresholds r
   - `supabase migration up --local`;
   - `docker exec -i supabase_db_onCampus psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/010_fix_users_update_and_friend_accept.sql`;
   - `npm test`.
-- **Still to do (K):**
-  - Paste `010` into the production SQL Editor.
-  - Then check that no unexpected admins exist: `select role, count(*) from public.users group by role`, plus a list of the `app_admin` and `association_admin` rows.
-  - Then set the code-review status to "fixed in production".
+- **Done (K, 29 Nov):**
+  - ~~Paste `010` into the production SQL Editor.~~ Done.
+  - ~~Check that no unexpected admins exist (`select role, count(*) from public.users group by role`, plus the `app_admin` and `association_admin` rows).~~ Done: no `app_admin` users.
+  - ~~Set the code-review status to "fixed in production".~~ Done (`code-review.md`, and `requirements.md` findings 46/47).
+  - See the Production bullet below (screenshots 78–80).
 - **Production (29 Nov):** K applied migration 010 to production through the SQL Editor and verified it: the new policies, the 2 triggers (`users_protect_identity_columns`, `friend_requests_protect_parties`), and no `app_admin` users (screenshots 78–80 in `evidence/screenshots/ci-and-prod/`).
 - **Portfolio point (LO5.1 → LO3/4):** the review found what 1100 tests had missed. The R8 table never covered the `users` table, and the R2 table drove only the app's own, well-behaved calls. The review issue became a red test, then a fix.
+
+### 72. Finding 48, past events on Home: TDD red → green (30 Nov 2026)
+- **Origin:** the past-events observation from the manual simulator run (entry 70). Entry 70 called it a requirements gap and "not a numbered finding"; it is now **finding 48** (a defect against R3, fixed in code). Branch `fix/f48-past-events`, PR #21.
+- **Intended behaviour:** Home ("All" and "For You") shows only events that have not ended. The end is `end_date`, or `start_date` when `end_date` is null. A running event is shown; end = now is shown (only end < now is hidden); unparseable dates are shown. The Calendar is not changed.
+- **Red** (commit `c82cac8`, tests only):
+  - 20 new tests in `__tests__/hooks/filterHomeEvents.test.ts`: EP over the end time {past, future, = now} × end source {`end_date`, `start_date`}, the boundary, an unparseable class, each under All and For You, plus a 4-case mixed list (query and For You ordering unchanged).
+  - **Clock:** "now" is pinned with a Date-only fake clock, `test-utils/pinnedDate.ts` (timers and `performance` stay real). An injected `now` argument was not used in red: `tsconfig` includes `__tests__` and CI runs `tsc` first, so a 6th argument would have failed on a type error, not on behaviour.
+  - **Pins in existing suites, no assertion changed:** `HomeScreen.test.tsx` and `homeLoadFailure.test.tsx` (2025-11-01, before the local seed events), the Home row of `screensAudit.test.tsx`, and the Home-filter block of `r14Budget.perf.test.ts` (2026-01-01). Without them the fix would have broken those suites, because today (30 Nov) is after every seed and fixture date.
+  - **Dry run before committing red:** the intended fix was applied temporarily; `npm test` 737/737 and `test:perf` 7/7 passed; the file was restored byte-identical. It caught one problem: the R3 ordering test computes its result while the `describe` block is collected, before `beforeAll`, so `filterHomeEvents.test.ts` pins at module load.
+  - **`npm test`: 8 failed / 729 passed / 737.** Exactly the 8 "hidden" cases failed; the 12 "shown" guard cases passed already. `tsc` clean. Evidence: `evidence/f48-red.txt`.
+  - **CI on PR #21 (reported by K):** the first run had a one-off `db-tests` failure (33 of 406), unrelated to this change (no DB or migration file is touched). The re-run passed `db-tests` 406/406, and `test` failed only on the 8 F48 cases.
+- **Green:** only `src/ui/hooks/filterHomeEvents.ts`, with no test edited.
+  - A last parameter `now: Date = new Date()`; an event is kept if its end (parsed with `parseEventDate` from `calendarDayIndex.ts`) is not before `now`, or can't be parsed. `app/(tabs)/index.tsx` is unchanged (it uses the default).
+  - **Results:** `npm test` 737/737, `tsc` clean, `npm run test:perf` 7/7. R14 Home filter p95 went from 0.009–0.186 ms to 0.247–0.415 ms locally (one date parse per event), still under 3% of the 16 ms budget. Evidence: `evidence/f48-green.txt`.
+- **Side effect:** in local-data mode all three seed events are in the past, so Home is empty there (still on the Calendar; Supabase mode unaffected).
+- **Docs:** finding 48 and the R3 row and details in `requirements.md`; findings 46/47 there now say "fixed in production 29 Nov (screenshots 78–80)"; totals in `README.md`, `lo3-techniques-results.md` and `lo4-limitations-statistics.md`.
+- **Portfolio point (LO4):** a gap that no requirement covered was found by manual exploratory testing, then turned into a requirement, a red test and a fix.
 
 ## Next up
 

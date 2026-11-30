@@ -48,13 +48,13 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 | ID | Requirement (short) | Type | Level | Pri | Approach | Current status |
 |---|---|---|---|---|---|---|
 | R1 | Event price formatting | Functional | Unit | M | EP/BVA, PBT, fault injection | Covered |
-| R2 | Friend-request lifecycle | Functional | Unit | H | STT | Covered (fake); Supabase: 16/25, 9 fail (finding 7); DB-level accept rule F1–F8 (finding 47, fixed in code, production apply pending) |
-| R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query, ordering rules, PBT | Covered: 15/15 (`hooks/filterHomeEvents.test.ts`) |
+| R2 | Friend-request lifecycle | Functional | Unit | H | STT | Covered (fake); Supabase: 16/25, 9 fail (finding 7); DB-level accept rule F1–F8 (finding 47, fixed in production 29 Nov, screenshots 78–80) |
+| R3 | Home search and "For You" filter | Functional | Integration | M | EP over filter × query, ordering rules, PBT; EP/BVA over the end time (finding 48) | Covered: 35/35 (`hooks/filterHomeEvents.test.ts`); past events hidden (finding 48, fixed in code) |
 | R4 | Calendar grid and events per day | Functional | Unit | L | PBT, BVA | Covered: grid property + BVA, day-list property, Europe/Zurich local day |
 | R5 | Enrolment and friends-only attendee names | Functional | Integration | H | End-to-end flow tests (fakes) | Covered |
 | R6 | Admin event form validation | Functional | Unit | M | EP/BVA, PBT round trip (Europe/Zurich) | Covered: all tests pass; findings 23–25 and 30–34 fixed in code (ships with the next app build) |
 | R7 | New-event push fan-out | Functional | System | M | Local Supabase + stubbed Expo API | Covered: 22/22 (findings 19–21 fixed in production); O8 open |
-| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed in production); finding 13 open; users self-update U1–U9 (finding 46, fixed in code, production apply pending) |
+| R8 | RLS: university isolation and write rights | Security | System | H | Local Supabase, decision table | Covered: 96/96 (findings 11 and 12 fixed in production); finding 13 open; users self-update U1–U9 (finding 46, fixed in production 29 Nov, screenshots 78–80) |
 | R9 | Unsupported email domain rejected | Security | Integration | H | EP over domains, mocked auth; DB trigger test (local Supabase) | Partial: real sign-up passes; finding 1 latent on the trigger, documented (fix deliberately not applied) |
 | R10 | Account deletion removes all user data | Security | System | H | Local Supabase, before/after row counts | Covered: D1–D8 and S1–S5 pass (finding 16 fixed in production) |
 | R11 | Password change re-authenticates | Security | Integration | M | BVA, mocked auth | Covered |
@@ -109,6 +109,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
   - a **fast-check property** (seed 20261127, 200 runs): the output is a subset with no duplicates, and All with an empty query is the input unchanged.
 
   15/15 pass. The screen-level tests in `HomeScreen.test.tsx` (R3 block) remain. Evidence: [evidence/close-r3-r13-red.txt](evidence/close-r3-r13-red.txt).
+- **Added 30 Nov (finding 48):** Home shows only events that have not ended. The end is `end_date`, or `start_date` when `end_date` is null; an event is hidden only when its end is before now, so a running event and one ending exactly now are shown; unparseable dates are shown. The Calendar is unchanged. 20 tests in the same file ("F48 Home hides events that have ended"): EP over the end time {past, future, = now} × end source {`end_date`, `start_date`}, the boundary, an unparseable class, each under All and For You, plus a mixed list that checks the query and For You ordering are unchanged. "Now" is pinned with a Date-only fake clock (`test-utils/pinnedDate.ts`). **35/35 pass.** Evidence: [evidence/f48-red.txt](evidence/f48-red.txt), [evidence/f48-green.txt](evidence/f48-green.txt).
 
 **R4: Calendar grid and events per day.**
 - **Requirement:**
@@ -219,7 +220,7 @@ Priority sets the order of the test plan: all H requirements are addressed befor
 - **Source:** `supabase/functions/delete-account/index.ts:21-67`, `supabase/migrations/add_push_tokens.sql:7`
 - **Approach:** on a local Supabase, seed a user into every table, invoke the function, and assert 0 rows remain. Add a negative case without a JWT.
 - **Justification:** this is a data-protection requirement about what is left in the database, so the evidence has to come from the real database.
-- **Status:** covered: D1–D8 (24 Nov) and S1–S5 (25 Nov) pass at DB level. **Finding 16** (Storage photos not deleted) was fixed on 25 Nov (now in production); production pending.
+- **Status:** covered: D1–D8 (24 Nov) and S1–S5 (25 Nov) pass at DB level. **Finding 16** (Storage photos not deleted) was fixed on 25 Nov and is fixed in production (the `delete-account` function is deployed).
   - **Where:** `__tests__/db/deleteAccount.db.test.ts` calls the real `delete-account` function on the local stack (`/functions/v1/delete-account`, served by `supabase start`).
   - **Independent oracle:** the test discovers, from `pg_catalog`, every foreign key to `public.users` or `auth.users`:
     - **public:** `users.id`, `event_attendees.user_id`, `user_association_subscriptions.user_id`, `association_admins.user_id`, `user_follows.follower_id`/`following_id`, `friend_requests.requester_id`/`addressee_id`, `push_tokens.user_id`;
@@ -600,7 +601,7 @@ These issues were found by reading the code. They are inspection results to reus
 12. **An app admin can read and delete other universities' clubs and events (a defect against R8 isolation).** Found 24 Nov by the R8 decision table.
    - **Cause:** the same `FOR ALL` policies have `USING (… OR is_app_admin())`. `USING` governs SELECT and DELETE (and the read side of UPDATE) with no university condition. `WITH CHECK` blocks only the new row of INSERT and UPDATE, so cross-university UPDATE is denied (`42501`), but SELECT and DELETE are not.
    - **Cells:** associations SELECT and DELETE other by the app admin; events SELECT and DELETE other by the app admin.
-   - **Fixed in production (fixed on 24 Nov)** by migration 008, together with finding 11 (see above): the write policies no longer grant SELECT, and DELETE is pinned to the own university. Production pending.
+   - **Fixed in production (fixed on 24 Nov)** by migration 008, together with finding 11 (see above): the write policies no longer grant SELECT, and DELETE is pinned to the own university. Fixed in production: migration 008 is applied.
    - **Threat model and severity: medium.** This needs an `app_admin` account, a small trusted group. But a compromised or mistaken app admin of one university can delete another university's clubs, and through the cascade their events and attendance. That breaks the per-university separation the rest of the schema enforces.
 13. **A user can enrol in an event of another university (a defect against R8 isolation).** Found 24 Nov by case X2.
    - **Cause:** `attendees_insert_own` (`002_rls_policies.sql:74-76`) checks only `user_id = auth.uid()`, and the foreign key to `events` is checked without RLS, so an invisible event can be referenced.
@@ -617,7 +618,7 @@ These issues were found by reading the code. They are inspection results to reus
    - **Fixed in production (fixed on 24 Nov, together with finding 15).** TDD on branch `fix/push-tokens`: a refactor, then red, then green.
      - **The fix:** migration `supabase/migrations/007_fix_push_tokens.sql` drops the policy. The edge function uses the service-role key, which bypasses RLS, so it is unaffected.
      - **Verified:** DB tests P1 and P2 now pass (evidence: [f14-15-red.txt](evidence/f14-15-red.txt) → [f14-15-green.txt](evidence/f14-15-green.txt)).
-     - **Production is pending:** the project owner must apply migration 007 to the real Supabase project. These tests never touch it.
+     - **Fixed in production:** the project owner applied migration 007 to the real Supabase project. These tests never touch it.
 15. **The app never stores a push token: the save is rejected and the error is ignored (a defect; drift observation O1 confirmed).** Found 24 Nov by case P3.
    - **Cause:** `app/_layout.tsx:64` upserts `{ token, platform, updated_at }` without `user_id`. RLS (`auth.uid() = user_id`) rejects it with `42501 new row violates row-level security policy for table "push_tokens"`, and the app doesn't check the result.
    - **Severity: high, but functional rather than security.** Push notifications can't reach any user, because `notify-new-event` finds no tokens. This explains TODO.md's "check that `push_tokens` table has rows". It is the same silent-failure pattern as finding 7.
@@ -626,7 +627,7 @@ These issues were found by reading the code. They are inspection results to reus
      - **`savePushToken`:** now sends `user_id` from the signed-in user, does nothing when signed out, and returns and logs failures (`console.warn`).
      - **When it runs:** `app/_layout.tsx` saves on every signed-in user id: on launch with a session, and after a sign-in or account switch. It no longer runs only once on mount.
      - **Verified:** CI tests T1–T4 and DB test P3 pass.
-     - **Production is pending:** the app change ships with the next build, and needs migration 007 alongside it (finding 14).
+     - **Fixed in production:** the app change is in production together with migration 007 (finding 14).
    - **Edge case, the same device with a different user.** The token is unique, and RLS stops user B from updating user A's row, so B's save would fail and A's notifications would keep reaching the device.
      - **Fix:** the Settings "Sign Out" first calls `removePushToken()`. That deletes the token saved in this app session for the signed-in user, from memory, with no token or permission call. Then B's save owns the token.
      - **Verified:** CI T4 and T5, and DB test P4.
@@ -914,7 +915,7 @@ These issues were found by reading the code. They are inspection results to reus
    - **Effect:** a fetch that hangs keeps `isLocationSearching` true indefinitely. Run 1: still true after 15 s. Typing a new query recovers (tested).
    - **Fix size:** an `AbortController` with a timeout of about 10 s in `nominatimLocationRepository.ts`, about 6 lines in 1 file. The existing error path then clears the spinner.
    - Test: "after 15 s with no response, the search is no longer 'searching' (a timeout ends it)".
-46. **A student can change their own role, university or email (privilege escalation; a defect against R8; security; high; fixed in code, pending production apply).** Found 29 Nov by the code review (CR-01).
+46. **A student can change their own role, university or email (privilege escalation; a defect against R8; security; high; fixed in production 29 Nov, screenshots 78–80).** Found 29 Nov by the code review (CR-01).
    - **Cause:** `users_update_own_profile` (`002_rls_policies.sql:40-42`) was `FOR UPDATE USING (id = auth.uid())`, with no `WITH CHECK` and no column limits. Any column of one's own row could be changed.
    - **Effect:** one self-update (`PATCH /rest/v1/users?id=eq.<own id>`) set `role = 'app_admin'` and moved the user to another university. `is_app_admin()` then returned true, which grants the club and event write rights of migration 008 in the chosen university.
    - **Why the tests missed it:** the R8 decision table covered `associations`, `events` and `event_attendees`, not `users`.
@@ -925,8 +926,8 @@ These issues were found by reading the code. They are inspection results to reus
      - **Why a trigger and not a column REVOKE:** the app sends the whole row on a profile save (`useManageProfileViewModel` → `updateUser`), so unchanged values must pass. U8 checks that exact call.
      - The service role and `postgres` can still change these columns (U9).
      - Evidence: [evidence/cr01-cr02-green.txt](evidence/cr01-cr02-green.txt).
-   - **Production:** not yet applied. K pastes `010` into the SQL Editor; the file is idempotent.
-47. **A user can make a friendship without the other person's consent (a defect against R2 and R5; security; medium; fixed in code, pending production apply).** Found 29 Nov by the code review (CR-02).
+   - **Production:** fixed in production 29 Nov (screenshots 78–80). K applied `010` in the SQL Editor and verified the policies, the 2 triggers and that no user is `app_admin` ([log.md](log.md) entry 71).
+47. **A user can make a friendship without the other person's consent (a defect against R2 and R5; security; medium; fixed in production 29 Nov, screenshots 78–80).** Found 29 Nov by the code review (CR-02).
    - **Cause:** three routes, all in `005_friend_requests.sql`:
      - `friend_requests_update` (`:26-28`) was `USING (requester OR addressee)` with no `WITH CHECK`, so the **requester** could set their own request to `accepted`;
      - (a) `friend_requests_insert` checked only `requester_id`, so a request could be **inserted** as `accepted`;
@@ -939,7 +940,14 @@ These issues were found by reading the code. They are inspection results to reus
      - The update `WITH CHECK` lets only the addressee leave a row `accepted`.
      - A BEFORE UPDATE trigger (`friend_requests_protect_parties`) makes `requester_id` and `addressee_id` immutable for API users.
      - The R2 state-table suite (26 tests, `DIVERGES` unchanged) and F4–F8 still pass.
-   - **Production:** not yet applied (same SQL Editor step as finding 46).
+   - **Production:** fixed in production 29 Nov (screenshots 78–80), by the same SQL Editor step as finding 46.
+48. **The Home screen lists events that have already ended (a defect against R3; functional; low to medium; fixed in code, ships with the next app build).** Found 29 Nov by K during the manual simulator run ([log.md](log.md) entry 70).
+   - **Cause:** `filterHomeEvents` (`src/ui/hooks/filterHomeEvents.ts`) filtered only on the query and the For You rules; it never compared an event's end with the current time.
+   - **Effect:** "All" and "For You" showed past events next to upcoming ones, including enrolled events that were long over, so the list grew with every finished event.
+   - **Why the tests missed it:** no requirement covered it. R3 specified only the query and For You rules, and every test fixture used a single fixed date, so "now" never entered any oracle. It was found by manual exploratory testing, not by a planned technique.
+   - **Red (30 Nov):** 20 new tests in `__tests__/hooks/filterHomeEvents.test.ts` with "now" pinned (`test-utils/pinnedDate.ts`, Date only). The 8 "hidden" cases failed (ended yesterday and no end time with a past start, each under All and For You, plus 4 mixed-list cases); the 12 "shown" guard cases passed already. Five existing suites had their clock pinned before the seed events, with no assertion changed. `npm test` 8 failed / 729 passed / 737. Evidence: [evidence/f48-red.txt](evidence/f48-red.txt).
+   - **Fix (green, 30 Nov):** `filterHomeEvents` gets a last parameter `now: Date = new Date()` and keeps an event only if its end (`end_date`, else `start_date`, parsed with `parseEventDate` from `calendarDayIndex.ts`) is not before `now`. End = now is shown; an unparseable date is shown. The call site in `app/(tabs)/index.tsx` is unchanged; the Calendar is unaffected. `npm test` 737/737, `tsc` clean, R14 Home filter p95 ≤ 0.415 ms (budget 16 ms). Evidence: [evidence/f48-green.txt](evidence/f48-green.txt).
+   - **Side effect:** in local-data mode all three seed events (`eventRepositoryLocal.ts`, 2025-11-20 to 2026-05-08) are now in the past, so Home is empty there; they still appear on the Calendar, and Supabase mode is unaffected.
 
 **Observations** (not findings). O1–O5 are in [db-environment.md](db-environment.md#schema-drift-check-24-nov).
 - **O6: `test@epfl.ch` was an app admin in production.** Migration `004_app_admin_policies.sql` sets `role = 'app_admin'` for `test@epfl.ch`. In the real project that gave a test account full admin rights. **K demoted it to `student` in production on 24 Nov.** The migration line is unchanged in the repo; it is a no-op locally, where that user doesn't exist.

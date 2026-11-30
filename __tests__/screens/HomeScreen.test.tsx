@@ -4,6 +4,12 @@ import HomeTab from '../../app/(tabs)/index';
 import { userRepositoryLocal } from '../../src/model/user/userRepositoryLocal';
 import { eventRepositoryLocal } from '../../src/model/event/eventRepositoryLocal';
 import { Event } from '../../src/model/event/Event';
+import { pinDate, unpinDate } from '../../test-utils/pinnedDate';
+
+// Finding 48: Home hides ended events. The seeded events (eventRepositoryLocal) are dated
+// 2025-11-20 .. 2026-05-08, so "now" is pinned before them; the assertions are unchanged.
+beforeAll(() => pinDate('2025-11-01T00:00:00.000Z'));
+afterAll(unpinDate);
 
 beforeEach(() => {
   userRepositoryLocal.simulateLogin('user101');

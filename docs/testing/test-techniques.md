@@ -16,14 +16,14 @@
 
 Anything that could not be checked against those sources is marked **unverified**.
 
-## Headline numbers (29 Nov, local: Apple M4 Pro, 14 cores, Node v23.9.0)
+## Headline numbers (29–30 Nov, local: Apple M4 Pro, 14 cores, Node v23.9.0)
 
 | Suite | Files | Tests | Result | `it.failing` | Evidence |
 |---|---|---|---|---|---|
-| Unit and integration (`npm test`) | 58 | 717 | 717 pass | 19 | [final/test-counts.txt](evidence/final/test-counts.txt) |
+| Unit and integration (`npm test`) | 58 | 737 | 737 pass | 19 | [f48-green.txt](evidence/f48-green.txt) (30 Nov, after finding 48; [final/test-counts.txt](evidence/final/test-counts.txt) shows 717 on 29 Nov) |
 | Performance (`npm run test:perf`) | 2 | 7 | 7 pass | 0 | [final/perf.txt](evidence/final/perf.txt) |
-| DB, local Supabase (`npm run test:db`) | 8 | 385 | 385 pass | 12 | [final/db-tests.txt](evidence/final/db-tests.txt) |
-| **Total** | **68** | **1109** | **1109 pass** | **31** | |
+| DB, local Supabase (`npm run test:db`) | 10 | 406 | 406 pass | 12 | [cr01-cr02-green.txt](evidence/cr01-cr02-green.txt) (after PR #19; [final/db-tests.txt](evidence/final/db-tests.txt) shows 385 in 8 files, before it) |
+| **Total** | **70** | **1150** | **1150 pass** | **31** | |
 
 **Notes on these numbers:**
 - **Coverage (`npm run test:coverage`, `src/` and `app/`):**
@@ -53,7 +53,7 @@ Anything that could not be checked against those sources is marked **unverified*
 | Test file | Tests |
 |---|---|
 | `__tests__/model/eventUtils.test.ts` (R1 price formatting) | 12 |
-| `__tests__/hooks/filterHomeEvents.test.ts` (R3: filter × query cross-product) | 15 |
+| `__tests__/hooks/filterHomeEvents.test.ts` (R3: filter × query cross-product; finding 48: end time vs now) | 35 |
 | `__tests__/hooks/useCalendarGridViewModel.test.ts` (R4: grid BVA) | 13 |
 | `__tests__/hooks/useAddEditEventViewModel.validation.test.ts` (R6) | 46 |
 | `__tests__/model/userRepositorySupabase.domainGate.test.ts` (R9, D1–D8) | 9 |

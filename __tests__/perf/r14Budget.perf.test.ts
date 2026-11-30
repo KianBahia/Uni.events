@@ -25,6 +25,7 @@ import { performance } from 'perf_hooks';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import { makeEvents, pickIds, PERF_SEED } from '../../test-utils/perfData';
 import { summarize, Summary } from '../../test-utils/percentiles';
+import { pinDate, unpinDate } from '../../test-utils/pinnedDate';
 import { filterHomeEvents } from '../../src/ui/hooks/filterHomeEvents';
 import { SubscriptionFilter } from '../../src/model/enums/SubscriptionFilter';
 import type { Event } from '../../src/model/event/Event';
@@ -105,6 +106,10 @@ const fmt = (x: number) => x.toFixed(3);
 const verdict = (p95: number, budget: number) => (p95 <= budget ? 'within' : 'OVER');
 
 describe('R14 Home filter, N = 1000 (filterHomeEvents)', () => {
+  // Finding 48: Home hides ended events. "Now" is pinned (Date only; performance.now stays real) before
+  // the fixture's 2026 dates, so every valid-dated event is a candidate and the workload doesn't drift.
+  beforeAll(() => pinDate('2026-01-01T00:00:00.000Z'));
+  afterAll(unpinDate);
   const events = makeEvents(1000);
   const { enrolledEventIds, subscribedAssociationIds } = pickIds(events);
   it.each([
