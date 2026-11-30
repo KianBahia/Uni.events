@@ -1,0 +1,113 @@
+# Finding 48 (past events on Home): GREEN. Local runs, 2026-11-30, branch fix/f48-past-events @ c82cac8 (red) + the fix.
+# Change: src/ui/hooks/filterHomeEvents.ts only. New last parameter now: Date = new Date(); an event is shown iff its end
+#   (end_date, else start_date, parsed with parseEventDate from calendarDayIndex.ts) is >= now, or can't be parsed.
+#   app/(tabs)/index.tsx unchanged (it uses the default). Tests unchanged since the red commit.
+# Result: npm test 737/737 passed (58 suites); filterHomeEvents.test.ts 35/35; npx tsc --noEmit exit 0;
+#   npm run test:perf 7/7 passed, Home filter p95 <= 0.415 ms against the 16 ms budget (R14).
+# R14 Home filter p95, local (Apple M4 Pro), before (evidence/final/perf.txt) -> after:
+#   All, empty 0.009 -> 0.247 ms | All, 'mu' 0.042 -> 0.286 ms | For You, empty 0.186 -> 0.415 ms | For You, 'mu' 0.131 -> 0.351 ms.
+#   The increase is one date parse per event (1000 events); still under 3% of the budget. Shown counts unchanged
+#   (the perf block pins now = 2026-01-01, before every fixture date).
+
+## 1. The test file, verbose
+$ npx jest --watchAll=false __tests__/hooks/filterHomeEvents.test.ts --verbose
+PASS __tests__/hooks/filterHomeEvents.test.ts
+  R3 EP: filter x query
+    ✓ All, empty query ("All") -> "" (1 ms)
+    ✓ All, title hit query ("All") -> "robot"
+    ✓ All, category hit query ("All") -> "music"
+    ✓ All, case-variant hit query ("All") -> "ROBOT"
+    ✓ All, no hit query ("All") -> "zzz" (1 ms)
+    ✓ For You, empty query ("Subscribed") -> ""
+    ✓ For You, title hit query ("Subscribed") -> "robot"
+    ✓ For You, category hit query ("Subscribed") -> "music"
+    ✓ For You, case-variant hit query ("Subscribed") -> "ROBOT"
+    ✓ For You, no hit query ("Subscribed") -> "zzz"
+  R3 For You ordering
+    ✓ enrolled events first, in their original order, then non-enrolled events from subscribed clubs
+    ✓ an enrolled event from an unsubscribed club still shows
+    ✓ nothing is duplicated (an enrolled event from a subscribed club appears once)
+    ✓ an event that is neither enrolled nor from a subscribed club is excluded
+  R3 property (fast-check, seed 20261127, 200 runs)
+    ✓ the output is a subset of the input with no duplicates; All with an empty query is the input unchanged (13 ms)
+  F48 Home hides events that have ended
+    All
+      ✓ ended yesterday (enrolled)
+      ✓ ends in 1 minute (1 ms)
+      ✓ started 1 hour ago, still running
+      ✓ boundary: end == now (shown)
+      ✓ no end time, start in the past
+      ✓ no end time, start == now (shown)
+      ✓ no end time, start in the future
+      ✓ unparseable dates (shown, unchanged)
+    For You
+      ✓ ended yesterday (enrolled)
+      ✓ ends in 1 minute
+      ✓ started 1 hour ago, still running
+      ✓ boundary: end == now (shown)
+      ✓ no end time, start in the past
+      ✓ no end time, start == now (shown)
+      ✓ no end time, start in the future
+      ✓ unparseable dates (shown, unchanged)
+    mixed list: past events drop out, query and For You ordering unchanged
+      ✓ All, empty query (1 ms)
+      ✓ All, query "robot"
+      ✓ For You, empty query
+      ✓ For You, query "robot"
+
+Test Suites: 1 passed, 1 total
+Tests:       35 passed, 35 total
+Snapshots:   0 total
+Time:        0.182 s, estimated 1 s
+Ran all test suites matching /__tests__\/hooks\/filterHomeEvents.test.ts/i.
+
+## 2. Full suite
+$ npm test
+  58 PASS
+Test Suites: 58 passed, 58 total
+Tests:       737 passed, 737 total
+Snapshots:   0 total
+Time:        11.93 s, estimated 12 s
+
+## 3. Type check
+$ npx tsc --noEmit
+(exit 0, no output)
+
+## 4. Performance (R14)
+$ npm run test:perf
+> uni-events@1.0.0 test:perf
+> jest -c jest.perf.config.js --watchAll=false --runInBand
+PASS __tests__/perf/r14Budget.perf.test.ts
+  ● Console
+      OBS {"scenario":"All, empty query","shown":1000,"n":200,"min":0.20087499999999636,"p50":0.21270799999990686,"p95":0.24695899999994708,"p99":0.29849999999999,"max":0.8993750000000773}
+      OBS {"scenario":"All, query 'mu'","shown":410,"n":200,"min":0.23262499999998454,"p50":0.2446669999999358,"p95":0.28604199999995217,"p99":0.3284170000000586,"max":0.4410840000000462}
+      OBS {"scenario":"For You, empty query","shown":281,"n":200,"min":0.34008300000004965,"p50":0.3653750000000855,"p95":0.41537500000004,"p99":0.47479200000009314,"max":0.6079999999999472}
+      OBS {"scenario":"For You, query 'mu'","shown":106,"n":200,"min":0.29224999999996726,"p50":0.3103329999999005,"p95":0.35075000000006185,"p99":0.45633299999997234,"max":0.5640419999999722}
+      OBS {"scenario":"calendar","month":"2026-06","cells":35,"eventsInMonth":283,"n":200,"min":0.007500000000163709,"p50":0.007708999999977095,"p95":0.012333000000126049,"p99":0.016875000000027285,"max":0.020458000000189713}
+      OBS {"scaling":[{"n":250,"p95":0.011582999999973254,"cells":35},{"n":500,"p95":0.013249999999970896,"cells":35},{"n":1000,"p95":0.013165999999955602,"cells":35},{"n":2000,"p95":0.014166999999815744,"cells":35}]}
+      R14 performance budget (seed 20261125; 20 warm-up + 200 measured runs; nearest-rank percentiles; times in ms)
+      Environment: Node v23.9.0; CPU Apple M4 Pro (14 cores); OS darwin 27.2.0 (arm64)
+      Date: 2026-11-30T12:13:45.849Z
+      | Scenario | min | p50 | p95 | p99 | max | budget 16 ms | device-adjusted 4 ms (info) | note |
+      |---|---|---|---|---|---|---|---|---|
+      | Home filter: All, empty query | 0.201 | 0.213 | 0.247 | 0.298 | 0.899 | within | within | 1000 events shown |
+      | Home filter: All, query 'mu' | 0.233 | 0.245 | 0.286 | 0.328 | 0.441 | within | within | 410 events shown |
+      | Home filter: For You, empty query | 0.340 | 0.365 | 0.415 | 0.475 | 0.608 | within | within | 281 events shown |
+      | Home filter: For You, query 'mu' | 0.292 | 0.310 | 0.351 | 0.456 | 0.564 | within | within | 106 events shown |
+      | Calendar render path (busiest month 2026-06, 35 cells) | 0.008 | 0.008 | 0.012 | 0.017 | 0.020 | within | within | 283 events in the month |
+      Scaling of the calendar render path (characterisation):
+      | N | p95 (ms) | ratio to N=250 | grid cells |
+      |---|---|---|---|
+      | 250 | 0.012 | 1.00 | 35 |
+      | 500 | 0.013 | 1.14 | 35 |
+      | 1000 | 0.013 | 1.14 | 35 |
+      | 2000 | 0.014 | 1.22 | 35 |
+PASS __tests__/perf/r14FirstRender.perf.test.ts
+  ● Console
+      OBS {"scenario":"calendar-first-render","n":200,"min":0.3423750000001746,"p50":0.3532920000000104,"p95":0.41000000000008185,"p99":0.49308300000006966,"max":0.789833999999928}
+      | Calendar FIRST render after a data change (index rebuild + render path) | 0.342 | 0.353 | 0.410 | 0.493 | 0.790 | within | within | worst case: index built from 1000 events |
+Test Suites: 2 passed, 2 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        0.904 s
+Ran all test suites.

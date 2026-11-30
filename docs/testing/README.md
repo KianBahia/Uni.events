@@ -9,11 +9,11 @@ This folder holds the evidence behind the 3-page portfolio for the Software Test
 
 | What | Value | Source |
 |---|---|---|
-| Commit | `main` at `c2d929f` (PR #19 merged) | `git log --oneline` |
-| Automated tests | **1130**: 717 unit/integration, 7 performance, 406 DB (local Supabase) | [evidence/final/test-counts.txt](evidence/final/test-counts.txt) (before PR #19: 385 DB), [evidence/cr01-cr02-green.txt](evidence/cr01-cr02-green.txt) (406 DB) |
+| Commit | `main` at `362e8e4` (PR #20 merged), plus PR #21 (finding 48, branch `fix/f48-past-events`) | `git log --oneline` |
+| Automated tests | **1150**: 737 unit/integration, 7 performance, 406 DB (local Supabase) | [evidence/f48-green.txt](evidence/f48-green.txt) (737 unit, 30 Nov), [evidence/final/test-counts.txt](evidence/final/test-counts.txt) (29 Nov: 717 unit; before PR #19: 385 DB), [evidence/cr01-cr02-green.txt](evidence/cr01-cr02-green.txt) (406 DB) |
 | Known-defect checks | 31 `it.failing` (19 unit, 12 DB), plus RLS case X2 as an inverted assertion | [evidence/final/test-counts.txt](evidence/final/test-counts.txt) |
 | Requirements | 19 (R1–R19): **15 Covered, 4 Partial** (R9, R16, R17, R18) | [requirements.md §2](requirements.md#2-requirements) |
-| Findings | **47**; 46 and 47 came from the code review | [requirements.md §6](requirements.md#6-findings-during-analysis) |
+| Findings | **48**; 46 and 47 came from the code review, 48 from the manual simulator run | [requirements.md §6](requirements.md#6-findings-during-analysis) |
 | Line coverage | 62.57% (threshold 61%) | [evidence/final/coverage-summary.txt](evidence/final/coverage-summary.txt) |
 | Mutation score | 94.59%, the latest whole-scope Stryker run (run 3) | [mutation-analysis.md](mutation-analysis.md) |
 
@@ -46,7 +46,7 @@ This folder holds the evidence behind the 3-page portfolio for the Software Test
 
 | Document | What it is |
 |---|---|
-| [requirements.md](requirements.md) | R1–R19 with type, level, priority, technique and status; per-requirement details and oracles; limitations; the full list of 47 findings and the observations O1–O10. |
+| [requirements.md](requirements.md) | R1–R19 with type, level, priority, technique and status; per-requirement details and oracles; limitations; the full list of 48 findings and the observations O1–O10. |
 | [test-plan.md](test-plan.md) | Strategy, a plan table with an adequacy criterion per requirement, traceability, targets, entry/exit criteria, the plan history (v1 → v1.41) and the plan's own evaluation. |
 | [ci.md](ci.md) | How the GitHub Actions pipeline is built, what fails it, the DB-tests job, and the deliberately failing PR #1. |
 | [mutation-analysis.md](mutation-analysis.md) | Stryker scope, runs 1–4, and the classification of every surviving mutant (real gap / equivalent / not worth killing). |
@@ -68,7 +68,7 @@ This folder holds the evidence behind the 3-page portfolio for the Software Test
 ## Running the suites
 
 ```sh
-npm test                 # 717 unit/integration tests (Jest, jest-expo, RNTL)
+npm test                 # 737 unit/integration tests (Jest, jest-expo, RNTL)
 npm run test:coverage    # same, with coverage and the enforced threshold
 npm run test:perf        # 7 R14 performance tests (p50/p95/p99)
 npm run test:db          # 406 DB tests; needs `supabase start` (local only, see db-environment.md)

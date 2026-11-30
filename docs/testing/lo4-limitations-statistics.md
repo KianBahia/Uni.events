@@ -16,7 +16,7 @@ This document covers what the testing did **not** do, the numeric targets that w
 | **No device end-to-end tests** (Detox/Maestro) | Navigation, native modules and real rendering are only covered by RNTL with mocks, plus one manual simulator run | [screenshots app/01–20](evidence/screenshots/app/01-home-all-events-light.png) |
 | **Supabase adapters only tested indirectly** | `userRepositorySupabase.ts` has 12.33% lines and `eventRepositorySupabase.ts` 28.57% in coverage, because unit tests mock the client. The DB tests drive some methods for real, but not all, and that isn't counted | [evidence/final/coverage-by-file.txt](evidence/final/coverage-by-file.txt) |
 | **Findings 36–43 not fixed** (i18n, colour literals, "System" theme, contrast, a11y names and roles) | R16, R17 and R18 stay **Partial**. Their checks are `it.failing` tests, so they are visible but open | [requirements.md §6](requirements.md#6-findings-during-analysis), [evidence/r16-r18-red.txt](evidence/r16-r18-red.txt) |
-| **Past events on Home:** observed by K during the manual simulator run, 29 Nov. Home also lists events that have already ended | No requirement says whether past events should be shown, so no test could catch it. It is a gap in the *requirements*, not in a test | [log.md](log.md) entry 70. Not captured in the saved screenshots (app/01–02 show only upcoming events) |
+| **Past events on Home: found manually and fixed, finding 48.** K saw during the manual simulator run (29 Nov) that Home also listed events that had already ended | No requirement said whether past events should be shown, so no planned test could catch it: a gap in the *requirements*, found only by exploratory testing. Now a requirement (R3), 20 tests and a fix in code (30 Nov) | [log.md](log.md) entries 70 and 72; [requirements.md §6](requirements.md#6-findings-during-analysis), finding 48; [evidence/f48-red.txt](evidence/f48-red.txt), [evidence/f48-green.txt](evidence/f48-green.txt). Not captured in the saved screenshots (app/01–02 show only upcoming events) |
 | **One seed per property** (for example 20261125, 20261127, 20261124; 200 runs each) | Fixed seeds make failures reproducible, but each property only ever sees the same 200 cases | [test-techniques.md §4](test-techniques.md#4-property-based-testing-fast-check) |
 | **The R1 property test was never written** (`model/eventPrice.property.test.ts`, planned in requirements.md and test-plan.md) | R1 is covered by EP/BVA and mutation testing only. The R1 row still lists PBT | [test-plan.md §3](test-plan.md#3-traceability-matrix); `jest --listTests` shows no such file ([test-counts.txt](evidence/final/test-counts.txt)) |
 | **No ESLint** (a11y plugin, no-hardcoded-string rule) | It was planned as a CI step and replaced by Jest-based AST scans and a render audit | [test-plan.md §1, tools](test-plan.md#tools-per-technique) |
@@ -72,6 +72,8 @@ These are the targets as set in [test-plan.md §4](test-plan.md#4-targets) on 24
 | Home filter: For You, query `mu` | 0.087 | 0.099 | 0.131 | 0.154 | 0.342 |
 | Calendar render path (busiest month, 35 cells) | 0.009 | 0.009 | 0.012 | 0.020 | 0.023 |
 | Calendar first render after a data change | 0.352 | 0.383 | 0.429 | 0.559 | 0.942 |
+
+**After finding 48 (30 Nov, same machine):** the Home filter now parses one date per event, so its p95 rose to 0.247 / 0.286 / 0.415 / 0.351 ms (same four rows). That is still under 3% of the 16 ms budget ([evidence/f48-green.txt](evidence/f48-green.txt)).
 
 **Before and after finding 35, on two machines.** Calendar render path p95, in ms:
 
@@ -135,4 +137,4 @@ Source: [mutation-analysis.md](mutation-analysis.md).
 | Hermes and device E2E | A Detox or Maestro suite on an emulator in CI, running the critical flows on the real engine | several days |
 | Property robustness | Run the properties with a random seed in CI (logging it), keeping the fixed seed for reproduction | 1 hour |
 | R16–R18 to Covered | Fix findings 36–43, as estimated in [requirements.md](requirements.md#6-findings-during-analysis): about 180 strings and keys (36), translation (37), 20 files and about 10 tokens (38), 1 screen (39), 1 token (40), 1 shared style (41), about 17 labels (42), and roles in about 7 shared components (43). Each turns its `it.failing` check into a passing one | 2–4 days plus translation |
-| Requirements gap | A requirement for past events on Home (hide, or mark as past), then an EP test | 1 hour plus the decision |
+| Requirements gap | **Done (30 Nov, finding 48):** past events are hidden on Home, specified under R3 and tested with EP/BVA over the end time | about 1 hour, as estimated |
