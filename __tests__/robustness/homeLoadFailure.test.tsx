@@ -24,6 +24,11 @@ import '../../src/i18n'; // the Home screen relies on the app root to initialise
 import HomeTab from '../../app/(tabs)/index';
 import { eventRepositoryLocal } from '../../src/model/event/eventRepositoryLocal';
 import { userRepositoryLocal } from '../../src/model/user/userRepositoryLocal';
+import { pinDate, unpinDate } from '../../test-utils/pinnedDate';
+
+// Finding 48: Home hides ended events; "now" is pinned before the seeded events (assertions unchanged).
+beforeAll(() => pinDate('2025-11-01T00:00:00.000Z'));
+afterAll(unpinDate);
 
 const LOAD_ERROR = 'Failed to load events'; // errors.loading_events_generic
 const RETRY = 'Retry'; // errors.retry

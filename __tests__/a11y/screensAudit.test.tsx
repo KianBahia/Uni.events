@@ -12,6 +12,7 @@ import { act, render } from '@testing-library/react-native';
 import { auditA11y, A11yReport } from '../../test-utils/a11yAudit';
 import { userRepositoryLocal } from '../../src/model/user/userRepositoryLocal';
 import { supabase } from '../../src/model/db/supabaseClient';
+import { pinDate, unpinDate } from '../../test-utils/pinnedDate';
 
 jest.mock('../../src/model/notifications/pushTokens', () => ({
   savePushToken: jest.fn().mockResolvedValue({ success: true }),
@@ -28,7 +29,8 @@ const withParams = (params: Record<string, string>, user = 'user101'): Setup => 
 // [screen, module path, setup]: the same setups the screen tests use (__tests__/screens/*).
 const SCREENS: Array<[string, string, Setup]> = [
   ['Sign-in', '../../app/sign-in', () => undefined],
-  ['Home', '../../app/(tabs)/index', asUser('user101')],
+  // Finding 48: Home hides ended events; "now" is pinned before the seeded events (unpinned in afterEach).
+  ['Home', '../../app/(tabs)/index', () => { pinDate('2025-11-01T00:00:00.000Z'); asUser('user101')(); }],
   ['Associations', '../../app/(tabs)/associations', asUser('user101')],
   ['Calendar', '../../app/(tabs)/calendar', asUser('user101')],
   ['Profile', '../../app/(tabs)/profile', asUser('user101')],
@@ -52,7 +54,7 @@ const SCREENS: Array<[string, string, Setup]> = [
 const rows: Array<[string, A11yReport]> = [];
 const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => { jest.restoreAllMocks(); unpinDate(); });
 afterAll(() => {
   const lines = rows.map(([s, r]) =>
     `| ${s} | ${r.interactive} | ${r.missingName} | ${r.missingRole} | ${r.placeholderOnly} | ${r.issues.slice(0, 4).map((i) => `${i.what}${i.missingName ? ' (no name)' : ''}`).join('; ')}${r.issues.length > 4 ? ` … +${r.issues.length - 4}` : ''} |`);
